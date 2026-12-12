@@ -12,6 +12,7 @@
 | `web/src/lib/` | State, PocketBase client, and the pure helpers (layout, reply form, quiz, CSV…) |
 | `web/src/i18n/` | One folder per language: grammar, default template texts, guest interface, backstage interface |
 | `tests/` | API tests against a throwaway PocketBase |
+| `docs/brand/` | The logo files and `build_logo.py`, which rebuilds them and `web/public/favicon.svg` |
 
 ## Run it
 

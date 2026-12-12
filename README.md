@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/pinata-logo-name-white.svg">
+    <img src="docs/brand/pinata-logo-name.svg" alt="Pinata" width="260">
+  </picture>
+</p>
+
 # Pinata
 
 A ready-made, funny and fully customizable birthday party website: practical info, guest replies, a photo gallery
@@ -127,6 +134,7 @@ docker compose up -d --build
 
 - [Deploying](docs/deploy.md)
 - [Working on the code](docs/development.md)
+- [Logo](docs/brand/README.md)
 - [Security](SECURITY.md)
 - [License](#license)
 
