@@ -1,24 +1,37 @@
+# CI: the project's checks, then the image, so nothing is published that did not pass them.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+    branches: [main]
+  # A run by hand. A published release needs none: the tag its App pushes starts this workflow (tags, above).
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          # No dependency cache: zizmor's cache-poisoning audit flags one in a workflow that publishes, even
+          # though the image runs its own npm ci and never sees it.
+          package-manager-cache: false
 
       - name: Install
         working-directory: web
@@ -48,9 +61,16 @@ jobs:
       - name: API tests
         run: node --test tests/api.test.mjs
 
+  # Build and Trivy gate on every PR (amd64, and arm64 on an arm runner); edge and sha-* from main; X.Y.Z and latest
+  # from a release tag. No lab runtime contract test: the image serves 8090 and keeps its data in /pb/pb_data.
   image:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Build the container image
-        run: docker build -t pinata:ci .
+    needs: [checks]
+    permissions:
+      contents: read
+      security-events: write
+      packages: write
+      id-token: write
+      attestations: write
+    uses: thomas-lg-lab/.github/.github/workflows/container-image.yml@24bb18914c5754c378c29d42dae45dac25eadc60 # v2.6.1
+    with:
+      verify-arm64: true
