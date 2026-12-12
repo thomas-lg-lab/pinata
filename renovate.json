@@ -1,0 +1,61 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Repository config on top of the shared preset github>thomas-lg-lab/renovate-config (schedule, dashboard, security PRs, digests pinned, three-day release age). Patch and minor merge on their own once CI passes; majors and PocketBase are reviewed.",
+  "extends": [
+    "github>thomas-lg-lab/renovate-config",
+    "customManagers:dockerfileVersions"
+  ],
+  "enabledManagers": [
+    "npm",
+    "dockerfile",
+    "docker-compose",
+    "github-actions",
+    "custom.regex"
+  ],
+  "packageRules": [
+    {
+      "description": "Patch and minor merge on their own once the CI passes: nothing is released, a party is deployed by hand. Remove this rule to review every update.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "A digest-only update of a GitHub Action means its tag now points at another commit: the pattern of a hijacked tag. Repeated after the rule above, as the preset asks.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest"],
+      "automerge": false
+    },
+    {
+      "description": "One PR for every npm minor and patch: they share one lock file, and separate PRs would conflict with each other one merge at a time.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm-minor-patch"
+    },
+    {
+      "description": "svelte-check accepts TypeScript by peer range (^5, ^6 or ^7.1 for svelte-check 4.8), so a TypeScript major or minor can break npm ci until svelte-check follows. Listed in the Dependency Dashboard (Pending Approval); tick it to get the PR.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major", "minor"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "PocketBase is pre-1.0: a minor can change the hooks API, the migrations or the SDK contract. The server binary (Dockerfile ARG) and the JS SDK move together, by hand, after reading the changelog.",
+      "matchPackageNames": ["pocketbase/pocketbase", "pocketbase"],
+      "groupName": "PocketBase",
+      "automerge": false
+    },
+    {
+      "description": "engines.node is a floor (>=26): it only grows when the Node major moves.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["engines"],
+      "matchDepNames": ["node"],
+      "rangeStrategy": "widen"
+    },
+    {
+      "description": "setup-node says 26, which node versioning reads as 26.0.0: a minor would pin it to a full version and stop it tracking the LTS line, so nothing moves while it is a bare major.",
+      "matchDepNames": ["node"],
+      "matchCurrentValue": "/^\\d+$/",
+      "matchUpdateTypes": ["minor", "patch"],
+      "enabled": false
+    }
+  ]
+}

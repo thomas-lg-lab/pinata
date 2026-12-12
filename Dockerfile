@@ -6,6 +6,7 @@ COPY web/ ./
 RUN npm run build
 
 FROM docker.io/library/alpine:3 AS pocketbase
+# renovate: datasource=github-releases depName=pocketbase/pocketbase extractVersion=^v(?<version>.+)$
 ARG PB_VERSION=0.40.6
 ARG TARGETARCH=amd64
 WORKDIR /tmp/pb
