@@ -29,8 +29,11 @@ docker pull ghcr.io/thomas-lg-lab/pinata:latest
 Or build it yourself from a clone:
 
 ```bash
-docker build -t ghcr.io/thomas-lg-lab/pinata:latest .
+docker build -t localhost/pinata .
 ```
+
+Then use `localhost/pinata` wherever this page says `ghcr.io/thomas-lg-lab/pinata:latest`, and run compose
+with the build override: `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 The build compiles the front end and downloads PocketBase, checking it against the release
 checksums. Pin another PocketBase version with `--build-arg PB_VERSION=x.y.z`. The image runs as the
@@ -163,7 +166,7 @@ docker compose pull
 docker compose up -d
 ```
 
-With your own build, `git pull` then `docker compose up -d --build`.
+With your own build, `git pull` then `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 New migrations apply on start.
 

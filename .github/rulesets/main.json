@@ -58,6 +58,10 @@
           {
             "context": "image / build",
             "integration_id": 15368
+          },
+          {
+            "context": "image / build-arm64",
+            "integration_id": 15368
           }
         ]
       }

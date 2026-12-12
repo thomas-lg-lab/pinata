@@ -29,8 +29,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
-          # No dependency cache: this workflow also publishes the image, and a cache written by one run and
-          # restored by a publishing one is a way in.
+          # No dependency cache: zizmor's cache-poisoning audit flags one in a workflow that publishes, even
+          # though the image runs its own npm ci and never sees it.
           package-manager-cache: false
 
       - name: Install

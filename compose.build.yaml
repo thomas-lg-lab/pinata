@@ -1,0 +1,5 @@
+# Your own build, under its own name, so that `docker compose pull` cannot replace it with the published image.
+services:
+  pinata:
+    image: localhost/pinata
+    build: .

@@ -1,5 +1,4 @@
-# Weekly pruning of this repository's GHCR package (old sha-* tags, untagged layers). Shared workflow of
-# thomas-lg-lab/.github; its header states the retention contract.
+# The retention contract is in the header of the shared workflow, thomas-lg-lab/.github.
 name: Registry cleanup
 
 on:

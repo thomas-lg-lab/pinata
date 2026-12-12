@@ -1,5 +1,3 @@
-# The organisation's PR conventions: Conventional Commit title (required check `conventions / title`) and the
-# label it implies. Shared workflow of thomas-lg-lab/.github.
 name: Pull request
 
 on:

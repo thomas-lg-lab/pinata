@@ -1,7 +1,3 @@
-# OpenSSF Scorecard: scores the repository's supply-chain practices (branch protection, pinned
-# dependencies, token permissions, signed releases, dependency updates, …) and publishes the
-# result behind the README badge. Findings also land in the Security tab (code scanning).
-#
 # publish_results needs the OIDC token (id-token: write) and only works on the default branch
 # of a public repository.
 name: Scorecard
