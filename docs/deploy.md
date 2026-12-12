@@ -173,6 +173,19 @@ With your own build, `git pull` then `docker compose -f compose.yaml -f compose.
 
 New migrations apply on start.
 
+### From an image that used port 8090 and `/pb/pb_data`
+
+Since the lab runtime contract, the container listens on **8080** and keeps its data in **`/data`**.
+Before pulling the new image, change both in your setup. The volume itself and its content stay as they are:
+
+- the volume: `-v pinata-data:/pb/pb_data` becomes `-v pinata-data:/data` (the same in `compose.yaml`
+  or an Unraid template);
+- the port: `-p 127.0.0.1:8090:8090` becomes `-p 127.0.0.1:8080:8080`, and your reverse proxy points
+  at 8080.
+
+A container that still mounts the volume at `/pb/pb_data` refuses to start and says so in its log,
+rather than opening an empty party.
+
 ## Volumes and permissions
 
 A named volume (as above) inherits the right owner. For a bind mount, give the folder to the image's
