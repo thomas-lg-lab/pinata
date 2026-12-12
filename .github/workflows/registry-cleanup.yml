@@ -1,0 +1,23 @@
+# Weekly pruning of this repository's GHCR package (old sha-* tags, untagged layers). Shared workflow of
+# thomas-lg-lab/.github; its header states the retention contract.
+name: Registry cleanup
+
+on:
+  schedule:
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Log what would be deleted, delete nothing
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  cleanup:
+    permissions:
+      packages: write
+    uses: thomas-lg-lab/.github/.github/workflows/registry-cleanup.yml@24bb18914c5754c378c29d42dae45dac25eadc60 # v2.6.1
+    with:
+      dry-run: ${{ inputs.dry-run == true }}

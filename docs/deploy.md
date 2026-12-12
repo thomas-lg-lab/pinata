@@ -11,10 +11,25 @@ every photo lives in that volume (`/pb/pb_data`, a SQLite database plus uploaded
 - Optional: an OpenID Connect provider for organizer login (Authelia, Authentik, Keycloak, Google…),
   and an SMTP account to send guests their "change my reply" link.
 
-## 1. Build the image
+## 1. Get the image
+
+Each release publishes `ghcr.io/thomas-lg-lab/pinata` for `linux/amd64` and `linux/arm64`, with build
+provenance:
+
+| Tag | What |
+| --- | --- |
+| `latest` | the last release |
+| `X.Y.Z`, `X.Y`, `X` | a release, to pin |
+| `edge` | the last commit on `main`, not released |
 
 ```bash
-docker build -t localhost/pinata .
+docker pull ghcr.io/thomas-lg-lab/pinata:latest
+```
+
+Or build it yourself from a clone:
+
+```bash
+docker build -t ghcr.io/thomas-lg-lab/pinata:latest .
 ```
 
 The build compiles the front end and downloads PocketBase, checking it against the release
@@ -45,13 +60,13 @@ Copy `.env.example` to `.env` and fill it in. Every variable is optional:
 With compose (Docker or podman):
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 Or directly:
 
 ```bash
-docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8090:8090 -v pinata-data:/pb/pb_data localhost/pinata
+docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8090:8090 -v pinata-data:/pb/pb_data ghcr.io/thomas-lg-lab/pinata:latest
 ```
 
 The container listens on port 8090 and answers `/api/health`. Docker uses it as a healthcheck;
@@ -141,12 +156,14 @@ and unzip the archive into an empty volume.
 
 ## Upgrades
 
-Back up first, then rebuild and restart:
+Back up first, then pull the new image and restart:
 
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+With your own build, `git pull` then `docker compose up -d --build`.
 
 New migrations apply on start.
 
@@ -157,7 +174,7 @@ user, or run the image as yours:
 
 ```bash
 mkdir -p ./data && sudo chown 99:100 ./data
-docker run … -v ./data:/pb/pb_data localhost/pinata
+docker run … -v ./data:/pb/pb_data ghcr.io/thomas-lg-lab/pinata:latest
 # or: docker run --user "$(id -u):$(id -g)" …
 ```
 

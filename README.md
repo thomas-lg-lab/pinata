@@ -7,6 +7,8 @@
 
 # Pinata
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/thomas-lg-lab/pinata/badge)](https://scorecard.dev/viewer/?uri=github.com/thomas-lg-lab/pinata)
+
 A ready-made, funny and fully customizable birthday party website: practical info, guest replies, a photo gallery
 sorted by era, mini-games starring the guest of honour's face, and an organizers' area (the "backstage").
 
@@ -99,12 +101,12 @@ This needs Node 26 and the [PocketBase binary](https://github.com/pocketbase/poc
 `pb/`. [docs/development.md](docs/development.md) explains how to log in, the code layout and the
 tests.
 
-To host a party, see [docs/deploy.md](docs/deploy.md): building the image, the environment variables,
-the reverse proxy, SSO for organizers, backups and upgrades. In short:
+To host a party, see [docs/deploy.md](docs/deploy.md): the image (`ghcr.io/thomas-lg-lab/pinata`),
+the environment variables, the reverse proxy, SSO for organizers, backups and upgrades. In short:
 
 ```bash
 cp .env.example .env
-docker compose up -d --build
+docker compose up -d
 ```
 
 ## Design choices and limits

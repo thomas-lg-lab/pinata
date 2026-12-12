@@ -1,9 +1,10 @@
-# docker compose up -d --build   (or: podman compose up -d --build)
+# docker compose up -d   (or: podman compose up -d)
 # Settings come from .env: copy .env.example and fill it in. See docs/deploy.md.
+# To run your own build instead of the published image: docker compose up -d --build
 services:
   pinata:
+    image: ghcr.io/thomas-lg-lab/pinata:latest
     build: .
-    image: localhost/pinata
     restart: unless-stopped
     env_file: .env
     ports:
