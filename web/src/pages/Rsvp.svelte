@@ -1,0 +1,233 @@
+<script lang="ts">
+  import { t } from '../lib/person.svelte'
+  import { pb, errorMessage } from '../lib/pb'
+  import { go, href } from '../lib/router.svelte'
+  import { saveToken, clearToken, savedToken } from '../lib/myrsvp'
+  import type { Presence, Rsvp, SiteConfig } from '../lib/types'
+  import { g } from '../i18n/index.svelte'
+  import { formOf, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
+
+  let { c, token = '' }: { c: SiteConfig; token?: string } = $props()
+
+  const empty: Rsvp = {
+    firstName: '', lastName: '', contact: '', presence: 'oui', guests: 0, guestNames: '', diet: '',
+    lodging: false, carpoolOffer: false, carpoolNeed: false, song: '', artist: '', message: '', answers: {},
+  }
+  let form = $state<Rsvp>({ ...empty })
+  let website = $state('')
+  let loading = $state(false)
+  let saving = $state(false)
+  let error = $state('')
+  let notFound = $state(false)
+  let loadError = $state('')
+
+  $effect(() => {
+    if (!token) return
+    loading = true
+    pb.send<Rsvp>(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'GET' })
+      .then((data) => {
+        form = { ...empty, ...data, answers: data.answers ?? {} }
+        loadedPresence = data.presence
+        saveToken(token)
+      })
+      .catch((err) => {
+        if (err?.status === 404) {
+          notFound = true
+          if (savedToken() === token) clearToken()
+        } else {
+          loadError = errorMessage(err)
+        }
+      })
+      .finally(() => (loading = false))
+  })
+
+  let loadedPresence = $state<Presence | ''>('')
+  const items = $derived(formOf(c))
+  const coming = $derived(form.presence !== 'non')
+  const firstLogistics = $derived(items.find((i) => i.kind === 'block' && i.on && (i.id === 'lodging' || i.id === 'carpool'))?.id)
+  const maybeDate = $derived(c.rsvp.maybeDeadline.trim() || c.rsvpDeadline)
+  const options = $derived<{ id: Presence; label: string; sub: string; note?: string }[]>([
+    { id: 'oui', label: t('rsvp.yes'), sub: t('rsvp.yesSub') },
+    { id: 'non', label: t('rsvp.no'), sub: t('rsvp.noSub') },
+    ...(c.rsvp.maybe || loadedPresence === 'peut'
+      ? [{ id: 'peut' as const, label: t('rsvp.maybe'), sub: t('rsvp.maybeSub'), note: g('rsvp.maybeDeadline', { date: maybeDate }) }]
+      : []),
+  ])
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault()
+    error = ''
+    if (!form.firstName.trim()) {
+      error = g('rsvp.needFirstName')
+      return
+    }
+    saving = true
+    try {
+      if (token) {
+        await pb.send(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'PATCH', body: { ...form } })
+        go(`thanks/${token}`)
+      } else {
+        const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, website } })
+        saveToken(res.token)
+        go(`thanks/${res.token}`)
+      }
+    } catch (err) {
+      error = errorMessage(err)
+    } finally {
+      saving = false
+    }
+  }
+</script>
+
+<div class="page">
+  <div class="intro">
+    <h1>{token ? g('rsvp.changeTitle') : t('rsvp.title')}</h1>
+    <p>{g('rsvp.deadline', { date: c.rsvpDeadline })} {token ? g('rsvp.editHint') : g('rsvp.laterHint')}</p>
+  </div>
+
+  {#if notFound}
+    <div class="card error" role="alert">
+      <p>{g('rsvp.notFound')}</p>
+      <a class="btn small" href={href('reply')}>{g('rsvp.answerAgain')}</a>
+    </div>
+  {:else if loadError}
+    <p class="card error" role="alert">{loadError}</p>
+  {:else if loading}
+    <p class="muted">{g('rsvp.loading')}</p>
+  {:else}
+    <form onsubmit={submit} novalidate>
+      <div class="two">
+        <label class="field">{g('rsvp.firstName')}<input type="text" autocomplete="given-name" placeholder={g('rsvp.firstNamePlaceholder')} required maxlength="60" bind:value={form.firstName} /></label>
+        <label class="field">{g('rsvp.lastName')}<input type="text" autocomplete="family-name" placeholder={g('rsvp.lastNamePlaceholder')} maxlength="60" bind:value={form.lastName} /></label>
+      </div>
+      <label class="field">{g('rsvp.contact')} <span class="hint">{g('rsvp.contactHint')}</span>
+        <input type="text" autocomplete="email" maxlength="120" bind:value={form.contact} />
+      </label>
+      <div class="honeypot" aria-hidden="true">
+        <label>{g('rsvp.website')}<input type="text" tabindex="-1" autocomplete="off" bind:value={website} /></label>
+      </div>
+
+      <fieldset>
+        <legend>{g('rsvp.answer')}</legend>
+        {#each options as opt}
+          <label class="choice" class:on={form.presence === opt.id} data-id={opt.id}>
+            <input type="radio" name="presence" value={opt.id} bind:group={form.presence} />
+            <span class="dot" aria-hidden="true"></span>
+            <span class="txt"><strong>{opt.label}</strong><span>{opt.sub}</span>{#if opt.note}<span class="note">{opt.note}</span>{/if}</span>
+          </label>
+        {/each}
+      </fieldset>
+
+      {#each items as item (item.kind === 'block' ? 'b:' + item.id : item.id)}
+        {#if item.kind === 'block'}
+          {#if item.on && (coming || !COMING_ONLY_BLOCKS.includes(item.id))}
+            {#if item.id === 'guests'}
+              <div class="card stepper">
+                <div class="row">
+                  <span id="guests-label"><strong>{g('rsvp.guests')}</strong></span>
+                  <div class="ctrl">
+                    <button type="button" class="icon-btn" aria-label={g('rsvp.removeGuest')} onclick={() => (form.guests = Math.max(0, form.guests - 1))}>−</button>
+                    <output aria-labelledby="guests-label">{form.guests}</output>
+                    <button type="button" class="icon-btn plus" aria-label={g('rsvp.addGuest')} onclick={() => (form.guests = Math.min(5, form.guests + 1))}>+</button>
+                  </div>
+                </div>
+                {#if form.guests > 0}
+                  <label class="field">{g('rsvp.guestNames')}<input type="text" maxlength="200" placeholder={g('rsvp.guestNamesPlaceholder')} bind:value={form.guestNames} /></label>
+                {/if}
+              </div>
+            {:else if item.id === 'diet'}
+              <label class="field">{g('rsvp.diet')}<input type="text" maxlength="200" placeholder={g('rsvp.dietPlaceholder')} bind:value={form.diet} /></label>
+            {:else if item.id === 'lodging' || item.id === 'carpool'}
+              <fieldset class="plain">
+                {#if item.id === firstLogistics}<legend class="small-legend">{g('rsvp.logistics')}</legend>{/if}
+                {#if item.id === 'lodging'}
+                  <label class="check"><input type="checkbox" bind:checked={form.lodging} /> {g('rsvp.lodging')}</label>
+                {:else}
+                  <label class="check"><input type="checkbox" bind:checked={form.carpoolOffer} /> {g('rsvp.carpoolOffer')}</label>
+                  <label class="check"><input type="checkbox" bind:checked={form.carpoolNeed} /> {g('rsvp.carpoolNeed')}</label>
+                {/if}
+              </fieldset>
+            {:else if item.id === 'song'}
+              <fieldset class="plain">
+                <legend class="small-legend">{g('rsvp.song')}</legend>
+                <div class="song">
+                  <label class="field">{g('rsvp.songTitle')}<input type="text" maxlength="120" placeholder={g('rsvp.songTitlePlaceholder')} bind:value={form.song} /></label>
+                  <label class="field">{g('rsvp.songArtist')}<input type="text" maxlength="120" placeholder={g('rsvp.songArtistPlaceholder')} bind:value={form.artist} /></label>
+                </div>
+              </fieldset>
+            {:else if item.id === 'message'}
+              <label class="field">{t('rsvp.message')} <span class="hint">{t('rsvp.messageHint')}</span>
+                <textarea rows="3" maxlength="2000" placeholder={g('rsvp.messagePlaceholder')} bind:value={form.message}></textarea>
+              </label>
+            {/if}
+          {/if}
+        {:else if coming || !item.comingOnly}
+          {#if item.type === 'text'}
+            <label class="field">{item.label}<input type="text" maxlength="500" value={(form.answers[item.id] as string) ?? ''} oninput={(e) => (form.answers[item.id] = e.currentTarget.value)} /></label>
+          {:else}
+            <fieldset class="plain">
+              <legend class="small-legend">{item.label}</legend>
+              <div class="pills">
+                {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : item.options.map((o) => [o, o]) as [value, label]}
+                  <label class="pill" class:on={form.answers[item.id] === value}>
+                    <input type="radio" name={item.id} checked={form.answers[item.id] === value} onchange={() => (form.answers[item.id] = value as string | boolean)} />
+                    {label}
+                  </label>
+                {/each}
+              </div>
+            </fieldset>
+          {/if}
+        {/if}
+      {/each}
+
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+      <button class="btn cta" type="submit" disabled={saving}>{saving ? g('common.sending') : token ? g('rsvp.save') : g('rsvp.send')}</button>
+    </form>
+  {/if}
+</div>
+
+<style>
+  .song { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .intro { display: flex; flex-direction: column; gap: 8px; }
+  h1 { font-size: 44px; }
+  form { display: flex; flex-direction: column; gap: 18px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; }
+  legend { font-family: var(--display); font-weight: 800; font-size: 22px; margin-bottom: 10px; }
+  .small-legend { font-family: var(--body); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .choice {
+    position: relative;
+    min-height: 64px;
+    border-radius: 18px;
+    border: 3px solid var(--ink);
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+  .choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .choice:has(input:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
+  .choice.on { box-shadow: 4px 4px 0 var(--ink); }
+  .choice.on[data-id='oui'] { background: var(--pink); }
+  .choice.on[data-id='non'] { background: var(--lilac-3); }
+  .choice.on[data-id='peut'] { background: var(--sun); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { position: relative; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); font-weight: 700; cursor: pointer; }
+  .pill input { position: absolute; opacity: 0; pointer-events: none; }
+  .pill:has(input:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
+  .pill.on { background: var(--sun); box-shadow: 3px 3px 0 var(--ink); }
+  .note { font-size: 13px; font-weight: 700; color: var(--plum); }
+  .dot { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--ink); background: var(--white); }
+  .choice.on .dot { background: var(--ink); }
+  .txt { display: flex; flex-direction: column; }
+  .txt strong { font-size: 17px; }
+  .txt span { font-size: 14px; }
+  .stepper { padding: 14px; gap: 10px; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .ctrl { display: flex; align-items: center; gap: 10px; }
+  .ctrl .icon-btn { font-size: 22px; font-weight: 700; background: var(--ground); }
+  .ctrl .plus { background: var(--sun); }
+  output { font-family: var(--display); font-weight: 800; font-size: 24px; min-width: 20px; text-align: center; }
+</style>

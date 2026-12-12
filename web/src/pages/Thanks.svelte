@@ -1,0 +1,86 @@
+<script lang="ts">
+  import { gamePath } from '../lib/routes'
+  import { t } from '../lib/person.svelte'
+  import Face from '../components/Face.svelte'
+  import { href } from '../lib/router.svelte'
+  import { pb } from '../lib/pb'
+  import { config } from '../lib/site.svelte'
+  import { g } from '../i18n/index.svelte'
+
+  let { token }: { token: string } = $props()
+
+  const link = $derived(`${location.origin}${location.pathname}#/reply/${token}`)
+  let copied = $state(false)
+  let firstName = $state('')
+
+  const games = $derived(config()?.games)
+  $effect(() => {
+    if (token === 'preview') return
+    pb.send<{ firstName: string }>(`/api/party/rsvp/${encodeURIComponent(token)}`, {})
+      .then((r) => (firstName = r.firstName))
+      .catch(() => {})
+  })
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link)
+      copied = true
+    } catch {
+      copied = false
+    }
+  }
+
+  const confetti = Array.from({ length: 28 }, (_, i) => ({
+    left: Math.random() * 100,
+    delay: Math.random() * 0.8,
+    color: ['var(--sun)', 'var(--ink)', 'var(--white)', 'var(--lilac-3)'][i % 4],
+    rot: Math.round(Math.random() * 360),
+  }))
+</script>
+
+<div class="screen">
+  <div class="confetti" aria-hidden="true">
+    {#each confetti as p}
+      <span style:left="{p.left}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--rot="{p.rot}deg"></span>
+    {/each}
+  </div>
+  <div class="inner">
+    <div class="face">
+      <Face size={200} kind="wink" label={t('merci.winkAlt')} />
+      <span class="yes">{t('merci.sticker')}</span>
+    </div>
+    <h1>{g('merci.title', { name: firstName })}</h1>
+    <p class="lead">{t('merci.lead')}</p>
+    <div class="card left">
+      <strong>{g('merci.keepTitle')}</strong>
+      <span>{g('merci.keepText')}</span>
+      <code>{link}</code>
+      <button class="btn small sun" type="button" onclick={copy}>{copied ? g('merci.copied') : g('merci.copy')}</button>
+    </div>
+    <div class="actions">
+      {#if games?.tape}
+        <a class="btn cta sunny" href={href(gamePath('tape'))}>{t('merci.cta')}</a>
+      {:else if games && Object.values(games).some(Boolean)}
+        <a class="btn cta sunny" href={href('games')}>{g('merci.ctaGames')}</a>
+      {/if}
+      <a class="home" href={href('')}>{g('common.backHome')}</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .screen { position: relative; overflow: hidden; background: var(--pink); min-height: 100vh; }
+  .inner { max-width: 440px; margin: 0 auto; padding: 56px 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+  .face { position: relative; }
+  .face :global(img), .face :global(.placeholder) { border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+  .yes { position: absolute; right: -18px; top: 8px; background: var(--sun); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-family: var(--display); transform: rotate(10deg); }
+  h1 { font-size: 44px; }
+  .lead { font-size: 17px; }
+  .left { text-align: left; width: 100%; }
+  code { font-size: 12px; word-break: break-all; background: var(--ground); border-radius: 8px; padding: 8px; }
+  .actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .sunny { background: var(--sun); font-size: 20px; }
+  .home { font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .confetti span { position: absolute; top: -20px; width: 12px; height: 6px; border-radius: 2px; animation: drop 2.6s ease-in forwards; transform: rotate(var(--rot)); }
+  @keyframes drop { to { transform: translateY(105vh) rotate(calc(var(--rot) + 400deg)); } }
+</style>

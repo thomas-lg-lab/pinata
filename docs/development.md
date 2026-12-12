@@ -1,0 +1,84 @@
+# Working on Pinata
+
+## Layout
+
+| Folder | Contents |
+| --- | --- |
+| `pb/pb_migrations/` | The schema: `organizers`, `site`, `access`, `rsvps`, `photos` and `scores` collections, access rules, rate limits and the initial content. Files are applied in name order, once |
+| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes), `share` (share tags, calendar file) |
+| `pb/pb_hooks/lib/` | Helpers the hooks require: environment, OIDC, access code, replies, server-side texts, calendar |
+| `web/src/pages/` | Guest screens: entry, home, info, reply, thanks, gallery, games |
+| `web/src/admin/` | The backstage, one component per tab |
+| `web/src/lib/` | State, PocketBase client, and the pure helpers (layout, reply form, quiz, CSV…) |
+| `web/src/i18n/` | One folder per language: grammar, default template texts, guest interface, backstage interface |
+| `tests/` | API tests against a throwaway PocketBase |
+
+## Run it
+
+Requirements: Node 26 and the PocketBase binary in `pb/`, at the version set in the `Dockerfile`
+(`ARG PB_VERSION`), from the [official releases](https://github.com/pocketbase/pocketbase/releases).
+
+```bash
+cd web && npm ci && npm run build
+```
+
+```bash
+cd pb && PARTY_PASSWORD_LOGIN=1 ./pocketbase serve --http 127.0.0.1:8090
+```
+
+The site is at http://127.0.0.1:8090, the backstage at http://127.0.0.1:8090/#/backstage. For hot
+reload, keep PocketBase running and start Vite next to it (http://127.0.0.1:5173, API calls are
+proxied to 8090):
+
+```bash
+cd web && npm run dev
+```
+
+To get in, create a superuser, then an `organizers` record with a password from the PocketBase admin
+(http://127.0.0.1:8090/_/):
+
+```bash
+cd pb && ./pocketbase superuser upsert <email> <password>
+```
+
+Keep local credentials in `pb/.dev-credentials`, which git ignores. Local data lives in `pb/pb_data/`:
+delete it to start from an empty party.
+
+## Checks
+
+```bash
+cd web && npm run check && npm test
+```
+
+```bash
+node --test tests/api.test.mjs
+```
+
+The API tests start PocketBase on a free port with a temporary data folder, a stand-in identity
+provider and no SMTP. They use `pb/pocketbase` (or `PB_BIN`) and, for the share-page tests, a built
+`web/`. Set `PINATA_TEST_LOG=/some/file` to keep the server's debug log. CI runs all of this, plus an
+image build, on every push.
+
+## Things that are easy to get wrong
+
+- **Hooks run in isolated contexts.** PocketBase runs each handler in its own JavaScript VM: a
+  variable or `require` at the top of a `.pb.js` file is not visible inside a handler. Each handler
+  requires what it needs from `${__hooks}/lib/`.
+- **The server has its own copy of some texts.** The share preview, the entry screen, the email and
+  the error messages are written by the server, which cannot import the site's TypeScript.
+  `pb/pb_hooks/lib/texts.js` mirrors those texts and the grammar; a unit test fails when the two
+  drift apart.
+- **Migrations are forever.** Never edit one that has shipped: add a new file with a later
+  timestamp, with a `down` function that undoes it.
+- **Rules live in the schema.** Who may read or write a collection is set by its rules in the
+  migrations, and the access-code gate in `guard.pb.js` comes on top. A new collection needs both
+  thought through.
+
+## Adding a language
+
+1. Create `web/src/i18n/<lang>/` with `grammar.ts`, `template.ts`, `guest.ts` and `admin.ts`, modelled
+   on `web/src/i18n/en/`. TypeScript flags any missing key.
+2. Add the language to `LOCALE_IDS` and `LOCALES` in `web/src/i18n/locales.ts`, and its bundle in
+   `web/src/i18n/index.svelte.ts`.
+3. Add it to `LANGS` in `pb/pb_hooks/lib/texts.js`: pronouns, share, entry and email texts, error
+   messages. `npm test` checks they match the site's.

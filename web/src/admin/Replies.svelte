@@ -1,0 +1,277 @@
+<script lang="ts">
+  import { placeholder } from '../lib/placeholders'
+  import { brandName } from '../lib/person.svelte'
+  import { onDestroy } from 'svelte'
+  import { pb, errorMessage } from '../lib/pb'
+  import { config } from '../lib/site.svelte'
+  import { downloadCsv } from '../lib/csv'
+  import { a, formatDate, uiLang } from '../i18n/index.svelte'
+  import { blockOn, questionsOf, answerText } from '../lib/rsvpForm'
+  import type { FormBlockId, FormQuestion, Presence, RsvpRecord } from '../lib/types'
+
+  let rows = $state<RsvpRecord[]>([])
+  let error = $state('')
+  let query = $state('')
+  let filter = $state<Presence | 'all'>('all')
+  let copied = $state(false)
+
+  function localDate(value: string): string {
+    return formatDate(value.replace(' ', 'T'), { dateStyle: 'short', timeStyle: 'short' }, uiLang())
+  }
+
+  async function load() {
+    try {
+      rows = await pb.collection('rsvps').getFullList<RsvpRecord>({ sort: '-created' })
+      error = ''
+    } catch (err) {
+      error = errorMessage(err)
+    }
+  }
+  load()
+  let unsubscribe: (() => void) | undefined
+  pb.collection('rsvps').subscribe('*', load).then((u) => (unsubscribe = u)).catch(() => {})
+  onDestroy(() => unsubscribe?.())
+
+  const has: Record<FormBlockId, (r: RsvpRecord) => boolean> = {
+    guests: (r) => r.guests > 0 || !!r.guestNames,
+    diet: (r) => !!r.diet.trim(),
+    lodging: (r) => r.lodging,
+    carpool: (r) => r.carpoolOffer || r.carpoolNeed,
+    song: (r) => !!(r.song.trim() || r.artist.trim()),
+    message: (r) => !!r.message.trim(),
+  }
+  /** A block switched off still shows while some replies carry its data. */
+  const shows = (id: FormBlockId) => (config() ? blockOn(config()!, id) : true) || rows.some(has[id])
+  const showGuests = $derived(shows('guests'))
+  const showDiet = $derived(shows('diet'))
+  const showLodging = $derived(shows('lodging'))
+  const showCarpool = $derived(shows('carpool'))
+  const showSong = $derived(shows('song'))
+  const questions = $derived(config() ? questionsOf(config()!) : [])
+  const columns = $derived(3 + [showGuests, showDiet, showLodging || showCarpool, showSong].filter(Boolean).length + questions.length)
+  const answer = (q: FormQuestion, r: RsvpRecord) => answerText(q, r.answers?.[q.id], a('replies.csvTrue'), a('replies.answerNo'))
+
+  function tally(q: FormQuestion): { label: string; n: number }[] {
+    const values = q.type === 'yesno' ? [true, false] : q.options
+    return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => r.answers?.[q.id] === v).length }))
+  }
+
+  const LABEL = $derived<Record<Presence, string>>({ oui: a('replies.yes'), non: a('replies.no'), peut: a('replies.maybe') })
+  const count = (p: Presence) => rows.filter((r) => r.presence === p).length
+  const expected = $derived(rows.filter((r) => r.presence === 'oui').reduce((n, r) => n + 1 + (r.guests || 0), 0))
+  const maybe = $derived(rows.filter((r) => r.presence === 'peut').reduce((n, r) => n + 1 + (r.guests || 0), 0))
+  const visible = $derived(
+    rows.filter((r) => (filter === 'all' || r.presence === filter) && `${r.firstName} ${r.lastName} ${r.guestNames}`.toLowerCase().includes(query.trim().toLowerCase())),
+  )
+  const coming = $derived(rows.filter((r) => r.presence !== 'non'))
+  const diets = $derived(coming.filter((r) => r.diet.trim()))
+  const songs = $derived(
+    coming
+      .filter((r) => r.song.trim() || r.artist.trim())
+      .sort((x, y) => x.artist.localeCompare(y.artist, undefined, { sensitivity: 'base' }) || x.song.localeCompare(y.song, undefined, { sensitivity: 'base' })),
+  )
+  let playlistCopied = $state(false)
+
+  function songLine(r: RsvpRecord): string {
+    return [r.artist.trim(), r.song.trim()].filter(Boolean).join(' – ')
+  }
+
+  async function copyPlaylist() {
+    await navigator.clipboard.writeText(songs.map(songLine).join('\n'))
+    playlistCopied = true
+    setTimeout(() => (playlistCopied = false), 2000)
+  }
+
+  function logistics(r: RsvpRecord): string {
+    return [showLodging && r.lodging && a('replies.lodging'), showCarpool && r.carpoolOffer && a('replies.carpoolOffer'), showCarpool && r.carpoolNeed && a('replies.carpoolNeed')].filter(Boolean).join(', ')
+  }
+
+  /** Answers to questions removed from the form stay in the base; the export keeps them so nothing is lost. */
+  function oldAnswers(r: RsvpRecord): string {
+    const known = new Set(questions.map((q) => q.id))
+    return Object.entries(r.answers ?? {})
+      .filter(([id]) => !known.has(id))
+      .map(([, v]) => (v === true ? a('replies.csvTrue') : v === false ? a('replies.answerNo') : String(v)))
+      .join(' | ')
+  }
+  const orphans = $derived(rows.some((r) => oldAnswers(r) !== ''))
+
+  function exportCsv() {
+    const yes = a('replies.csvTrue')
+    type Col = [string, (r: RsvpRecord) => string | number]
+    const col = (label: string, value: (r: RsvpRecord) => string | number): Col => [label, value]
+    const cols: Col[] = [
+      col(a('replies.csvFirstName'), (r) => r.firstName),
+      col(a('replies.csvLastName'), (r) => r.lastName),
+      col(a('replies.csvContact'), (r) => r.contact),
+      col(a('replies.csvReply'), (r) => LABEL[r.presence]),
+      ...(showGuests ? [col(a('replies.csvGuests'), (r) => r.guests), col(a('replies.csvGuestNames'), (r) => r.guestNames)] : []),
+      ...(showDiet ? [col(a('replies.csvDiet'), (r) => r.diet)] : []),
+      ...(showLodging ? [col(a('replies.csvLodging'), (r) => (r.lodging ? yes : ''))] : []),
+      ...(showCarpool ? [col(a('replies.csvCarpoolOffer'), (r) => (r.carpoolOffer ? yes : '')), col(a('replies.csvCarpoolNeed'), (r) => (r.carpoolNeed ? yes : ''))] : []),
+      ...(showSong ? [col(a('replies.csvSong'), (r) => r.song), col(a('replies.csvArtist'), (r) => r.artist)] : []),
+      ...questions.map((q) => col(q.label, (r) => answer(q, r))),
+      ...(orphans ? [col(a('replies.csvOldAnswers'), (r) => oldAnswers(r))] : []),
+      ...(shows('message') ? [col(a('replies.csvMessage'), (r) => r.message)] : []),
+      col(a('replies.csvCreated'), (r) => localDate(r.created)),
+      col(a('replies.csvUpdated'), (r) => localDate(r.updated)),
+    ]
+    downloadCsv(`${a('replies.csvFile')}-${brandName().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, [
+      cols.map(([label]) => label),
+      ...rows.map((r) => cols.map(([, value]) => value(r))),
+    ])
+  }
+
+  async function copyMaybeContacts() {
+    const list = rows.filter((r) => r.presence === 'peut' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
+    await navigator.clipboard.writeText(list.join('\n'))
+    copied = true
+    setTimeout(() => (copied = false), 2000)
+  }
+
+  async function remove(r: RsvpRecord) {
+    if (!confirm(a('replies.deleteConfirm', { name: `${r.firstName} ${r.lastName}` }))) return
+    try {
+      await pb.collection('rsvps').delete(r.id)
+    } catch (err) {
+      error = errorMessage(err)
+    }
+    load()
+  }
+  const showMaybe = $derived((config()?.rsvp.maybe ?? true) || count('peut') > 0)
+</script>
+
+<div class="head">
+  <div>
+    <h1>{a('nav.replies')}</h1>
+    <p>{a('replies.deadline', { date: (config()?.rsvpDeadline || placeholder('rsvpDeadline')) ?? '' })}</p>
+  </div>
+  <div class="actions">
+    {#if showMaybe}<button class="btn small" type="button" onclick={copyMaybeContacts}>{copied ? a('replies.copied') : a('replies.copyMaybe')}</button>{/if}
+    <button class="btn small sun" type="button" onclick={exportCsv}>{a('replies.exportCsv')}</button>
+  </div>
+</div>
+
+{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+<div class="kpis">
+  <div class="kpi night"><span>{a('replies.expected')}</span><b>{expected}</b><small>{showMaybe ? a('replies.expectedSub', { n: maybe }) : a('replies.expectedSubPlain')}</small></div>
+  <div class="kpi"><span>{a('replies.yes')}</span><b>{count('oui')}</b></div>
+  {#if showMaybe}<div class="kpi"><span>{a('replies.maybe')}</span><b>{count('peut')}</b></div>{/if}
+  <div class="kpi"><span>{a('replies.no')}</span><b>{count('non')}</b></div>
+  <div class="kpi dashed"><span>{a('replies.received')}</span><b>{rows.length}</b></div>
+</div>
+
+<div class="filters">
+  <label class="field search">{a('replies.search')}<input type="search" placeholder={a('replies.searchPlaceholder')} bind:value={query} /></label>
+  <div role="group" aria-label={a('replies.filter')} class="chips">
+    {#each [['all', a('replies.all')], ['oui', a('replies.yes')], ...(showMaybe ? [['peut', a('replies.maybe')]] : []), ['non', a('replies.no')]] as [id, label]}
+      <button type="button" class="chip" aria-pressed={filter === id} onclick={() => (filter = id as Presence | 'all')}>{label}</button>
+    {/each}
+  </div>
+</div>
+
+<div class="table-box">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{a('replies.colGuest')}</th><th scope="col">{a('replies.colReply')}</th>
+        {#if showGuests}<th scope="col">{a('replies.colGuests')}</th>{/if}
+        {#if showDiet}<th scope="col">{a('replies.colDiet')}</th>{/if}
+        {#if showLodging || showCarpool}<th scope="col">{a('replies.colLogistics')}</th>{/if}
+        {#if showSong}<th scope="col">{a('replies.colSong')}</th>{/if}
+        {#each questions as q (q.id)}<th scope="col">{q.label}</th>{/each}
+        <th scope="col"><span class="sr-only">{a('replies.colActions')}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each visible as r (r.id)}
+        <tr>
+          <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}</th>
+          <td><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
+          {#if showGuests}<td>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
+          {#if showDiet}<td>{r.diet}</td>{/if}
+          {#if showLodging || showCarpool}<td>{logistics(r)}</td>{/if}
+          {#if showSong}<td>{songLine(r)}</td>{/if}
+          {#each questions as q (q.id)}<td>{answer(q, r)}</td>{/each}
+          <td><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
+        </tr>
+      {:else}
+        <tr><td colspan={columns} class="empty">{a('replies.empty')}</td></tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
+
+<div class="summary">
+  {#if showDiet}
+    <section class="card">
+      <h2>{a('replies.diets')}</h2>
+      {#if diets.length === 0}<p class="muted">{a('replies.nothing')}</p>{/if}
+      <ul>{#each diets as r}<li><b>{r.firstName}</b>{a('common.colon')}{r.diet}</li>{/each}</ul>
+    </section>
+  {/if}
+  {#if showLodging || showCarpool}
+    <section class="card">
+      <h2>{a('replies.colLogistics')}</h2>
+      <ul>
+        {#if showLodging}<li>{a('replies.lodgingCount', { n: coming.filter((r) => r.lodging).length })}</li>{/if}
+        {#if showCarpool}<li>{a('replies.offerCount', { n: coming.filter((r) => r.carpoolOffer).length })}</li><li>{a('replies.needCount', { n: coming.filter((r) => r.carpoolNeed).length })}</li>{/if}
+      </ul>
+    </section>
+  {/if}
+  {#each questions as q (q.id)}
+    <section class="card">
+      <h2>{q.label}</h2>
+      {#if q.type === 'text'}
+        {@const given = rows.filter((r) => answer(q, r))}
+        {#if given.length === 0}<p class="muted">{a('replies.nothing')}</p>{/if}
+        <ul>{#each given as r}<li><b>{r.firstName}</b>{a('common.colon')}{answer(q, r)}</li>{/each}</ul>
+      {:else}
+        <ul>{#each tally(q) as t}<li><b>{t.label}</b>{a('common.colon')}{t.n}</li>{/each}</ul>
+      {/if}
+    </section>
+  {/each}
+  {#if showSong}
+  <section class="card sun">
+    <h2>{a('replies.playlist')}</h2>
+    <p>{a('replies.songs', { n: songs.length })}</p>
+    <ul>{#each songs as r}<li>{songLine(r)} <small>({r.firstName})</small></li>{/each}</ul>
+    {#if songs.length}<button class="btn small" type="button" onclick={copyPlaylist}>{playlistCopied ? a('replies.playlistCopied') : a('replies.copyPlaylist')}</button>{/if}
+  </section>
+  {/if}
+</div>
+
+<style>
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  h1 { font-size: 40px; }
+  h2 { font-size: 19px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: var(--white); border: 2px solid var(--ink); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; }
+  .kpi span { font-size: 13px; font-weight: 700; }
+  .kpi b { font-family: var(--display); font-size: 34px; }
+  .kpi small { font-size: 12px; }
+  .kpi.night { background: var(--ink); color: var(--white); }
+  .kpi.night span, .kpi.night small { color: var(--on-night); }
+  .kpi.dashed { border-style: dashed; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .search { flex: 1 1 240px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips .chip { min-height: 44px; }
+  .table-box { position: relative; overflow-x: auto; background: var(--white); border: 2px solid var(--ink); border-radius: 18px; }
+  table { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; }
+  th, td { padding: 12px 10px; border-bottom: 1px solid var(--lilac); vertical-align: top; }
+  thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-soft); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  th:first-child, td:first-child { padding-left: 18px; }
+  small { display: block; color: var(--ink-soft); font-weight: 400; }
+  .tag { border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
+  .tag.oui { background: var(--pink); }
+  .tag.peut { background: var(--sun); }
+  .tag.non { background: var(--lilac-3); }
+  .del { background: none; border: 0; color: var(--red); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 0; padding: 0; line-height: inherit; }
+  .empty { text-align: center; color: var(--ink-soft); }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  ul { margin: 0; padding-left: 18px; }
+</style>

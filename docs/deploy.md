@@ -1,0 +1,167 @@
+# Deploying Pinata
+
+One party is one container with one data volume. Everything the organizers type, every reply and
+every photo lives in that volume (`/pb/pb_data`, a SQLite database plus uploaded files).
+
+## What you need
+
+- A machine that runs containers (Docker or podman).
+- A domain name and a reverse proxy that serves it over **HTTPS**. Guests' access cookie is only
+  marked `Secure` when `APP_URL` starts with `https://`.
+- Optional: an OpenID Connect provider for organizer login (Authelia, Authentik, Keycloak, Google…),
+  and an SMTP account to send guests their "change my reply" link.
+
+## 1. Build the image
+
+```bash
+docker build -t localhost/pinata .
+```
+
+The build compiles the front end and downloads PocketBase, checking it against the release
+checksums. Pin another PocketBase version with `--build-arg PB_VERSION=x.y.z`. The image runs as the
+non-root user `99:100` (`nobody:users`, the Unraid default); see [Volumes and permissions](#volumes-and-permissions).
+
+## 2. Configure
+
+Copy `.env.example` to `.env` and fill it in. Every variable is optional:
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag |
+| `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, rate limits see every guest as the proxy |
+| `ORGANIZER_EMAILS` | Comma-separated emails allowed into the backstage through SSO. Removing an address ends that person's sessions at the next restart |
+| `OIDC_ISSUER` | Your identity provider. With `OIDC_CLIENT_ID`, enables the SSO button. Endpoints are read from `<issuer>/.well-known/openid-configuration` |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The OIDC client. Each can be read from a file with the `_FILE` suffix (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`) |
+| `OIDC_DISPLAY_NAME` | Label of the login button: "Log in with …" (default `SSO`) |
+| `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | Only for a provider without a discovery document |
+| `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password instead of SSO |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying |
+| `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups (e.g. `0 3 * * *` and `7`), see [Backups](#backups) |
+| `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) |
+| `TZ` | Time zone of the container (default `Europe/Paris`) |
+
+## 3. Run
+
+With compose (Docker or podman):
+
+```bash
+docker compose up -d --build
+```
+
+Or directly:
+
+```bash
+docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8090:8090 -v pinata-data:/pb/pb_data localhost/pinata
+```
+
+The container listens on port 8090 and answers `/api/health`. Docker uses it as a healthcheck;
+podman ignores `HEALTHCHECK` in the default OCI format.
+
+## 4. Reverse proxy
+
+Point your proxy at port 8090 and pass the client IP in the header named by `TRUSTED_IP_HEADER`.
+Uploads go up to 15 MB.
+
+Caddy:
+
+```
+party.example.com {
+	reverse_proxy 127.0.0.1:8090 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+```
+
+nginx:
+
+```nginx
+server {
+    server_name party.example.com;
+    client_max_body_size 20m;
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_buffering off;
+    }
+}
+```
+
+`proxy_buffering off` keeps the realtime connection open: the SSO popup reports back through it.
+
+Do not put the whole site behind your SSO at the proxy: guests have no account. The site has its own
+optional access code for them.
+
+## 5. First login
+
+### With SSO (recommended)
+
+1. In your identity provider, create a client with the redirect URL `<APP_URL>/api/oauth2-redirect`,
+   the `openid email profile` scopes and PKCE.
+2. Set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `ORGANIZER_EMAILS`, then restart.
+3. Open `<APP_URL>/#/backstage` and log in. The first login of a listed email creates its organizer
+   account; any other account is turned away.
+
+If the button does not show, the container log says why (for example a failed discovery).
+
+### Without SSO
+
+1. Set `PARTY_PASSWORD_LOGIN=1` and restart.
+2. Create a superuser, then open the PocketBase admin at `<APP_URL>/_/`:
+   ```bash
+   docker exec -it pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /pb/pb_data
+   ```
+3. In the `organizers` collection, create one record per organizer with an email and a long password.
+4. Log in at `<APP_URL>/#/backstage`.
+
+Login attempts are limited to 10 a minute per IP.
+
+### Then
+
+- Fill in the party from the backstage. The **Before sending** tab lists what is still missing, and
+  gives a ready-to-paste invitation once everything is set.
+- Set an access code in **Look and access** if the link may travel beyond your guests.
+- Set `PARTY_DISABLE_ADMIN_UI=1` once you no longer need the PocketBase admin, or block `/_/` at
+  the proxy. Organizers never need it.
+
+## Backups
+
+Everything is in the `/pb/pb_data` volume. Two ways to keep a copy:
+
+- **Built-in**: with `BACKUP_CRON=0 3 * * *` and `BACKUP_KEEP=7`, PocketBase writes a zip of the
+  database and uploads every night to `pb_data/backups`, keeping the last 7. These sit on the same
+  volume: copy them elsewhere too (`docker cp pinata:/pb/pb_data/backups ./backups`).
+- **From the host**: stop the container, copy the volume, start it again.
+
+To restore a built-in backup, use the PocketBase admin (Settings › Backups), or stop the container
+and unzip the archive into an empty volume.
+
+## Upgrades
+
+Back up first, then rebuild and restart:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+New migrations apply on start.
+
+## Volumes and permissions
+
+A named volume (as above) inherits the right owner. For a bind mount, give the folder to the image's
+user, or run the image as yours:
+
+```bash
+mkdir -p ./data && sudo chown 99:100 ./data
+docker run … -v ./data:/pb/pb_data localhost/pinata
+# or: docker run --user "$(id -u):$(id -g)" …
+```
+
+## After the party
+
+Export the replies to CSV (Replies tab), download the photos (Photos tab, "Download all"), keep a
+last backup, then stop the container. Deleting the volume deletes everything.
