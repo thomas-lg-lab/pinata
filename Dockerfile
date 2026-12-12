@@ -5,7 +5,7 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM docker.io/library/alpine:3 AS pocketbase
+FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS pocketbase
 # renovate: datasource=github-releases depName=pocketbase/pocketbase extractVersion=^v(?<version>.+)$
 ARG PB_VERSION=0.40.6
 ARG TARGETARCH=amd64
@@ -16,7 +16,7 @@ RUN apk add --no-cache unzip wget \
  && grep " pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip$" checksums.txt | sha256sum -c - \
  && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase
 
-FROM docker.io/library/alpine:3
+FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk add --no-cache ca-certificates tzdata wget \
  && mkdir -p /pb/pb_data \
  && chown 99:100 /pb/pb_data
