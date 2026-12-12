@@ -62,7 +62,9 @@ jobs:
         run: node --test tests/api.test.mjs
 
   # Build and Trivy gate on every PR (amd64, and arm64 on an arm runner); edge and sha-* from main; X.Y.Z and latest
-  # from a release tag. No lab runtime contract test: the image serves 8090 and keeps its data in /pb/pb_data.
+  # from a release tag. The lab runtime contract test runs too: the image is meant for the lab cluster as well as
+  # a plain Docker host. Organizers sign in through PocketBase itself, so the login variant checks a superuser-only
+  # path.
   image:
     needs: [checks]
     permissions:
@@ -74,3 +76,5 @@ jobs:
     uses: thomas-lg-lab/.github/.github/workflows/container-image.yml@24bb18914c5754c378c29d42dae45dac25eadc60 # v2.6.1
     with:
       verify-arm64: true
+      contract-test: true
+      contract-protected-path: /api/settings

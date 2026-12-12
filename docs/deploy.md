@@ -1,7 +1,7 @@
 # Deploying Pinata
 
 One party is one container with one data volume. Everything the organizers type, every reply and
-every photo lives in that volume (`/pb/pb_data`, a SQLite database plus uploaded files).
+every photo lives in that volume (`/data`, a SQLite database plus uploaded files).
 
 ## What you need
 
@@ -69,22 +69,25 @@ docker compose up -d
 Or directly:
 
 ```bash
-docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8090:8090 -v pinata-data:/pb/pb_data ghcr.io/thomas-lg-lab/pinata:latest
+docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data ghcr.io/thomas-lg-lab/pinata:latest
 ```
 
-The container listens on port 8090 and answers `/api/health`. Docker uses it as a healthcheck;
-podman ignores `HEALTHCHECK` in the default OCI format.
+The container listens on port 8080 and answers `/healthz`, without the access code. Docker uses it as
+a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
+
+The image also runs under Kubernetes with a read-only root filesystem, as long as `/data` and `/tmp`
+are writable. Secrets mounted as files are read through the `_FILE` variables (see Configure).
 
 ## 4. Reverse proxy
 
-Point your proxy at port 8090 and pass the client IP in the header named by `TRUSTED_IP_HEADER`.
+Point your proxy at port 8080 and pass the client IP in the header named by `TRUSTED_IP_HEADER`.
 Uploads go up to 15 MB.
 
 Caddy:
 
 ```
 party.example.com {
-	reverse_proxy 127.0.0.1:8090 {
+	reverse_proxy 127.0.0.1:8080 {
 		header_up X-Real-IP {remote_host}
 	}
 }
@@ -97,7 +100,7 @@ server {
     server_name party.example.com;
     client_max_body_size 20m;
     location / {
-        proxy_pass http://127.0.0.1:8090;
+        proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -130,7 +133,7 @@ If the button does not show, the container log says why (for example a failed di
 1. Set `PARTY_PASSWORD_LOGIN=1` and restart.
 2. Create a superuser, then open the PocketBase admin at `<APP_URL>/_/`:
    ```bash
-   docker exec -it pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /pb/pb_data
+   docker exec -it pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /data
    ```
 3. In the `organizers` collection, create one record per organizer with an email and a long password.
 4. Log in at `<APP_URL>/#/backstage`.
@@ -147,11 +150,11 @@ Login attempts are limited to 10 a minute per IP.
 
 ## Backups
 
-Everything is in the `/pb/pb_data` volume. Two ways to keep a copy:
+Everything is in the `/data` volume. Two ways to keep a copy:
 
 - **Built-in**: with `BACKUP_CRON=0 3 * * *` and `BACKUP_KEEP=7`, PocketBase writes a zip of the
-  database and uploads every night to `pb_data/backups`, keeping the last 7. These sit on the same
-  volume: copy them elsewhere too (`docker cp pinata:/pb/pb_data/backups ./backups`).
+  database and uploads every night to `/data/backups`, keeping the last 7. These sit on the same
+  volume: copy them elsewhere too (`docker cp pinata:/data/backups ./backups`).
 - **From the host**: stop the container, copy the volume, start it again.
 
 To restore a built-in backup, use the PocketBase admin (Settings › Backups), or stop the container
@@ -170,6 +173,19 @@ With your own build, `git pull` then `docker compose -f compose.yaml -f compose.
 
 New migrations apply on start.
 
+### From an image that used port 8090 and `/pb/pb_data`
+
+Since the lab runtime contract, the container listens on **8080** and keeps its data in **`/data`**.
+Before pulling the new image, change both in your setup. The volume itself and its content stay as they are:
+
+- the volume: `-v pinata-data:/pb/pb_data` becomes `-v pinata-data:/data` (the same in `compose.yaml`
+  or an Unraid template);
+- the port: `-p 127.0.0.1:8090:8090` becomes `-p 127.0.0.1:8080:8080`, and your reverse proxy points
+  at 8080.
+
+A container that still mounts the volume at `/pb/pb_data` refuses to start and says so in its log,
+rather than opening an empty party.
+
 ## Volumes and permissions
 
 A named volume (as above) inherits the right owner. For a bind mount, give the folder to the image's
@@ -177,7 +193,7 @@ user, or run the image as yours:
 
 ```bash
 mkdir -p ./data && sudo chown 99:100 ./data
-docker run … -v ./data:/pb/pb_data ghcr.io/thomas-lg-lab/pinata:latest
+docker run … -v ./data:/data ghcr.io/thomas-lg-lab/pinata:latest
 # or: docker run --user "$(id -u):$(id -g)" …
 ```
 

@@ -271,6 +271,11 @@ describe('access code', () => {
     await setAccessCode('Confetti 42')
   })
 
+  it('answers /healthz without the code', async () => {
+    const res = await api('GET', '/healthz')
+    assert.equal(res.status, 200, res.text)
+  })
+
   it('lets organizers through without the code', async () => {
     assert.equal((await api('GET', '/api/collections/rsvps/records', { token: adminToken })).status, 200)
   })

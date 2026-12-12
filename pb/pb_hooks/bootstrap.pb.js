@@ -1,6 +1,16 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 onBootstrap((e) => {
+  // Images before the lab runtime contract kept the data in /pb/pb_data. An upgrade that kept that mount would
+  // otherwise open an empty /data without a word and serve a blank party.
+  let legacyMount = false
+  try {
+    $os.stat('/pb/pb_data/data.db')
+    legacyMount = true
+  } catch (_) {}
+  if (legacyMount) {
+    throw new Error('The data volume is mounted at /pb/pb_data, but the image now reads /data: mount it at /data instead (docs/deploy.md, Upgrades).')
+  }
   e.next()
   // On a fresh database the serve command applies migrations only after bootstrap,
   // so the collections configured below would not exist yet.
