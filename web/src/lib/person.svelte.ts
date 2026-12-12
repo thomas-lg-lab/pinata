@@ -56,7 +56,7 @@ export function fill(template: string, extra: Record<string, string | number> = 
   const index = PRONOUN_INDEX[p.pronoun] ?? 0
   return template.replace(/\{([^{}]*)\}/g, (match, inner: string) => {
     if (inner.includes('|')) return inner.split('|')[index] ?? ''
-    return inner in vars ? vars[inner] : match
+    return Object.hasOwn(vars, inner) ? vars[inner] : match
   })
 }
 

@@ -9,12 +9,10 @@ import { guest as frGuest } from './fr/guest'
 import { guest as enGuest } from './en/guest'
 import { admin as frAdmin } from './fr/admin'
 import { admin as enAdmin } from './en/admin'
+import { message, type Msg, type Vars } from './message'
 
 export { LOCALES, LOCALE_IDS, isLocale, type Locale } from './locales'
 export type { TextKey } from './fr/template'
-
-type Vars = Record<string, string | number>
-type Msg = string | ((v: Vars) => string)
 
 const BUNDLES = {
   fr: { template: frTemplate, grammar: frGrammar, guest: frGuest, admin: frAdmin },
@@ -56,23 +54,17 @@ export function bundle(lang: Locale) {
   return BUNDLES[lang]
 }
 
-function render(msg: Msg | undefined, vars: Vars, key: string): string {
-  if (msg === undefined) return key
-  if (typeof msg === 'function') return msg(vars)
-  return msg.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match))
-}
-
 export type GuestKey = keyof typeof frGuest
 export type AdminKey = keyof typeof frAdmin
 
 /** Interface text shown to guests, in the party's language. */
 export function g(key: GuestKey, vars: Vars = {}): string {
-  return render(BUNDLES[siteLang()].guest[key] as Msg, vars, key)
+  return message(BUNDLES[siteLang()].guest, key, vars)
 }
 
 /** Interface text of the organizers' area, in the organizer's own language. */
 export function a(key: AdminKey, vars: Vars = {}): string {
-  return render(BUNDLES[uiLang()].admin[key] as Msg, vars, key)
+  return message(BUNDLES[uiLang()].admin, key, vars)
 }
 
 export function formatDate(value: Date | string, options: Intl.DateTimeFormatOptions, lang: Locale = siteLang()): string {
