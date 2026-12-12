@@ -15,7 +15,7 @@
 
 ## Run it
 
-Requirements: Node 22 and the PocketBase binary in `pb/`, at the version set in the `Dockerfile`
+Requirements: Node 26 and the PocketBase binary in `pb/`, at the version set in the `Dockerfile`
 (`ARG PB_VERSION`), from the [official releases](https://github.com/pocketbase/pocketbase/releases).
 
 ```bash

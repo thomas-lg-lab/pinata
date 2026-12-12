@@ -88,7 +88,7 @@ cd web && npm ci && npm run build
 cd pb && PARTY_PASSWORD_LOGIN=1 ./pocketbase serve --http 127.0.0.1:8090
 ```
 
-This needs Node 22 and the [PocketBase binary](https://github.com/pocketbase/pocketbase/releases) in
+This needs Node 26 and the [PocketBase binary](https://github.com/pocketbase/pocketbase/releases) in
 `pb/`. [docs/development.md](docs/development.md) explains how to log in, the code layout and the
 tests.
 
