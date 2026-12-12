@@ -19,16 +19,18 @@ RUN apk add --no-cache unzip wget \
 
 FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk add --no-cache ca-certificates tzdata wget \
- && mkdir -p /pb/pb_data \
- && chown 99:100 /pb/pb_data
+ && mkdir -p /data \
+ && chown 99:100 /data
 COPY --from=pocketbase /tmp/pb/pocketbase /usr/local/bin/pocketbase
 COPY pb/pb_migrations /pb/pb_migrations
 COPY pb/pb_hooks /pb/pb_hooks
 COPY --from=web /src/pb/pb_public /pb/pb_public
 ENV TZ=Europe/Paris
+# 8080, /data and /healthz are the lab cluster's runtime contract (thomas-lg-lab/gitops-lab); a plain Docker host
+# runs the same image unchanged. 99:100 is Unraid's nobody:users; the lab runs it as its own uid anyway.
 USER 99:100
 WORKDIR /pb
-VOLUME /pb/pb_data
-EXPOSE 8090
-HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8090/api/health >/dev/null || exit 1
-CMD ["pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations"]
+VOLUME /data
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations"]

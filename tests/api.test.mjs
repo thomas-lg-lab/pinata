@@ -112,6 +112,11 @@ describe('accounts', () => {
     assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN')
   })
 
+  it('answers /healthz without the access code', async () => {
+    const res = await api('GET', '/healthz')
+    assert.equal(res.status, 200, res.text)
+  })
+
   it('applies the backup schedule from the environment', async () => {
     const settings = await api('GET', '/api/settings', { token: adminToken })
     assert.equal(settings.json.backups.cron, '0 3 * * *')
