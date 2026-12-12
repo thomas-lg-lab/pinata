@@ -38,7 +38,7 @@
   function party(key: AdminKey, vars: Record<string, string> = {}): string {
     const msg = bundle(lang).admin[key]
     const text = typeof msg === 'function' ? msg(vars) : msg
-    return text.replace(/\{(\w+)\}/g, (match, name: string) => vars[name] ?? match)
+    return text.replace(/\{(\w+)\}/g, (match, name: string) => (Object.hasOwn(vars, name) ? vars[name] : match))
   }
 
   const SAMPLE = { score: 12, moves: 9 }

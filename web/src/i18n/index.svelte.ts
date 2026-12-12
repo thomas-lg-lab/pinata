@@ -9,11 +9,10 @@ import { guest as frGuest } from './fr/guest'
 import { guest as enGuest } from './en/guest'
 import { admin as frAdmin } from './fr/admin'
 import { admin as enAdmin } from './en/admin'
+import { message, type Msg, type Vars } from './message'
 
 export { LOCALES, LOCALE_IDS, isLocale, type Locale } from './locales'
 export type { TextKey } from './fr/template'
-
-import { message, type Msg, type Vars } from './message'
 
 const BUNDLES = {
   fr: { template: frTemplate, grammar: frGrammar, guest: frGuest, admin: frAdmin },

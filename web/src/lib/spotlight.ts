@@ -1,10 +1,11 @@
-import { t, type TextKey } from './person.svelte'
+import { t, TEXT_KEYS, type TextKey } from './person.svelte'
 import { config } from './site.svelte'
 import { a, g, type GuestKey } from '../i18n/index.svelte'
 import { GAME_PATHS, gamePath } from './routes'
-import { placeholder, PLACEHOLDER_FIELDS, type InfoField } from './placeholders'
+import { placeholder, OPTIONAL_FIELDS, PLACEHOLDER_FIELDS, type InfoField } from './placeholders'
 
 const PARAM = 'show'
+const INFO_FIELDS: readonly InfoField[] = [...PLACEHOLDER_FIELDS, ...OPTIONAL_FIELDS]
 
 export type Place = { path: string; previewOnly?: boolean } | { note: string; mock: 'share' | 'mail' | 'calendar' | 'end' | 'none' }
 
@@ -76,12 +77,17 @@ export function spotlight(): void {
   }
   if (key.startsWith('info.')) {
     const field = key.slice(5) as InfoField
+    if (!(INFO_FIELDS as readonly string[]).includes(field)) {
+      toast(a('spot.notShown'))
+      return
+    }
     const value = String(config()?.[field] ?? '').trim()
     if (value || (PLACEHOLDER_FIELDS as readonly string[]).includes(field)) highlightText(value || placeholder(field))
     else toast(a('spot.hiddenEmpty'))
     return
   }
-  highlight(key as TextKey)
+  if ((TEXT_KEYS as readonly string[]).includes(key)) highlight(key as TextKey)
+  else toast(a('spot.notShown'))
 }
 
 export function highlight(key: TextKey): void {
