@@ -1,0 +1,305 @@
+// End-to-end checks of the server rules and hooks, against a throwaway PocketBase.
+// Run from the repo root: node --test tests/  (needs pb/pocketbase, or PB_BIN, and a built web/ for the share test)
+import { after, before, describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, openSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { createServer as createHttpServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const root = resolve(import.meta.dirname, '..')
+const bin = process.env.PB_BIN || join(root, 'pb', 'pocketbase')
+const dataDir = mkdtempSync(join(tmpdir(), 'pinata-test-'))
+const admin = { email: 'admin@example.test', password: 'not-a-real-password-1' }
+let base = ''
+let server
+let adminToken = ''
+let idp
+const organizerEmail = 'orga@example.test'
+let nextUserInfo = {}
+
+// A stand-in identity provider: enough OIDC for PocketBase to discover it, swap a code and read the user.
+function startIdp(port) {
+  const issuer = `http://127.0.0.1:${port}`
+  idp = createHttpServer((req, res) => {
+    const json = (body) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
+    if (req.url === '/.well-known/openid-configuration') {
+      return json({ issuer, authorization_endpoint: issuer + '/authorize', token_endpoint: issuer + '/token', userinfo_endpoint: issuer + '/userinfo' })
+    }
+    if (req.url === '/token') return json({ access_token: 'test-access-token', token_type: 'Bearer', expires_in: 3600 })
+    if (req.url === '/userinfo') return json(nextUserInfo)
+    res.writeHead(404).end()
+  }).listen(port, '127.0.0.1')
+  return issuer
+}
+
+const freePort = () =>
+  new Promise((ok) => {
+    const s = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = s.address()
+      s.close(() => ok(port))
+    })
+  })
+
+async function api(method, path, { body, token, cookie, form } = {}) {
+  const headers = {}
+  if (token) headers.Authorization = token
+  if (cookie) headers.Cookie = cookie
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const res = await fetch(base + path, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)) })
+  const text = await res.text()
+  let json = null
+  try {
+    json = JSON.parse(text)
+  } catch {}
+  return { status: res.status, json, text, headers: res.headers }
+}
+
+async function siteRecord() {
+  return (await api('GET', '/api/collections/site/records', { token: adminToken })).json.items[0]
+}
+
+async function patchConfig(patch) {
+  const site = await siteRecord()
+  const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config: { ...site.config, ...patch } } })
+  assert.equal(res.status, 200, res.text)
+}
+
+async function setAccessCode(code) {
+  const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
+  const res = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code } })
+  assert.equal(res.status, 200, res.text)
+}
+
+before(async () => {
+  assert.ok(existsSync(bin), `PocketBase binary not found at ${bin} (set PB_BIN)`)
+  const dirs = ['--dir', dataDir, '--hooksDir', join(root, 'pb', 'pb_hooks'), '--migrationsDir', join(root, 'pb', 'pb_migrations')]
+  const upsert = spawnSync(bin, ['superuser', 'upsert', admin.email, admin.password, ...dirs], { encoding: 'utf8' })
+  assert.equal(upsert.status, 0, upsert.stderr)
+  const port = await freePort()
+  base = `http://127.0.0.1:${port}`
+  const issuer = startIdp(await freePort())
+  const env = { ...process.env, PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: organizerEmail, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
+  // PINATA_TEST_LOG=<file> keeps the server's detailed log, for debugging a failing test.
+  const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : 'ignore'
+  const debug = process.env.PINATA_TEST_LOG ? ['--dev'] : []
+  server = spawn(bin, ['serve', '--http', `127.0.0.1:${port}`, '--publicDir', join(root, 'pb', 'pb_public'), '--hooksWatch=false', ...debug, ...dirs], { env, stdio: ['ignore', log, log] })
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(base + '/api/health')).ok) break
+    } catch {}
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  const auth = await api('POST', '/api/collections/_superusers/auth-with-password', { body: { identity: admin.email, password: admin.password } })
+  assert.equal(auth.status, 200, auth.text)
+  adminToken = auth.json.token
+})
+
+after(() => {
+  server?.kill()
+  idp?.close()
+  rmSync(dataDir, { recursive: true, force: true })
+})
+
+describe('accounts', () => {
+  it('sends security headers', async () => {
+    const res = await api('GET', '/api/health')
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-security-policy') ?? '', /default-src 'self'/)
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN')
+  })
+
+  it('applies the backup schedule from the environment', async () => {
+    const settings = await api('GET', '/api/settings', { token: adminToken })
+    assert.equal(settings.json.backups.cron, '0 3 * * *')
+    assert.equal(settings.json.backups.cronMaxKeep, 5)
+  })
+
+  it('refuses sign-ups on the default users collection', async () => {
+    const res = await api('POST', '/api/collections/users/records', { body: { email: 'x@example.test', password: 'abcdefgh12', passwordConfirm: 'abcdefgh12' } })
+    assert.ok(res.status >= 400, res.text)
+  })
+
+  it('refuses organizer sign-ups and, by default, password login', async () => {
+    const signup = await api('POST', '/api/collections/organizers/records', { body: { email: 'x@example.test', password: 'abcdefgh12', passwordConfirm: 'abcdefgh12' } })
+    assert.ok(signup.status >= 400, signup.text)
+    const methods = await api('GET', '/api/collections/organizers/auth-methods')
+    assert.equal(methods.json.password.enabled, false)
+  })
+
+  it('discovers the SSO provider from the issuer', async () => {
+    const methods = await api('GET', '/api/collections/organizers/auth-methods')
+    assert.equal(methods.json.oauth2.enabled, true)
+    assert.deepEqual(methods.json.oauth2.providers.map((p) => [p.name, p.displayName]), [['oidc', 'Test SSO']])
+    assert.match(methods.json.oauth2.providers[0].authURL, /\/authorize\?/)
+  })
+
+  const ssoLogin = (email) => {
+    nextUserInfo = { sub: email, email, email_verified: true, name: 'Orga' }
+    return api('POST', '/api/collections/organizers/auth-with-oauth2', { body: { provider: 'oidc', code: 'test-code', codeVerifier: 'v'.repeat(43), redirectURL: 'http://127.0.0.1/redirect' } })
+  }
+
+  it('lets a listed organizer in through SSO, creating their account', async () => {
+    const res = await ssoLogin(organizerEmail)
+    assert.equal(res.status, 200, res.text)
+    assert.equal(res.json.record.email, organizerEmail)
+    assert.equal((await api('GET', '/api/collections/rsvps/records', { token: res.json.token })).status, 200)
+  })
+
+  it('turns away an SSO account that is not on the list', async () => {
+    const res = await ssoLogin('stranger@example.test')
+    assert.equal(res.status, 403, res.text)
+  })
+
+  it('keeps replies and the access code away from guests', async () => {
+    for (const collection of ['rsvps', 'access', 'organizers']) {
+      const res = await api('GET', `/api/collections/${collection}/records`)
+      assert.ok(res.status === 403 || res.json?.items?.length === 0, `${collection}: ${res.text}`)
+    }
+  })
+})
+
+describe('replies', () => {
+  it('creates, reads and edits a reply through its token', async () => {
+    const created = await api('POST', '/api/party/rsvp', { body: { firstName: 'Sam', contact: 'sam', presence: 'oui', guests: 1, song: 'Wannabe', lodging: true } })
+    assert.equal(created.status, 200, created.text)
+    const token = created.json.token
+    assert.equal(token.length, 32)
+    const read = await api('GET', `/api/party/rsvp/${token}`)
+    assert.equal(read.json.firstName, 'Sam')
+    assert.equal(read.json.token, undefined)
+    const edited = await api('PATCH', `/api/party/rsvp/${token}`, { body: { presence: 'non' } })
+    assert.equal(edited.status, 200, edited.text)
+    assert.equal(edited.json.song, '')
+    assert.equal(edited.json.lodging, false)
+    assert.equal(edited.json.guests, 0)
+  })
+
+  it('answers 404 to an unknown token', async () => {
+    assert.equal((await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`)).status, 404)
+    assert.equal((await api('PATCH', '/api/party/rsvp/short', { body: { presence: 'oui' } })).status, 404)
+  })
+
+  it('pretends to accept a bot filling the honeypot, and stores nothing', async () => {
+    const before = (await api('GET', '/api/collections/rsvps/records', { token: adminToken })).json.totalItems
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Bot', presence: 'oui', website: 'http://spam.example' } })
+    assert.equal(res.status, 200)
+    const after = (await api('GET', '/api/collections/rsvps/records', { token: adminToken })).json.totalItems
+    assert.equal(after, before)
+  })
+
+  it('refuses "maybe" when organizers switched it off', async () => {
+    await patchConfig({ rsvp: { maybe: false } })
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'peut' } })
+    assert.equal(res.status, 400)
+    await patchConfig({ rsvp: { maybe: true } })
+  })
+
+  it('keeps only valid answers to questions that exist', async () => {
+    const form = [
+      { kind: 'question', id: 'qyes', type: 'yesno', label: 'Vegan?', options: [], comingOnly: false },
+      { kind: 'question', id: 'qpick', type: 'choice', label: 'Shirt?', options: ['S', 'M'], comingOnly: false },
+    ]
+    await patchConfig({ rsvp: { maybe: true, form } })
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Al', presence: 'oui', answers: { qyes: true, qpick: 'XL', bogus: 'x' } } })
+    const read = await api('GET', `/api/party/rsvp/${res.json.token}`)
+    assert.deepEqual(read.json.answers, { qyes: true })
+  })
+})
+
+describe('guest uploads', () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+  const photo = (status) => {
+    const form = new FormData()
+    form.append('image', new Blob([png], { type: 'image/png' }), 'p.png')
+    form.append('status', status)
+    return form
+  }
+
+  it('lets a guest propose a photo, which waits for review', async () => {
+    const res = await api('POST', '/api/collections/photos/records', { form: photo('pending') })
+    assert.equal(res.status, 200, res.text)
+    const listed = await api('GET', '/api/collections/photos/records')
+    assert.equal(listed.json.items.length, 0)
+  })
+
+  it('refuses a guest publishing a photo directly', async () => {
+    const res = await api('POST', '/api/collections/photos/records', { form: photo('approved') })
+    assert.ok(res.status >= 400, res.text)
+  })
+
+  it('caps scores server-side', async () => {
+    assert.equal((await api('POST', '/api/collections/scores/records', { body: { game: 'tape', name: 'Ok', score: 12 } })).status, 200)
+    assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'tape', name: 'Cheat', score: 9999 } })).status >= 400)
+    assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'tape', name: 'Hide', score: 1, hidden: false } })).status >= 400)
+  })
+})
+
+describe('access code', () => {
+  before(() => setAccessCode('Confetti 42'))
+  after(() => setAccessCode(''))
+
+  it('closes the API to guests until they enter the code', async () => {
+    const closed = await api('GET', '/api/collections/photos/records')
+    assert.equal(closed.status, 403)
+    assert.equal(closed.json.data.access, 'required')
+    const state = await api('GET', '/api/party/access')
+    assert.equal(state.json.required, true)
+    assert.equal(state.json.granted, false)
+    assert.equal((await api('POST', '/api/party/rsvp', { body: { firstName: 'X', presence: 'oui' } })).status, 403)
+  })
+
+  it('rejects a wrong code and accepts the right one whatever the case and spaces', async () => {
+    assert.equal((await api('POST', '/api/party/access', { body: { code: 'nope' } })).status, 400)
+    const ok = await api('POST', '/api/party/access', { body: { code: 'confetti42' } })
+    assert.equal(ok.status, 200)
+    const setCookie = ok.headers.get('set-cookie') ?? ''
+    assert.match(setCookie, /party_access=/)
+    assert.match(setCookie, /HttpOnly/i)
+    const cookie = setCookie.split(';')[0]
+    assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 200)
+  })
+
+  it('revokes every access when the code changes', async () => {
+    const ok = await api('POST', '/api/party/access', { body: { code: 'confetti 42' } })
+    const cookie = (ok.headers.get('set-cookie') ?? '').split(';')[0]
+    await setAccessCode('another one')
+    assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 403)
+    await setAccessCode('Confetti 42')
+  })
+
+  it('lets organizers through without the code', async () => {
+    assert.equal((await api('GET', '/api/collections/rsvps/records', { token: adminToken })).status, 200)
+  })
+
+  it('hides the party details from the share preview', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'elle' } })
+    const page = await api('GET', '/')
+    assert.equal(page.status, 200)
+    assert.doesNotMatch(page.text, /Mia/)
+    assert.doesNotMatch(page.text, /og:image/)
+  })
+})
+
+describe('share page and calendar', () => {
+  it('writes the escaped title into the page', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    await patchConfig({ lang: 'en', person: { name: '<b>Mia$&</b>', age: 30, birthYear: 1997, pronoun: 'elle' } })
+    const page = await api('GET', '/')
+    assert.match(page.text, /<title>&lt;b&gt;Mia\$&amp;&lt;\/b&gt; is turning 30<\/title>/)
+    assert.match(page.text, /<html lang="en">/)
+  })
+
+  it('serves an escaped calendar file once the date is set', async () => {
+    await patchConfig({ eventDate: '', venueName: 'A, B; C' })
+    assert.equal((await api('GET', '/api/party/calendar.ics')).status, 404)
+    await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z' })
+    const ics = await api('GET', '/api/party/calendar.ics')
+    assert.equal(ics.status, 200)
+    assert.match(ics.headers.get('content-type') ?? '', /text\/calendar/)
+    assert.match(ics.text, /DTSTART:20270417T170000Z/)
+    assert.ok(ics.text.includes('LOCATION:A\\, B\\; C\r\n'), ics.text)
+  })
+})

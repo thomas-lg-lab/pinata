@@ -1,0 +1,27 @@
+{
+  "name": "pinata-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "pocketbase": "^0.29.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^22.20.8",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.8.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "license": "AGPL-3.0-or-later"
+}

@@ -1,0 +1,85 @@
+<script lang="ts">
+  import { GAME_PATHS } from './lib/routes'
+  import { withPlaceholders } from './lib/placeholders'
+  import Header from './components/Header.svelte'
+  import Home from './pages/Home.svelte'
+  import Info from './pages/Info.svelte'
+  import Rsvp from './pages/Rsvp.svelte'
+  import Thanks from './pages/Thanks.svelte'
+  import Gallery from './pages/Gallery.svelte'
+  import GamesCorner from './pages/GamesCorner.svelte'
+  import Bonk from './pages/games/Bonk.svelte'
+  import Catch from './pages/games/Catch.svelte'
+  import Memory from './pages/games/Memory.svelte'
+  import Quiz from './pages/games/Quiz.svelte'
+  import DressUp from './pages/games/DressUp.svelte'
+  import Admin from './admin/Admin.svelte'
+  import Login from './admin/Login.svelte'
+  import Gate from './pages/Gate.svelte'
+  import { access, checkAccess } from './lib/access.svelte'
+  import { spotlight } from './lib/spotlight'
+  import { inPreview, initPreview } from './lib/preview'
+  import { route, href } from './lib/router.svelte'
+  import { site, loadSite } from './lib/site.svelte'
+  import { t, applyTheme, themeOf } from './lib/person.svelte'
+  import { g } from './i18n/index.svelte'
+
+  async function start() {
+    if (await checkAccess()) {
+      await loadSite()
+      initPreview()
+    }
+  }
+  start()
+
+  const page = $derived(route.parts[0] ?? '')
+  const arg = $derived(route.parts[1] ?? '')
+  const c = $derived(site.record ? withPlaceholders(site.record.config) : undefined)
+  $effect(() => {
+    if (site.record) applyTheme(themeOf(site.record.config))
+  })
+  $effect(() => {
+    void route.parts
+    if (!c) return
+    const timer = setTimeout(spotlight, 500)
+    return () => clearTimeout(timer)
+  })
+  const known = ['', 'info', 'reply', 'thanks', 'gallery', 'games', 'backstage']
+</script>
+
+{#if access.error || site.error}
+  <div class="page"><p class="card">{g('app.down')}</p></div>
+{:else if !access.info}
+  <div class="page"><p class="muted">{g('common.loading')}</p></div>
+{:else if !access.info.granted && page === 'backstage'}
+  <Login onlogin={start} />
+{:else if !access.info.granted}
+  <Gate />
+{:else if !c}
+  <div class="page"><p class="muted">{g('common.loading')}</p></div>
+{:else if inPreview && page === 'gate-preview'}
+  <Gate preview />
+{:else if page === 'backstage'}
+  <Admin tab={arg || 'replies'} />
+{:else if page === 'thanks' && arg}
+  <Thanks token={arg} />
+{:else}
+  <Header />
+  {#if page === ''}<Home {c} />
+  {:else if page === 'info'}<Info {c} />
+  {:else if page === 'reply'}{#key arg}<Rsvp {c} token={arg} />{/key}
+  {:else if page === 'gallery'}<Gallery />
+  {:else if page === 'games' && arg === GAME_PATHS.tape && c.games.tape}<Bonk {c} />
+  {:else if page === 'games' && arg === GAME_PATHS.attrape && c.games.attrape}<Catch {c} />
+  {:else if page === 'games' && arg === GAME_PATHS.memory && c.games.memory}<Memory />
+  {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Quiz {c} />
+  {:else if page === 'games' && arg === GAME_PATHS.habille && c.games.habille}<DressUp />
+  {:else if page === 'games'}<GamesCorner {c} />
+  {:else if !known.includes(page) || page === 'thanks'}
+    <div class="page lost">
+      <h1>{g('app.lost')}</h1>
+      <p>{t('misc.notFound')}</p>
+      <a class="btn cta" href={href('')}>{g('common.backHome')}</a>
+    </div>
+  {/if}
+{/if}

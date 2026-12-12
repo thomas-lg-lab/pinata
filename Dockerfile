@@ -1,0 +1,32 @@
+FROM docker.io/library/node:22-alpine AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM docker.io/library/alpine:3 AS pocketbase
+ARG PB_VERSION=0.40.6
+ARG TARGETARCH=amd64
+WORKDIR /tmp/pb
+RUN apk add --no-cache unzip wget \
+ && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" \
+ && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/checksums.txt" \
+ && grep " pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip$" checksums.txt | sha256sum -c - \
+ && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase
+
+FROM docker.io/library/alpine:3
+RUN apk add --no-cache ca-certificates tzdata wget \
+ && mkdir -p /pb/pb_data \
+ && chown 99:100 /pb/pb_data
+COPY --from=pocketbase /tmp/pb/pocketbase /usr/local/bin/pocketbase
+COPY pb/pb_migrations /pb/pb_migrations
+COPY pb/pb_hooks /pb/pb_hooks
+COPY --from=web /src/pb/pb_public /pb/pb_public
+ENV TZ=Europe/Paris
+USER 99:100
+WORKDIR /pb
+VOLUME /pb/pb_data
+EXPOSE 8090
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8090/api/health >/dev/null || exit 1
+CMD ["pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations"]

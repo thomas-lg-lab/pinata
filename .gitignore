@@ -1,0 +1,16 @@
+node_modules/
+pb/pb_data/
+pb/pb_public/
+pb/pocketbase
+pb/.dev-credentials
+.env
+.env.*
+*.log
+.DS_Store
+
+# Working notes for one specific party (hosting details): keep out of the template repo.
+prompt-site-*.md
+
+# Local tooling
+.claude/
+!.env.example

@@ -1,0 +1,15 @@
+web/node_modules
+pb/pb_data
+pb/pb_public
+pb/pocketbase
+pb/.dev-credentials
+.git
+prompt-site-*.md
+.env
+.env.*
+*.log
+.DS_Store
+tests
+docs
+.github
+.claude

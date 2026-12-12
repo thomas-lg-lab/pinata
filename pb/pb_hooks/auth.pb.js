@@ -1,0 +1,24 @@
+/// <reference path="../pb_data/types.d.ts" />
+
+onRecordAuthRefreshRequest((e) => {
+  const { isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
+  const { message } = require(`${__hooks}/lib/texts.js`)
+  if (!isAllowedOrganizer(e.record.email())) {
+    throw new ForbiddenError(message(e.app, 'notOrganizer'))
+  }
+  e.next()
+}, 'organizers')
+
+onRecordAuthWithOAuth2Request((e) => {
+  const { organizerEmails } = require(`${__hooks}/lib/env.js`)
+  const { message } = require(`${__hooks}/lib/texts.js`)
+  const email = ((e.oAuth2User && e.oAuth2User.email) || '').toLowerCase()
+  if (email === '' || organizerEmails().indexOf(email) === -1) {
+    throw new ForbiddenError(message(e.app, 'notOrganizer'))
+  }
+  if (e.isNewRecord && e.oAuth2User.name) {
+    // createData is null unless the client sent some, so it cannot be filled in place.
+    e.createData = Object.assign({}, e.createData || {}, { name: e.oAuth2User.name.slice(0, 80) })
+  }
+  e.next()
+}, 'organizers')
