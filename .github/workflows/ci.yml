@@ -64,7 +64,7 @@ jobs:
   # Build and Trivy gate on every PR (amd64, and arm64 on an arm runner); edge and sha-* from main; X.Y.Z and latest
   # from a release tag. The lab runtime contract test runs too: the image is meant for the lab cluster as well as
   # a plain Docker host. Organizers sign in through PocketBase itself, so the login variant checks a superuser-only
-  # path.
+  # path. A new edge is followed at once by the lab: Renovate bumps the digest in the deployment repository.
   image:
     needs: [checks]
     permissions:
@@ -78,3 +78,7 @@ jobs:
       verify-arm64: true
       contract-test: true
       contract-protected-path: /api/settings
+      lab-update: true
+    secrets:
+      DEPLOY_APP_CLIENT_ID: ${{ secrets.DEPLOY_APP_CLIENT_ID }}
+      DEPLOY_APP_PRIVATE_KEY: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
