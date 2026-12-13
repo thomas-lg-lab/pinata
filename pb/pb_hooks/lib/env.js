@@ -5,22 +5,40 @@ function env(name, fallback) {
   return value === '' ? fallback : value
 }
 
+/**
+ * NAME, or the content of the file NAME_FILE names. A file that is not there yet reads as empty: a cluster may
+ * mount the secret after the app has started, and the app must start without it.
+ */
 function readSecret(name) {
   const file = $os.getenv(name + '_FILE')
-  if (file) {
-    return toString($os.readFile(file)).trim()
+  if (!file) {
+    return $os.getenv(name)
   }
-  return $os.getenv(name)
+  try {
+    return toString($os.readFile(file)).trim()
+  } catch (err) {
+    $app.logger().warn('Secret file not readable, treated as empty', 'variable', name + '_FILE', 'error', String(err))
+    return ''
+  }
+}
+
+function organizerEmailsConfigured() {
+  return $os.getenv('ORGANIZER_EMAILS') !== '' || $os.getenv('ORGANIZER_EMAILS_FILE') !== ''
 }
 
 function organizerEmails() {
-  return env('ORGANIZER_EMAILS', '').toLowerCase().split(',').map((s) => s.trim()).filter((s) => s !== '')
+  return readSecret('ORGANIZER_EMAILS').toLowerCase().split(',').map((s) => s.trim()).filter((s) => s !== '')
 }
 
-/** With no list configured (password login on a dev machine) every organizer account is trusted. */
+/**
+ * With no list configured (password login on a dev machine) every organizer account is trusted. A list that is
+ * configured but empty, such as a secret file not mounted yet, trusts nobody.
+ */
 function isAllowedOrganizer(email) {
-  const allowed = organizerEmails()
-  return allowed.length === 0 || allowed.indexOf((email || '').toLowerCase()) !== -1
+  if (!organizerEmailsConfigured()) {
+    return true
+  }
+  return organizerEmails().indexOf((email || '').toLowerCase()) !== -1
 }
 
-module.exports = { env, readSecret, organizerEmails, isAllowedOrganizer }
+module.exports = { env, readSecret, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer }

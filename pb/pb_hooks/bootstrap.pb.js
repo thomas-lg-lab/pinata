@@ -15,7 +15,7 @@ onBootstrap((e) => {
   // On a fresh database the serve command applies migrations only after bootstrap,
   // so the collections configured below would not exist yet.
   e.app.runAllMigrations()
-  const { env, readSecret, organizerEmails, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
+  const { env, readSecret, organizerEmailsConfigured, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { oidcProvider } = require(`${__hooks}/lib/oidc.js`)
 
   const organizers = e.app.findCollectionByNameOrId('organizers')
@@ -45,7 +45,7 @@ onBootstrap((e) => {
   e.app.save(settings)
 
   // Removing someone from ORGANIZER_EMAILS must end the sessions they already have.
-  if (organizerEmails().length) {
+  if (organizerEmailsConfigured()) {
     for (const organizer of e.app.findAllRecords('organizers')) {
       if (!isAllowedOrganizer(organizer.email())) {
         organizer.refreshTokenKey()
