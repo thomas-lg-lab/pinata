@@ -3,7 +3,7 @@
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, openSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -81,7 +81,9 @@ before(async () => {
   const port = await freePort()
   base = `http://127.0.0.1:${port}`
   const issuer = startIdp(await freePort())
-  const env = { ...process.env, PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: organizerEmail, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
+  const emailsFile = join(dataDir, 'organizer-emails')
+  writeFileSync(emailsFile, `${organizerEmail}\n`)
+  const env = { ...process.env, PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
   // PINATA_TEST_LOG=<file> keeps the server's detailed log, for debugging a failing test.
   const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : 'ignore'
   const debug = process.env.PINATA_TEST_LOG ? ['--dev'] : []

@@ -47,9 +47,9 @@ Copy `.env.example` to `.env` and fill it in. Every variable is optional:
 | --- | --- |
 | `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag |
 | `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, rate limits see every guest as the proxy |
-| `ORGANIZER_EMAILS` | Comma-separated emails allowed into the backstage through SSO. Removing an address ends that person's sessions at the next restart |
+| `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage through SSO. Removing an address ends that person's sessions at the next restart |
 | `OIDC_ISSUER` | Your identity provider. With `OIDC_CLIENT_ID`, enables the SSO button. Endpoints are read from `<issuer>/.well-known/openid-configuration` |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The OIDC client. Each can be read from a file with the `_FILE` suffix (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`) |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The OIDC client. Each can be read from a file with the `_FILE` suffix (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`). A `_FILE` that does not exist yet reads as empty, with a warning in the log; for `ORGANIZER_EMAILS_FILE` that lets nobody into the backstage |
 | `OIDC_DISPLAY_NAME` | Label of the login button: "Log in with …" (default `SSO`) |
 | `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | Only for a provider without a discovery document |
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password instead of SSO |
