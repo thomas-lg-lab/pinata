@@ -106,6 +106,8 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'login.sso': 'Log in with {provider}',
   'login.email': 'Email',
   'login.password': 'Password',
+  'login.showPassword': 'Show password',
+  'login.hidePassword': 'Hide password',
   'login.submit': 'Log in',
   'login.none': 'No login method is set up on this server.',
   'login.notOrganizer': 'This account is not an organizer.',

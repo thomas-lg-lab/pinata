@@ -9,6 +9,7 @@
   const oidc = $derived(methods?.oauth.find((p) => p.name === 'oidc'))
   let email = $state('')
   let password = $state('')
+  let showPassword = $state(false)
   let error = $state('')
   let busy = $state(false)
 
@@ -57,7 +58,14 @@
   {#if methods?.password}
     <form class="card" onsubmit={withPassword}>
       <label class="field">{a('login.email')}<input type="email" autocomplete="username" bind:value={email} /></label>
-      <label class="field">{a('login.password')}<input type="password" autocomplete="current-password" bind:value={password} /></label>
+      <label class="field">{a('login.password')}
+        <span class="secret">
+          <input type={showPassword ? 'text' : 'password'} autocomplete="current-password" bind:value={password} />
+          <button type="button" class="peek" aria-pressed={showPassword} aria-label={a(showPassword ? 'login.hidePassword' : 'login.showPassword')} title={a(showPassword ? 'login.hidePassword' : 'login.showPassword')} onclick={() => (showPassword = !showPassword)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{#if showPassword}<path d="M3 3l18 18" />{/if}</svg>
+          </button>
+        </span>
+      </label>
       <button class="btn sun" type="submit" disabled={busy}>{a('login.submit')}</button>
     </form>
   {/if}
@@ -69,4 +77,9 @@
 
 <style>
   .lang-row { display: flex; justify-content: flex-end; }
+  .secret { position: relative; display: block; }
+  .secret input { padding-right: 52px; }
+  .peek { position: absolute; top: 4px; right: 4px; bottom: 4px; width: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer; padding: 0; }
+  .peek:hover { background: var(--lilac); }
+  .peek:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 </style>
