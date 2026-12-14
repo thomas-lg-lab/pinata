@@ -11,7 +11,7 @@ export const INFO_FIELDS = [
 ] as const satisfies readonly (keyof SiteConfig)[]
 export type InfoField = (typeof INFO_FIELDS)[number]
 
-type InfoConfig = Pick<SiteConfig, InfoField | 'eventDate'>
+type InfoConfig = Pick<SiteConfig, InfoField | 'eventDate'> & { timeZone?: string }
 
 /** What guests get from an empty field: a value worked out from other fields, a bracketed example, or nothing. */
 export type WhenEmpty = 'auto' | 'example' | 'hidden'
@@ -24,6 +24,22 @@ function eventDateOf(c: InfoConfig): Date | null {
   if (!c.eventDate) return null
   const d = new Date(c.eventDate)
   return Number.isNaN(d.getTime()) ? null : d
+}
+
+function zoneOf(c: InfoConfig): string | undefined {
+  if (!c.timeZone) return undefined
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: c.timeZone })
+    return c.timeZone
+  } catch {
+    return undefined
+  }
+}
+
+function hoursAndMinutes(date: Date, timeZone: string | undefined): [number, number] {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(date)
+  const part = (type: 'hour' | 'minute') => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  return [part('hour'), part('minute')]
 }
 
 function placeQuery(c: InfoConfig): string {
@@ -40,11 +56,12 @@ export function whenEmpty(c: InfoConfig, field: InfoField): WhenEmpty {
 
 export function autoValue(c: InfoConfig, field: InfoField, lang: Locale): string {
   const date = eventDateOf(c)
+  const timeZone = zoneOf(c)
   if (field === 'dateLabel' && date) {
-    const text = date.toLocaleDateString(LOCALES[lang].date, { weekday: 'long', day: 'numeric', month: 'long' })
+    const text = date.toLocaleDateString(LOCALES[lang].date, { timeZone, weekday: 'long', day: 'numeric', month: 'long' })
     return text.charAt(0).toUpperCase() + text.slice(1)
   }
-  if (field === 'startLabel' && date) return GRAMMARS[lang].time(date.getHours(), date.getMinutes())
+  if (field === 'startLabel' && date) return GRAMMARS[lang].time(...hoursAndMinutes(date, timeZone))
   const query = encodeURIComponent(placeQuery(c))
   if (field === 'mapsUrl' && query) return `https://www.google.com/maps/search/?api=1&query=${query}`
   if (field === 'wazeUrl' && query) return `https://waze.com/ul?q=${query}&navigate=yes`

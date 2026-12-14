@@ -31,7 +31,7 @@
   const shown = $derived(photos.filter((p) => p.status === view))
   /** The gallery shows published photos era by era, so that is where their order means something. */
   const groups = $derived.by(() => {
-    if (view !== 'approved') return [{ id: '', title: '', items: shown }]
+    if (view !== 'approved') return shown.length ? [{ id: '', title: '', items: shown }] : []
     const known = eras()
     const byEra = known.map((e) => ({ id: e.id, title: e.years ? `${e.title} (${e.years})` : e.title, items: shown.filter((p) => p.era === e.id) }))
     const loose = shown.filter((p) => !known.some((e) => e.id === p.era))

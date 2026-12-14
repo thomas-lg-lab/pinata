@@ -43,6 +43,15 @@ describe('autoValue', () => {
     expect(autoValue({ ...c, eventDate: at('2027-04-17T19:00') }, 'startLabel', 'fr')).toBe('19 h')
   })
 
+  it('reads the date and the time in the zone the party was set in, wherever the guest is', () => {
+    const paris = { ...c, eventDate: '2027-04-17T17:30:00.000Z', timeZone: 'Europe/Paris' }
+    expect(autoValue(paris, 'startLabel', 'fr')).toBe('19 h 30')
+    expect(autoValue({ ...paris, timeZone: 'America/Toronto' }, 'startLabel', 'fr')).toBe('13 h 30')
+    const late = { ...c, eventDate: '2027-04-17T16:00:00.000Z', timeZone: 'Asia/Tokyo' }
+    expect(autoValue(late, 'dateLabel', 'en')).toBe('Sunday 18 April')
+    expect(autoValue(late, 'startLabel', 'en')).toBe('1 am')
+  })
+
   it('searches the whole place in the map links', () => {
     expect(autoValue(c, 'mapsUrl', 'fr')).toBe('https://www.google.com/maps/search/?api=1&query=La%20Guinguette%2C%2012%20quai%20des%20P%C3%AAcheurs%2C%20Bordeaux')
     expect(autoValue(c, 'wazeUrl', 'fr')).toContain('https://waze.com/ul?q=La%20Guinguette')

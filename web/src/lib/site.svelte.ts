@@ -23,7 +23,7 @@ export async function loadSite(): Promise<void> {
 }
 
 const TEXT_FIELDS = [
-  'eventDate', 'dateLabel', 'startLabel', 'endLabel', 'venueName', 'address', 'city', 'mapsUrl', 'wazeUrl',
+  'eventDate', 'timeZone', 'dateLabel', 'startLabel', 'endLabel', 'venueName', 'address', 'city', 'mapsUrl', 'wazeUrl',
   'dressCode', 'dressCodeText', 'rsvpDeadline', 'signature', 'messagesRevealDate',
 ] as const satisfies readonly (keyof SiteConfig)[]
 

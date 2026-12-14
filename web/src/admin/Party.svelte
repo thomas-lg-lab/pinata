@@ -57,7 +57,8 @@
   let eventLocal = $state(toLocal(config()!.eventDate))
   let saving = $state(false)
   let previewGo = $state({ path: '' })
-  const info = $derived({ ...draft, eventDate: eventLocal ? new Date(eventLocal).toISOString() : '' })
+  const when = () => ({ eventDate: eventLocal ? new Date(eventLocal).toISOString() : '', timeZone: eventLocal ? Intl.DateTimeFormat().resolvedOptions().timeZone : '' })
+  const info = $derived({ ...draft, ...when() })
   const EMPTY_NOTE = { auto: 'contents.autoFilled', example: 'contents.exampleShown', hidden: 'contents.hiddenEmpty' } as const
 
   function swap<T>(list: T[], i: number, by: number) {
@@ -87,7 +88,7 @@
     }
     draft.rsvp.form = form
     try {
-      const mine = { ...$state.snapshot(draft), eventDate: eventLocal ? new Date(eventLocal).toISOString() : '' }
+      const mine = { ...$state.snapshot(draft), ...when() }
       await saveConfig(() => mine)
       baseline = snapshot()
       notify(a('common.saved'))
