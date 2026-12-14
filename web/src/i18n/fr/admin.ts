@@ -103,6 +103,8 @@ export const admin = {
   'login.sso': 'Se connecter avec {provider}',
   'login.email': 'E-mail',
   'login.password': 'Mot de passe',
+  'login.showPassword': 'Afficher le mot de passe',
+  'login.hidePassword': 'Masquer le mot de passe',
   'login.submit': 'Se connecter',
   'login.none': 'Aucune méthode de connexion n\'est configurée sur ce serveur.',
   'login.notOrganizer': 'Ce compte n\'est pas organisateur.',
