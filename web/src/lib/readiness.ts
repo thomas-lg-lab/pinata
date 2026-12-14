@@ -27,7 +27,7 @@ export async function loadChecks(): Promise<Check[]> {
     count('scores'),
   ])
   const essentials = missingInfo(c).map((k) => a(`contents.${k}` as AdminKey))
-  const usesFace = c.games.tape || c.games.attrape || c.games.habille
+  const usesFace = c.games.bonk || c.games.catch || c.games.dressUp
   const quizOk = playableQuiz(c).length > 0
 
   return [

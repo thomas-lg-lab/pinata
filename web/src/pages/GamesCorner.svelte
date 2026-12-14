@@ -11,11 +11,11 @@
 
   const games = $derived(
     [
-      { id: 'tape', title: t('game.tape.title'), text: t('game.tape.text'), tone: 'sun' },
-      { id: 'attrape', title: t('game.attrape.title'), text: t('game.attrape.text'), tone: '' },
+      { id: 'bonk', title: t('game.bonk.title'), text: t('game.bonk.text'), tone: 'sun' },
+      { id: 'catch', title: t('game.catch.title'), text: t('game.catch.text'), tone: '' },
       { id: 'memory', title: t('game.memory.title'), text: t('game.memory.text'), tone: '' },
       { id: 'quiz', title: t('game.quiz.title'), text: t('game.quiz.text', { n: playableQuiz(c).length }), tone: 'pink' },
-      { id: 'habille', title: t('game.habille.title'), text: t('game.habille.text'), tone: 'lilac' },
+      { id: 'dressUp', title: t('game.dressUp.title'), text: t('game.dressUp.text'), tone: 'lilac' },
     ].filter((game) => c.games[game.id as keyof SiteConfig['games']] && (game.id !== 'quiz' || playableQuiz(c).length > 0)),
   )
 </script>
@@ -38,7 +38,7 @@
     {/each}
   </div>
 
-  {#if c.games.tape}<Leaderboard game="tape" />{/if}
+  {#if c.games.bonk}<Leaderboard game="bonk" />{/if}
 </div>
 
 <style>

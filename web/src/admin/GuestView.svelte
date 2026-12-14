@@ -14,7 +14,7 @@
 
   const PATH: Record<LayoutPage, string> = { home: '', infos: 'info' }
   const games = $derived(config() ? playableGames(config()!).length : 0)
-  const tapeOn = $derived(!!config()?.games.tape)
+  const bonkOn = $derived(!!config()?.games.bonk)
 
   function move(page: LayoutPage, i: number, by: number) {
     const list = lists[page]
@@ -60,14 +60,14 @@
     <ol class="list">
       {#each lists[page] as block, i (block.id)}
         {@const locked = LOCKED[page]?.includes(block.id) ?? false}
-        {@const waiting = page === 'home' && block.id === 'game' && !tapeOn}
+        {@const waiting = page === 'home' && block.id === 'game' && !bonkOn}
         <li class="row" class:off={!block.show}>
           <label class="toggle">
             <input class="switch" type="checkbox" role="switch" bind:checked={block.show} disabled={locked} onchange={() => onshow?.(PATH[page])} />
             <span class="name">
               {a(`blocks.${page}.${block.id}` as AdminKey)}
               {#if locked}<small>{a('blocks.locked')}</small>
-              {:else if waiting}<small class="warn">{a('guestView.gameNeedsTape', { game: t('game.tape.title') })}</small>{/if}
+              {:else if waiting}<small class="warn">{a('guestView.gameNeedsBonk', { game: t('game.bonk.title') })}</small>{/if}
             </span>
           </label>
           <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>

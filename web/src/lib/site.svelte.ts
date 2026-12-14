@@ -31,13 +31,13 @@ function normalize(record: SiteRecord): SiteRecord {
   const c = record.config as Partial<SiteConfig>
   record.config = {
     ...c,
-    person: { name: '', pronoun: 'elle', birthYear: null, age: 30, ...c.person },
+    person: { name: '', pronoun: 'she', birthYear: null, age: 30, ...c.person },
     brand: { name: '', logo: '', ...c.brand },
     eras: Array.isArray(c.eras) ? c.eras : null,
     layout: c.layout ?? {},
     lang: isLocale(c.lang) ? c.lang : 'fr',
     texts: c.texts ?? {},
-    hostRecord: c.hostRecord ?? { tape: null, attrape: null },
+    hostRecord: c.hostRecord ?? { bonk: null, catch: null },
     infoItems: Array.isArray(c.infoItems) ? c.infoItems : [],
     contacts: Array.isArray(c.contacts) ? c.contacts : [],
     program: Array.isArray(c.program) ? c.program : [],
@@ -45,7 +45,7 @@ function normalize(record: SiteRecord): SiteRecord {
     quiz: Array.isArray(c.quiz) ? c.quiz : [],
     jokes: { headRain: true, warning: true, ...c.jokes },
     ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, typeof c[k] === 'string' ? c[k] : ''])),
-    games: { tape: true, attrape: true, memory: true, quiz: true, habille: true, ...c.games },
+    games: { bonk: true, catch: true, memory: true, quiz: true, dressUp: true, ...c.games },
     rsvp: { maybe: true, maybeDeadline: '', form: null, ...c.rsvp },
     pages: { gallery: true, photoUpload: true, ...c.pages },
   } as SiteConfig

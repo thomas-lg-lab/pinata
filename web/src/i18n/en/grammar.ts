@@ -1,9 +1,9 @@
 import type { Grammar } from '../locales'
 
 const FORMS = {
-  elle: { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' },
-  il: { they: 'he', them: 'him', their: 'his', is: 'is', has: 'has' },
-  iel: { they: 'they', them: 'them', their: 'their', is: 'are', has: 'have' },
+  she: { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' },
+  he: { they: 'he', them: 'him', their: 'his', is: 'is', has: 'has' },
+  they: { they: 'they', them: 'them', their: 'their', is: 'are', has: 'have' },
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -15,9 +15,9 @@ function ordinal(n: number): string {
 
 export const grammar: Grammar = {
   placeholders: { name: '[NAME]', birth: '[BIRTH YEAR]', year: '[YEAR]', years: '[YEARS]' },
-  pronouns: { elle: 'She / her', il: 'He / him', iel: 'They / them' },
+  pronouns: { she: 'She / her', he: 'He / him', they: 'They / them' },
   vars: (p) => {
-    const f = FORMS[p.pronoun] ?? FORMS.elle
+    const f = FORMS[p.pronoun] ?? FORMS.she
     return {
       name: p.name,
       age: String(p.age),

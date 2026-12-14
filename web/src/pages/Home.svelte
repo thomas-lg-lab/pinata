@@ -22,12 +22,12 @@
   let best = $state<Score | null>(null)
 
   pb.collection('scores')
-    .getList<Score>(1, 1, { filter: 'game = "tape" && hidden = false', sort: '-score,created' })
+    .getList<Score>(1, 1, { filter: 'game = "bonk" && hidden = false', sort: '-score,created' })
     .then((res) => (best = res.items[0] ?? null))
     .catch(() => {})
 
   const recordText = $derived.by(() => {
-    const host = c.hostRecord?.tape ?? null
+    const host = c.hostRecord?.bonk ?? null
     if (best && (host === null || best.score > host)) return `${best.score} (${best.name})`
     if (host !== null) return `${host} (${displayName()})`
     return ''
@@ -89,13 +89,13 @@
   </section>
 {/snippet}
 {#snippet game()}
-  {#if c.games.tape}
+  {#if c.games.bonk}
     <section class="card game">
       <Face size={84} />
       <div class="game-text">
         <h2>{t('home.gameTitle')}</h2>
         <p>{t('home.gameText')}{#if recordText}{' '}{g('home.currentRecord', { record: recordText })}{/if}</p>
-        <a class="more" href={href(gamePath('tape'))}>{g('home.play')}</a>
+        <a class="more" href={href(gamePath('bonk'))}>{g('home.play')}</a>
       </div>
     </section>
   {/if}

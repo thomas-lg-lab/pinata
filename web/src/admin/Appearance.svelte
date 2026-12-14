@@ -36,7 +36,7 @@
   let baseline = snapshot()
   guardUnsaved(() => snapshot() !== baseline || code.trim() !== savedCode)
 
-  const sample = $derived(`${fill(defaultText('share.ogTitle', lang), {}, person, lang)} ${fill(defaultText('game.attrape.intro', lang), {}, person, lang)}`)
+  const sample = $derived(`${fill(defaultText('share.ogTitle', lang), {}, person, lang)} ${fill(defaultText('game.catch.intro', lang), {}, person, lang)}`)
 
   $effect(() => {
     applyTheme($state.snapshot(theme))

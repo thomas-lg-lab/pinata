@@ -49,14 +49,14 @@
 
   let loadedPresence = $state<Presence | ''>('')
   const items = $derived(formOf(c))
-  const coming = $derived(form.presence !== '' && form.presence !== 'non')
+  const coming = $derived(form.presence !== '' && form.presence !== 'no')
   const firstLogistics = $derived(items.find((i) => i.kind === 'block' && i.on && (i.id === 'lodging' || i.id === 'carpool'))?.id)
   const maybeDate = $derived(c.rsvp.maybeDeadline.trim() || c.rsvpDeadline)
   const options = $derived<{ id: Presence; label: string; sub: string; note?: string }[]>([
-    { id: 'oui', label: t('rsvp.yes'), sub: t('rsvp.yesSub') },
-    { id: 'non', label: t('rsvp.no'), sub: t('rsvp.noSub') },
-    ...(c.rsvp.maybe || loadedPresence === 'peut'
-      ? [{ id: 'peut' as const, label: t('rsvp.maybe'), sub: t('rsvp.maybeSub'), note: maybeDate ? g('rsvp.maybeDeadline', { date: maybeDate }) : undefined }]
+    { id: 'yes', label: t('rsvp.yes'), sub: t('rsvp.yesSub') },
+    { id: 'no', label: t('rsvp.no'), sub: t('rsvp.noSub') },
+    ...(c.rsvp.maybe || loadedPresence === 'maybe'
+      ? [{ id: 'maybe' as const, label: t('rsvp.maybe'), sub: t('rsvp.maybeSub'), note: maybeDate ? g('rsvp.maybeDeadline', { date: maybeDate }) : undefined }]
       : []),
   ])
 
@@ -225,9 +225,9 @@
   .choice input { position: absolute; opacity: 0; pointer-events: none; }
   .choice:has(input:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
   .choice.on { box-shadow: 4px 4px 0 var(--ink); }
-  .choice.on[data-id='oui'] { background: var(--pink); }
-  .choice.on[data-id='non'] { background: var(--lilac-3); }
-  .choice.on[data-id='peut'] { background: var(--sun); }
+  .choice.on[data-id='yes'] { background: var(--pink); }
+  .choice.on[data-id='no'] { background: var(--lilac-3); }
+  .choice.on[data-id='maybe'] { background: var(--sun); }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .pill { position: relative; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); font-weight: 700; cursor: pointer; }
   .pill input { position: absolute; opacity: 0; pointer-events: none; }

@@ -13,7 +13,7 @@ export function pronouns(lang: Locale = uiLang()): { id: Pronoun; label: string 
   return (Object.keys(labels) as Pronoun[]).map((id) => ({ id, label: labels[id] }))
 }
 
-export const DEFAULT_PERSON: Person = { name: '', pronoun: 'elle', birthYear: null, age: 30 }
+export const DEFAULT_PERSON: Person = { name: '', pronoun: 'she', birthYear: null, age: 30 }
 
 export const DEFAULT_THEME: Theme = { ground: '#F3EEFF', ink: '#1B1033', pink: '#FF4F9A', sun: '#FFD23F', plum: '#5B2A86', lilac: '#E4D9FF' }
 
@@ -24,11 +24,11 @@ export function themeFields(): { key: keyof Theme; label: string }[] {
 }
 
 export const ERA_DEFAULTS: { id: Era; from: number; to: number | null }[] = [
-  { id: 'debuts', from: 0, to: 6 },
-  { id: 'chouchous', from: 7, to: 14 },
-  { id: 'ado', from: 15, to: 21 },
-  { id: 'adulte', from: 22, to: null },
-  { id: 'soiree', from: -1, to: null },
+  { id: 'early', from: 0, to: 6 },
+  { id: 'childhood', from: 7, to: 14 },
+  { id: 'teen', from: 15, to: 21 },
+  { id: 'adult', from: 22, to: null },
+  { id: 'party', from: -1, to: null },
 ]
 
 export function person(config: SiteConfig | null = site.record?.config ?? null): Person {
@@ -90,7 +90,7 @@ export function brandLogo(): string {
 export const BUILTIN_ERA_IDS = ERA_DEFAULTS.map((e) => e.id)
 
 /** The era every gallery hides while it has no photo, so the guest page is not padded before the party. */
-export const PARTY_ERA = 'soiree'
+export const PARTY_ERA = 'party'
 
 function autoEra(id: string, config: SiteConfig | null): { title: string; years: string } | null {
   const def = ERA_DEFAULTS.find((e) => e.id === id)

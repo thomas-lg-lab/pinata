@@ -13,10 +13,10 @@ export function placeOf(key: TextKey): Place {
   const [scope, id, part] = key.split('.')
   if (scope === 'home') return { path: '' }
   if (scope === 'rsvp') return { path: 'reply' }
-  if (scope === 'merci') return { path: 'thanks/preview' }
+  if (scope === 'thanks') return { path: 'thanks/preview' }
   if (scope === 'gallery') return { path: 'gallery' }
   if (scope === 'games') return { path: 'games' }
-  if (scope === 'leaderboard') return { path: gamePath('tape') }
+  if (scope === 'leaderboard') return { path: gamePath('bonk') }
   if (scope === 'misc') return { path: 'not-found' }
   if (scope === 'game') {
     if (part === 'title' || part === 'text') return { path: 'games' }

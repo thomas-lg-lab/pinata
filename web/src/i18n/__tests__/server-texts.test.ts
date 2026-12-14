@@ -34,7 +34,7 @@ describe.each(LOCALE_IDS)('server texts (%s)', (lang) => {
     }
   })
 
-  it.each(['elle', 'il', 'iel'] as Pronoun[])('gives the same variables as the site grammar (%s)', (pronoun) => {
+  it.each(['she', 'he', 'they'] as Pronoun[])('gives the same variables as the site grammar (%s)', (pronoun) => {
     for (const age of [1, 2, 3, 11, 12, 13, 21, 22, 30, 101, 111]) {
       const server = LANGS[lang].vars({ name: 'Mia', age: String(age), birth: '1997', year: '2027', pronoun })
       const site = web[lang].grammar.vars({ name: 'Mia', age, birth: '1997', year: '2027', pronoun })

@@ -24,7 +24,7 @@
     const known = new Set(list.map((era) => era.id))
     const byEra = list.map((era) => ({ ...era, items: photos.filter((p) => p.era === era.id) })).filter((group) => group.id !== PARTY_ERA || group.items.length)
     const loose = photos.filter((p) => !known.has(p.era))
-    if (loose.length) byEra.push({ id: 'autres', title: byEra.length ? g('gallery.otherPhotos') : '', years: '', items: loose })
+    if (loose.length) byEra.push({ id: 'more', title: byEra.length ? g('gallery.otherPhotos') : '', years: '', items: loose })
     return byEra
   })
   const ordered = $derived(groups.flatMap((group) => group.items))

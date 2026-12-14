@@ -7,7 +7,7 @@ const RSVP_FIELDS = ['firstName', 'lastName', 'contact', 'presence', 'guests', '
 
 function applyRsvp(app, record, body) {
   const previous = record.getString('presence')
-  if (body.presence === 'peut' && previous !== 'peut' && (siteConfig(app).config.rsvp || {}).maybe === false) {
+  if (body.presence === 'maybe' && previous !== 'maybe' && (siteConfig(app).config.rsvp || {}).maybe === false) {
     throw new BadRequestError(message(app, 'maybeClosed'))
   }
   for (const key of RSVP_FIELDS) {
@@ -18,7 +18,7 @@ function applyRsvp(app, record, body) {
   if (body.answers !== undefined) {
     record.set('answers', cleanAnswers(app, body.answers))
   }
-  if (record.getString('presence') === 'non') {
+  if (record.getString('presence') === 'no') {
     for (const key of ['guests', 'guestNames', 'diet', 'lodging', 'carpoolOffer', 'carpoolNeed', 'song', 'artist']) {
       record.set(key, key === 'guests' ? 0 : key === 'lodging' || key.indexOf('carpool') === 0 ? false : '')
     }

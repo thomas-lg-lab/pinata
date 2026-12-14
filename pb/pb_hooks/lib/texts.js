@@ -2,13 +2,13 @@
 
 // Mirrors web/src/i18n/<lang>/grammar.ts and the share, gate and mail texts of
 // web/src/i18n/<lang>/template.ts: the server cannot import the app's TypeScript.
-const PRONOUN_INDEX = { elle: 0, il: 1, iel: 2 }
+const PRONOUN_INDEX = { she: 0, he: 1, they: 2 }
 
 const LANGS = {
   fr: {
     placeholders: { name: '[PRÉNOM]', birth: '[NAISSANCE]', year: '[ANNÉE]' },
     vars: (p) => {
-      const f = { elle: { elle: 'elle', lui: 'elle', la: 'la', e: 'e' }, il: { elle: 'il', lui: 'lui', la: 'le', e: '' }, iel: { elle: 'iel', lui: 'iel', la: 'lae', e: '·e' } }[p.pronoun] || { elle: 'elle', lui: 'elle', la: 'la', e: 'e' }
+      const f = { she: { elle: 'elle', lui: 'elle', la: 'la', e: 'e' }, he: { elle: 'il', lui: 'lui', la: 'le', e: '' }, they: { elle: 'iel', lui: 'iel', la: 'lae', e: '·e' } }[p.pronoun] || { elle: 'elle', lui: 'elle', la: 'la', e: 'e' }
       return { prenom: p.name, age: p.age, naissance: p.birth, annee: p.year, elle: f.elle, Elle: cap(f.elle), lui: f.lui, la: f.la, e: f.e }
     },
     texts: {
@@ -36,7 +36,7 @@ const LANGS = {
   en: {
     placeholders: { name: '[NAME]', birth: '[BIRTH YEAR]', year: '[YEAR]' },
     vars: (p) => {
-      const f = { elle: { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' }, il: { they: 'he', them: 'him', their: 'his', is: 'is', has: 'has' }, iel: { they: 'they', them: 'them', their: 'their', is: 'are', has: 'have' } }[p.pronoun] || { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' }
+      const f = { she: { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' }, he: { they: 'he', them: 'him', their: 'his', is: 'is', has: 'has' }, they: { they: 'they', them: 'them', their: 'their', is: 'are', has: 'have' } }[p.pronoun] || { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' }
       return { name: p.name, age: p.age, ageth: ordinal(Number(p.age)), born: p.birth, year: p.year, they: f.they, They: cap(f.they), them: f.them, their: f.their, Their: cap(f.their), is: f.is, has: f.has }
     },
     texts: {

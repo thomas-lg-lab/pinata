@@ -22,4 +22,4 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALE_IDS as readonly string[]).includes(value)
 }
 
-export const PRONOUN_INDEX: Record<Pronoun, number> = { elle: 0, il: 1, iel: 2 }
+export const PRONOUN_INDEX: Record<Pronoun, number> = { she: 0, he: 1, they: 2 }

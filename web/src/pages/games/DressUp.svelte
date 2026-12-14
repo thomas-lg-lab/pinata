@@ -10,14 +10,14 @@
   const STAGE = 300
   const FACE = 220
   const PALETTE: { kind: string; label: GuestKey; emoji?: string }[] = [
-    { kind: 'hat', label: 'habille.hat', emoji: '🎩' },
-    { kind: 'moustache', label: 'habille.moustache' },
-    { kind: 'chouchou', label: 'habille.chouchou', emoji: '🎀' },
-    { kind: 'glasses', label: 'habille.glasses', emoji: '🕶️' },
-    { kind: 'crown', label: 'habille.crown', emoji: '👑' },
-    { kind: 'kiss', label: 'habille.kiss', emoji: '💋' },
-    { kind: 'flower', label: 'habille.flower', emoji: '🌸' },
-    { kind: 'party', label: 'habille.party', emoji: '🥳' },
+    { kind: 'hat', label: 'dressUp.hat', emoji: '🎩' },
+    { kind: 'moustache', label: 'dressUp.moustache' },
+    { kind: 'scrunchie', label: 'dressUp.scrunchie', emoji: '🎀' },
+    { kind: 'glasses', label: 'dressUp.glasses', emoji: '🕶️' },
+    { kind: 'crown', label: 'dressUp.crown', emoji: '👑' },
+    { kind: 'kiss', label: 'dressUp.kiss', emoji: '💋' },
+    { kind: 'flower', label: 'dressUp.flower', emoji: '🌸' },
+    { kind: 'party', label: 'dressUp.party', emoji: '🥳' },
   ]
   const byKind = Object.fromEntries(PALETTE.map((p) => [p.kind, p]))
 
@@ -134,7 +134,7 @@
     }
     const a = document.createElement('a')
     a.href = canvas.toDataURL('image/png')
-    a.download = `${person().name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') || 'portrait'}-${g('habille.fileSuffix')}.png`
+    a.download = `${person().name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') || 'portrait'}-${g('dressUp.fileSuffix')}.png`
     a.click()
   }
 </script>
@@ -142,8 +142,8 @@
 <div class="page">
   <BackHome to="games" label={g('games.corner')} />
   <div class="intro">
-    <h1>{t('game.habille.title')}</h1>
-    <p>{t('game.habille.lead')}</p>
+    <h1>{t('game.dressUp.title')}</h1>
+    <p>{t('game.dressUp.lead')}</p>
   </div>
 
   <section class="board">
@@ -161,7 +161,7 @@
           style:width="{(item.size / STAGE) * 100}cqw"
           style:height="{(item.size / STAGE) * 100}cqw"
           style:transform="translate(-50%, -50%) rotate({item.rot}deg)"
-          aria-label={g('habille.itemLabel', { label: g(byKind[item.kind].label) })}
+          aria-label={g('dressUp.itemLabel', { label: g(byKind[item.kind].label) })}
           aria-pressed={item.id === selected}
           onpointerdown={(e) => grab(e, item)}
           onkeydown={(e) => nudge(e, item)}
@@ -177,22 +177,22 @@
     </div>
 
     {#if current}
-      <div class="tools" role="group" aria-label={g('habille.selected', { label: g(byKind[current.kind].label) })}>
-        <button class="btn small" type="button" onclick={() => resize(-12)}>{g('habille.smaller')}</button>
-        <button class="btn small" type="button" onclick={() => resize(12)}>{g('habille.bigger')}</button>
-        <button class="btn small" type="button" onclick={rotate}>{g('habille.rotate')}</button>
-        <button class="btn small" type="button" onclick={remove}>{g('habille.remove')}</button>
+      <div class="tools" role="group" aria-label={g('dressUp.selected', { label: g(byKind[current.kind].label) })}>
+        <button class="btn small" type="button" onclick={() => resize(-12)}>{g('dressUp.smaller')}</button>
+        <button class="btn small" type="button" onclick={() => resize(12)}>{g('dressUp.bigger')}</button>
+        <button class="btn small" type="button" onclick={rotate}>{g('dressUp.rotate')}</button>
+        <button class="btn small" type="button" onclick={remove}>{g('dressUp.remove')}</button>
       </div>
     {:else}
-      <p class="hint">{fill(g('habille.hint'))}</p>
+      <p class="hint">{fill(g('dressUp.hint'))}</p>
     {/if}
   </section>
 
   <section class="card">
-    <h2>{g('habille.accessories')}</h2>
+    <h2>{g('dressUp.accessories')}</h2>
     <div class="palette">
       {#each PALETTE as p}
-        <button type="button" class="pick" onclick={() => add(p.kind)} aria-label={g('habille.add', { label: g(p.label) })}>
+        <button type="button" class="pick" onclick={() => add(p.kind)} aria-label={g('dressUp.add', { label: g(p.label) })}>
           {#if p.kind === 'moustache'}
             <svg viewBox="-50 -30 100 50" width="40" height="24" aria-hidden="true"><path fill="var(--ink)" d="M0 -5 C-20 -30 -45 -10 -50 12 C-35 0 -15 15 0 5 C15 15 35 0 50 12 C45 -10 20 -30 0 -5Z" /></svg>
           {:else}
@@ -205,8 +205,8 @@
   </section>
 
   <div class="actions">
-    <button class="btn cta" type="button" onclick={download}>{g('habille.download')}</button>
-    {#if items.length}<button class="btn" type="button" onclick={() => { items = []; selected = null }}>{g('habille.clear')}</button>{/if}
+    <button class="btn cta" type="button" onclick={download}>{g('dressUp.download')}</button>
+    {#if items.length}<button class="btn" type="button" onclick={() => { items = []; selected = null }}>{g('dressUp.clear')}</button>{/if}
   </div>
 </div>
 
