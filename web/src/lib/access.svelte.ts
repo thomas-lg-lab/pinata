@@ -5,9 +5,9 @@ interface AccessInfo {
   required: boolean
   granted: boolean
   theme: Partial<Theme>
-  title: string
-  text: string
+  gate: Partial<Record<string, { title: string; text: string }>>
   lang: string
+  langs: string[]
 }
 
 export const access = $state<{ info: AccessInfo | null; error: boolean }>({ info: null, error: false })

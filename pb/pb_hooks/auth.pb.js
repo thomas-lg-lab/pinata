@@ -4,7 +4,7 @@ onRecordAuthRefreshRequest((e) => {
   const { isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
   if (!isAllowedOrganizer(e.record.email())) {
-    throw new ForbiddenError(message(e.app, 'notOrganizer'))
+    throw new ForbiddenError(message(e.app, 'notOrganizer', e))
   }
   e.next()
 }, 'organizers')
@@ -14,7 +14,7 @@ onRecordAuthWithOAuth2Request((e) => {
   const { message } = require(`${__hooks}/lib/texts.js`)
   const email = ((e.oAuth2User && e.oAuth2User.email) || '').toLowerCase()
   if (email === '' || organizerEmails().indexOf(email) === -1) {
-    throw new ForbiddenError(message(e.app, 'notOrganizer'))
+    throw new ForbiddenError(message(e.app, 'notOrganizer', e))
   }
   if (e.isNewRecord && e.oAuth2User.name) {
     // createData is null unless the client sent some, so it cannot be filled in place.

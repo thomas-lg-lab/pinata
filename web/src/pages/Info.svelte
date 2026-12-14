@@ -4,7 +4,7 @@
   import { savedToken } from '../lib/myrsvp'
   import { href } from '../lib/router.svelte'
   import type { SiteConfig } from '../lib/types'
-  import { g, siteLang } from '../i18n/index.svelte'
+  import { g, guestLang } from '../i18n/index.svelte'
   import { visibleBlocks } from '../lib/layout'
   import type { Snippet } from 'svelte'
 
@@ -45,7 +45,7 @@
     <p>{c.endLabel.trim() ? g('infos.hours', { start: c.startLabel, end: c.endLabel }) : g('infos.from', { start: c.startLabel })}</p>
     {#if hasDate}
       <p class="cal">
-        <a class="link" href="/api/party/calendar.ics">{g('infos.addToCalendar')}</a>
+        <a class="link" href="/api/party/calendar.ics?lang={guestLang()}">{g('infos.addToCalendar')}</a>
         <a class="link" href={googleUrl} target="_blank" rel="noopener">{g('infos.googleCalendar')}</a>
       </p>
     {/if}

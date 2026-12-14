@@ -6,14 +6,16 @@
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { errorMessage } from '../lib/pb'
-  import { formOf } from '../lib/rsvpForm'
+  import { formOf, cleanFormQuestion } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
+  import TrField from './TrField.svelte'
+  import { mergeTr } from '../lib/translate'
   import GuestView from './GuestView.svelte'
   import PhonePreview from './PhonePreview.svelte'
   import { layoutsOf } from '../lib/layout'
   import type { LayoutBlock, LayoutPage } from '../lib/types'
-  import type { SiteConfig } from '../lib/types'
-  import { a, g, siteLang, type AdminKey } from '../i18n/index.svelte'
+  import { TRANSLATED_FIELDS, type SiteConfig, type TranslatedField } from '../lib/types'
+  import { a, gIn, defaultLang, type AdminKey, type Locale } from '../i18n/index.svelte'
 
   const text = [
     'dateLabel',
@@ -36,11 +38,11 @@
     { title: 'contents.groupDressCode', fields: ['dressCode', 'dressCodeText'] },
     { title: 'contents.groupReplies', fields: ['rsvpDeadline', 'signature'] },
   ]
-  type Draft = Pick<SiteConfig, TextField | 'program' | 'contacts' | 'rsvp' | 'infoItems' | 'pages'> & { layout: Record<LayoutPage, LayoutBlock[]> }
+  type Draft = Pick<SiteConfig, TextField | 'program' | 'contacts' | 'rsvp' | 'infoItems' | 'pages' | 'tr'> & { layout: Record<LayoutPage, LayoutBlock[]> }
 
   function read(): Draft {
     const c = $state.snapshot(config()!) as SiteConfig
-    return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages } }
+    return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages }, tr: c.tr }
   }
 
   function toLocal(iso: string): string {
@@ -52,7 +54,18 @@
   }
 
   let draft = $state<Draft>(read())
-  const suggestions = $derived(g('infos.suggestions').split('|').filter((s) => !draft.infoItems.some((i) => i.title.trim().toLowerCase() === s.toLowerCase())))
+  const main = defaultLang()
+  const others = $derived(config()!.langs.filter((l) => l !== config()!.lang))
+  const ex = (key: Parameters<typeof gIn>[1]) => gIn(main, key)
+  const translatable = (key: string): key is TranslatedField => (TRANSLATED_FIELDS as readonly string[]).includes(key)
+  /** What guests reading `lang` get while the translation is empty. */
+  function trPlaceholder(key: TextField, lang: Locale): string {
+    const auto = (key === 'dateLabel' || key === 'startLabel') && whenEmpty({ ...info, [key]: '' }, key) === 'auto'
+    if (auto) return autoValue(info, key, lang)
+    const typed = String(draft[key] ?? '').trim()
+    return typed || (whenEmpty(info, key) === 'example' ? placeholder(key, lang) : '')
+  }
+  const suggestions = $derived(ex('infos.suggestions').split('|').filter((s) => !draft.infoItems.some((i) => i.title.trim().toLowerCase() === s.toLowerCase())))
   const infoBlockLink = '#/info?show=guest.infos.goodToKnow'
   let eventLocal = $state(toLocal(config()!.eventDate))
   let saving = $state(false)
@@ -76,7 +89,7 @@
     saving = true
     error = ''
     const form = $state.snapshot(draft.rsvp.form ?? []).map((i) =>
-      i.kind === 'question' ? { ...i, label: i.label.trim(), options: i.type === 'choice' ? i.options.map((o) => o.trim()).filter(Boolean) : [] } : i,
+      i.kind === 'question' ? cleanFormQuestion(i) : i,
     )
     const invalid = form.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
       : form.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
@@ -89,7 +102,7 @@
     draft.rsvp.form = form
     try {
       const mine = { ...$state.snapshot(draft), ...when() }
-      await saveConfig(() => mine)
+      await saveConfig((fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) }))
       baseline = snapshot()
       notify(a('common.saved'))
     } catch (err) {
@@ -113,23 +126,25 @@
 
 <section class="card">
   <h2>{a('contents.practical')}</h2>
+  {#each others as l}<p class="muted">{a('tr.hint', { lang: l.toUpperCase(), name: a(`langName.${l}`) })}</p>{/each}
   {#each groups as group, gi}
   <h3 class="group">{a(group.title)}</h3>
   {#if gi === 0}
     <label class="field">{a('contents.eventDate')} <span class="hint">{a('contents.eventDateHint')}</span><input type="datetime-local" bind:value={eventLocal} /></label>
   {/if}
-  <div class="cols">
+  <div class="cols" class:translated={others.length > 0}>
     {#each group.fields as key}
       {@const link = key !== 'mapsUrl' && key !== 'wazeUrl'}
       {@const mode = String(draft[key] ?? '').trim() ? null : whenEmpty(info, key)}
-      {@const auto = mode === 'auto' ? autoValue(info, key, siteLang()) : ''}
+      {@const auto = mode === 'auto' ? autoValue(info, key, main) : ''}
       <div class="info-field" class:example={mode === 'example'}>
         <div class="label-row">
           <label for="info-{key}">{a(`contents.${key}`)}</label>
           {#if link}<a class="peek" href={infoLink(key)} target="_blank" rel="noopener" aria-label={a('texts.viewFieldOnSite', { field: a(`contents.${key}`) })} title={a('texts.viewFieldOnSite', { field: a(`contents.${key}`) })}>↗</a>{/if}
         </div>
-        <input id="info-{key}" type="text" class:auto={mode === 'auto'} placeholder={!link ? 'https://…' : mode === 'auto' ? auto : mode === 'example' ? placeholder(key) : ''} bind:value={draft[key] as string} />
+        <input id="info-{key}" type="text" class:auto={mode === 'auto'} placeholder={!link ? 'https://…' : mode === 'auto' ? auto : mode === 'example' ? placeholder(key, main) : ''} bind:value={draft[key] as string} />
         <p class="example-note">{#if mode === 'example'}<span class="dot" aria-hidden="true"></span>{/if}{#if mode}{a(link || mode !== 'auto' ? EMPTY_NOTE[mode] : 'contents.autoLink')}{/if}</p>
+        {#if others.length}<div class="tr-slot">{#if translatable(key)}{#each others as l}<TrField owner={draft} {key} lang={l} main={trPlaceholder(key, l)} label={a(`contents.${key}`)} />{/each}{/if}</div>{/if}
       </div>
     {/each}
   </div>
@@ -148,6 +163,10 @@
       <div class="info-body">
         <input type="text" maxlength="60" aria-label={a('infoItems.itemTitle')} placeholder={a('infoItems.itemTitle')} bind:value={item.title} />
         <textarea rows="2" maxlength="600" aria-label={a('infoItems.itemText')} placeholder={a('infoItems.itemText')} bind:value={item.text}></textarea>
+        {#each others as l}
+          <TrField owner={item} key="title" lang={l} maxlength={60} main={item.title} label={a('infoItems.itemTitle')} />
+          <TrField owner={item} key="text" lang={l} maxlength={600} multiline main={item.text} label={a('infoItems.itemText')} />
+        {/each}
       </div>
       <button type="button" class="icon-btn" aria-label={a('infoItems.remove')} title={a('infoItems.remove')} onclick={() => draft.infoItems.splice(i, 1)}>✕</button>
     </div>
@@ -172,15 +191,16 @@
     {#if draft.rsvp.maybe}
       <div class="opt-body">
         <label class="field">{a('rsvpForm.maybeDeadline')} <span class="muted">{a('rsvpForm.maybeDeadlineHint')}</span>
-          <input type="text" placeholder={draft.rsvpDeadline || placeholder('rsvpDeadline')} bind:value={draft.rsvp.maybeDeadline} />
+          <input type="text" placeholder={draft.rsvpDeadline || placeholder('rsvpDeadline', main)} bind:value={draft.rsvp.maybeDeadline} />
         </label>
+        {#each others as l}<TrField owner={draft} key="maybeDeadline" lang={l} main={draft.rsvp.maybeDeadline || draft.tr[l]?.rsvpDeadline || draft.rsvpDeadline} label={a('rsvpForm.maybeDeadline')} />{/each}
       </div>
     {:else}
       <p class="opt-off muted">{a('rsvpForm.maybeOff')}</p>
     {/if}
   </div>
   <h3>{a('form.title')}</h3>
-  <FormEditor bind:items={draft.rsvp.form!} />
+  <FormEditor bind:items={draft.rsvp.form!} {others} />
 </section>
 
 <section class="card">
@@ -193,8 +213,14 @@
         <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === draft.program.length - 1} onclick={() => swap(draft.program, i, 1)}>↓</button>
       </div>
       <div class="fields">
-        <label class="field small short">{a('contents.time')}<input type="text" placeholder={g('ph.programTime')} bind:value={item.time} /></label>
-        <label class="field small">{a('contents.activity')}<input type="text" placeholder={g('ph.programLabel')} bind:value={item.label} /></label>
+        <label class="field small short">{a('contents.time')}<input type="text" placeholder={ex('ph.programTime')} bind:value={item.time} /></label>
+        <label class="field small">{a('contents.activity')}<input type="text" placeholder={ex('ph.programLabel')} bind:value={item.label} /></label>
+        {#each others as l}
+          <div class="tr-row">
+            <span class="short"><TrField owner={item} key="time" lang={l} main={item.time} label={a('contents.time')} /></span>
+            <TrField owner={item} key="label" lang={l} main={item.label} label={a('contents.activity')} />
+          </div>
+        {/each}
       </div>
       <button type="button" class="icon-btn" aria-label={a('contents.removeStep')} title={a('contents.removeStep')} onclick={() => draft.program.splice(i, 1)}>✕</button>
     </div>
@@ -212,9 +238,10 @@
         <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === draft.contacts.length - 1} onclick={() => swap(draft.contacts, i, 1)}>↓</button>
       </div>
       <div class="fields">
-        <label class="field small short">{a('contents.contactName')}<input type="text" placeholder={g('ph.contactName')} bind:value={contact.name} /></label>
-        <label class="field small">{a('contents.phone')}<input type="text" placeholder={g('ph.contactPhone')} bind:value={contact.phone} /></label>
-        <label class="field small">{a('contents.note')}<input type="text" placeholder={g('ph.contactNote')} bind:value={contact.note} /></label>
+        <label class="field small short">{a('contents.contactName')}<input type="text" placeholder={ex('ph.contactName')} bind:value={contact.name} /></label>
+        <label class="field small">{a('contents.phone')}<input type="text" placeholder={ex('ph.contactPhone')} bind:value={contact.phone} /></label>
+        <label class="field small">{a('contents.note')}<input type="text" placeholder={ex('ph.contactNote')} bind:value={contact.note} /></label>
+        {#each others as l}<div class="tr-row"><TrField owner={contact} key="note" lang={l} main={contact.note} label={a('contents.note')} /></div>{/each}
       </div>
       <button type="button" class="icon-btn" aria-label={a('contents.removeContact')} title={a('contents.removeContact')} onclick={() => draft.contacts.splice(i, 1)}>✕</button>
     </div>
@@ -237,6 +264,11 @@
   .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 12px; }
   .group { font-size: 15px; margin: 6px 0 -4px; padding-top: 12px; border-top: 2px dashed var(--lilac-3); }
   .group:first-of-type { border-top: 0; padding-top: 0; }
+  .tr-row { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tr-row:has(.short) { grid-template-columns: minmax(0, 140px) minmax(0, 1fr); }
+  .cols.translated .info-field { grid-row: span 4; }
+  .tr-slot { display: flex; flex-direction: column; gap: 6px; }
+  .info-body :global(.tr) { margin-left: 0; }
   .fields { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
   .fields .field { flex: 1 1 180px; min-width: 0; }
   .fields .short { flex: 0 1 130px; }

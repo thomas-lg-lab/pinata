@@ -5,6 +5,7 @@
   import { g } from '../i18n/index.svelte'
   import { config } from '../lib/site.svelte'
   import { tabShown } from '../lib/layout'
+  import GuestLang from './GuestLang.svelte'
 
   const ICONS: Record<string, string> = {
     '': '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
@@ -47,6 +48,7 @@
     <span class="badge">{brandLogo()}</span>
     {brandName()}
   </a>
+  <GuestLang />
 </header>
 
 <nav class="gbar" aria-label={g('nav.main')}>
@@ -65,6 +67,8 @@
     margin: 0 auto;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 16px 20px 0;
   }
   .brand {

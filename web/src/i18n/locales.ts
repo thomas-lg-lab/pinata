@@ -22,4 +22,12 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALE_IDS as readonly string[]).includes(value)
 }
 
+export function matchLang(preferred: readonly string[], offered: readonly Locale[]): Locale | null {
+  for (const tag of preferred) {
+    const base = tag.split('-')[0].toLowerCase()
+    if ((offered as readonly string[]).includes(base)) return base as Locale
+  }
+  return null
+}
+
 export const PRONOUN_INDEX: Record<Pronoun, number> = { she: 0, he: 1, they: 2 }

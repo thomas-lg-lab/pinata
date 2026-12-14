@@ -5,7 +5,7 @@
   import { config } from '../lib/site.svelte'
   import { downloadCsv } from '../lib/csv'
   import { a, formatDate, uiLang } from '../i18n/index.svelte'
-  import { blockOn, questionsOf, answerText } from '../lib/rsvpForm'
+  import { blockOn, questionsOf, answerText, mainOption } from '../lib/rsvpForm'
   import type { FormBlockId, FormQuestion, Presence, RsvpRecord } from '../lib/types'
 
   let rows = $state<RsvpRecord[]>([])
@@ -46,13 +46,14 @@
   const showLodging = $derived(shows('lodging'))
   const showCarpool = $derived(shows('carpool'))
   const showSong = $derived(shows('song'))
+  const showLang = $derived((config()?.langs.length ?? 1) > 1 || new Set(rows.map((r) => r.lang).filter(Boolean)).size > 1)
   const questions = $derived(config() ? questionsOf(config()!) : [])
-  const columns = $derived(3 + [showGuests, showDiet, showLodging || showCarpool, showSong].filter(Boolean).length + questions.length)
+  const columns = $derived(3 + [showLang, showGuests, showDiet, showLodging || showCarpool, showSong].filter(Boolean).length + questions.length)
   const answer = (q: FormQuestion, r: RsvpRecord) => answerText(q, r.answers?.[q.id], a('replies.csvTrue'), a('replies.answerNo'))
 
   function tally(q: FormQuestion): { label: string; n: number }[] {
     const values = q.type === 'yesno' ? [true, false] : q.options
-    return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => r.answers?.[q.id] === v).length }))
+    return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => mainOption(q, r.answers?.[q.id]) === v).length }))
   }
 
   const LABEL = $derived<Record<Presence, string>>({ yes: a('replies.yes'), no: a('replies.no'), maybe: a('replies.maybe') })
@@ -104,6 +105,7 @@
       col(a('replies.csvLastName'), (r) => r.lastName),
       col(a('replies.csvContact'), (r) => r.contact),
       col(a('replies.csvReply'), (r) => LABEL[r.presence]),
+      ...(showLang ? [col(a('replies.lang'), (r) => r.lang ?? '')] : []),
       ...(showGuests ? [col(a('replies.csvGuests'), (r) => r.guests), col(a('replies.csvGuestNames'), (r) => r.guestNames)] : []),
       ...(showDiet ? [col(a('replies.csvDiet'), (r) => r.diet)] : []),
       ...(showLodging ? [col(a('replies.csvLodging'), (r) => (r.lodging ? yes : ''))] : []),
@@ -176,6 +178,7 @@
     <thead>
       <tr>
         <th scope="col">{a('replies.colGuest')}</th><th scope="col">{a('replies.colReply')}</th>
+        {#if showLang}<th scope="col">{a('replies.lang')}</th>{/if}
         {#if showGuests}<th scope="col">{a('replies.colGuests')}</th>{/if}
         {#if showDiet}<th scope="col">{a('replies.colDiet')}</th>{/if}
         {#if showLodging || showCarpool}<th scope="col">{a('replies.colLogistics')}</th>{/if}
@@ -189,6 +192,7 @@
         <tr>
           <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}</th>
           <td data-label={a('replies.colReply')}><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
+          {#if showLang}<td data-label={a('replies.lang')} class:none={!r.lang}>{r.lang?.toUpperCase() ?? ''}</td>{/if}
           {#if showGuests}<td data-label={a('replies.colGuests')} class:none={!r.guests && !r.guestNames}>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
           {#if showDiet}<td data-label={a('replies.colDiet')} class:none={!r.diet}>{r.diet}</td>{/if}
           {#if showLodging || showCarpool}<td data-label={a('replies.colLogistics')} class:none={!logistics(r)}>{logistics(r)}</td>{/if}

@@ -4,8 +4,9 @@
   import { go, href } from '../lib/router.svelte'
   import { saveToken, clearToken, savedToken } from '../lib/myrsvp'
   import type { Presence, Rsvp, SiteConfig } from '../lib/types'
-  import { g } from '../i18n/index.svelte'
-  import { formOf, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
+  import { g, guestLang } from '../i18n/index.svelte'
+  import { localizeQuestion } from '../lib/translate'
+  import { formOf, questionsOf, mainAnswers, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
 
   let { c, token = '' }: { c: SiteConfig; token?: string } = $props()
 
@@ -13,7 +14,7 @@
 
   const empty: Draft = {
     firstName: '', lastName: '', contact: '', presence: '', guests: 0, guestNames: '', diet: '',
-    lodging: false, carpoolOffer: false, carpoolNeed: false, song: '', artist: '', message: '', answers: {},
+    lodging: false, carpoolOffer: false, carpoolNeed: false, song: '', artist: '', message: '', answers: {}, lang: guestLang(),
   }
   let form = $state<Draft>({ ...empty })
   let website = $state('')
@@ -32,7 +33,7 @@
     loading = true
     pb.send<Rsvp>(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'GET' })
       .then((data) => {
-        form = { ...empty, ...data, answers: data.answers ?? {} }
+        form = { ...empty, ...data, answers: mainAnswers(questionsOf(c), data.answers ?? {}) }
         loadedPresence = data.presence
         saveToken(token)
       })
@@ -70,10 +71,10 @@
     saving = true
     try {
       if (token) {
-        await pb.send(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'PATCH', body: { ...form } })
+        await pb.send(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'PATCH', body: { ...form, lang: guestLang() } })
         go(`thanks/${token}`)
       } else {
-        const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, website } })
+        const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, lang: guestLang(), website } })
         saveToken(res.token)
         go(`thanks/${res.token}`)
       }
@@ -173,13 +174,14 @@
             {/if}
           {/if}
         {:else if coming || !item.comingOnly}
+          {@const shown = localizeQuestion(item, guestLang())}
           {#if item.type === 'text'}
-            <label class="field">{item.label}<input type="text" maxlength="500" value={(form.answers[item.id] as string) ?? ''} oninput={(e) => (form.answers[item.id] = e.currentTarget.value)} /></label>
+            <label class="field">{shown.label}<input type="text" maxlength="500" value={(form.answers[item.id] as string) ?? ''} oninput={(e) => (form.answers[item.id] = e.currentTarget.value)} /></label>
           {:else}
             <fieldset class="plain">
-              <legend class="small-legend">{item.label}</legend>
+              <legend class="small-legend">{shown.label}</legend>
               <div class="pills">
-                {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : item.options.map((o) => [o, o]) as [value, label]}
+                {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : shown.choices as [value, label]}
                   <label class="pill" class:on={form.answers[item.id] === value}>
                     <input type="radio" name={item.id} checked={form.answers[item.id] === value} onchange={() => (form.answers[item.id] = value as string | boolean)} />
                     {label}

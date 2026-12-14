@@ -1,0 +1,13 @@
+export const server = {
+  notOrganizer: 'Ce compte n’est pas organisateur.',
+  accessRequired: 'Code d’accès requis.',
+  wrongCode: 'Ce n’est pas le bon code.',
+  unknownLink: 'Lien inconnu.',
+  maybeClosed: 'La réponse « peut-être » n’est plus proposée : choisis oui ou non.',
+  photosClosed: 'L’envoi de photos est fermé.',
+  /** `name` arrives HTML-escaped. */
+  mail: (name: string, link: string) =>
+    `<p>Merci ${name} !</p>` +
+    `<p>Pour modifier ta réponse plus tard, garde ce lien : <a href="${link}">${link}</a></p>` +
+    '<p>Il ne marche que pour toi, ne le partage pas.</p>',
+}
