@@ -4,20 +4,27 @@
   import { go, href } from '../lib/router.svelte'
   import { saveToken, clearToken, savedToken } from '../lib/myrsvp'
   import type { Presence, Rsvp, SiteConfig } from '../lib/types'
-  import { g } from '../i18n/index.svelte'
-  import { formOf, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
+  import { g, guestLang } from '../i18n/index.svelte'
+  import { localizeQuestion } from '../lib/translate'
+  import { formOf, questionsOf, mainAnswers, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
 
   let { c, token = '' }: { c: SiteConfig; token?: string } = $props()
 
-  const empty: Rsvp = {
-    firstName: '', lastName: '', contact: '', presence: 'oui', guests: 0, guestNames: '', diet: '',
-    lodging: false, carpoolOffer: false, carpoolNeed: false, song: '', artist: '', message: '', answers: {},
+  type Draft = Omit<Rsvp, 'presence'> & { presence: Presence | '' }
+
+  const empty: Draft = {
+    firstName: '', lastName: '', contact: '', presence: '', guests: 0, guestNames: '', diet: '',
+    lodging: false, carpoolOffer: false, carpoolNeed: false, song: '', artist: '', message: '', answers: {}, lang: guestLang(),
   }
-  let form = $state<Rsvp>({ ...empty })
+  let form = $state<Draft>({ ...empty })
   let website = $state('')
   let loading = $state(false)
   let saving = $state(false)
   let error = $state('')
+  let firstNameError = $state('')
+  let presenceError = $state('')
+  let firstNameInput = $state<HTMLInputElement>()
+  let presenceFieldset = $state<HTMLFieldSetElement>()
   let notFound = $state(false)
   let loadError = $state('')
 
@@ -26,7 +33,7 @@
     loading = true
     pb.send<Rsvp>(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'GET' })
       .then((data) => {
-        form = { ...empty, ...data, answers: data.answers ?? {} }
+        form = { ...empty, ...data, answers: mainAnswers(questionsOf(c), data.answers ?? {}) }
         loadedPresence = data.presence
         saveToken(token)
       })
@@ -43,31 +50,31 @@
 
   let loadedPresence = $state<Presence | ''>('')
   const items = $derived(formOf(c))
-  const coming = $derived(form.presence !== 'non')
+  const coming = $derived(form.presence !== '' && form.presence !== 'no')
   const firstLogistics = $derived(items.find((i) => i.kind === 'block' && i.on && (i.id === 'lodging' || i.id === 'carpool'))?.id)
   const maybeDate = $derived(c.rsvp.maybeDeadline.trim() || c.rsvpDeadline)
   const options = $derived<{ id: Presence; label: string; sub: string; note?: string }[]>([
-    { id: 'oui', label: t('rsvp.yes'), sub: t('rsvp.yesSub') },
-    { id: 'non', label: t('rsvp.no'), sub: t('rsvp.noSub') },
-    ...(c.rsvp.maybe || loadedPresence === 'peut'
-      ? [{ id: 'peut' as const, label: t('rsvp.maybe'), sub: t('rsvp.maybeSub'), note: g('rsvp.maybeDeadline', { date: maybeDate }) }]
+    { id: 'yes', label: t('rsvp.yes'), sub: t('rsvp.yesSub') },
+    { id: 'no', label: t('rsvp.no'), sub: t('rsvp.noSub') },
+    ...(c.rsvp.maybe || loadedPresence === 'maybe'
+      ? [{ id: 'maybe' as const, label: t('rsvp.maybe'), sub: t('rsvp.maybeSub'), note: maybeDate ? g('rsvp.maybeDeadline', { date: maybeDate }) : undefined }]
       : []),
   ])
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
     error = ''
-    if (!form.firstName.trim()) {
-      error = g('rsvp.needFirstName')
-      return
-    }
+    firstNameError = form.firstName.trim() ? '' : g('rsvp.needFirstName')
+    presenceError = form.presence ? '' : g('rsvp.needPresence')
+    if (firstNameError) return firstNameInput?.focus()
+    if (presenceError) return presenceFieldset?.querySelector('input')?.focus()
     saving = true
     try {
       if (token) {
-        await pb.send(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'PATCH', body: { ...form } })
+        await pb.send(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'PATCH', body: { ...form, lang: guestLang() } })
         go(`thanks/${token}`)
       } else {
-        const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, website } })
+        const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, lang: guestLang(), website } })
         saveToken(res.token)
         go(`thanks/${res.token}`)
       }
@@ -82,7 +89,7 @@
 <div class="page">
   <div class="intro">
     <h1>{token ? g('rsvp.changeTitle') : t('rsvp.title')}</h1>
-    <p>{g('rsvp.deadline', { date: c.rsvpDeadline })} {token ? g('rsvp.editHint') : g('rsvp.laterHint')}</p>
+    <p>{#if c.rsvpDeadline}{g('rsvp.deadline', { date: c.rsvpDeadline })}{' '}{/if}{token ? g('rsvp.editHint') : g('rsvp.laterHint')}</p>
   </div>
 
   {#if notFound}
@@ -97,8 +104,12 @@
   {:else}
     <form onsubmit={submit} novalidate>
       <div class="two">
-        <label class="field">{g('rsvp.firstName')}<input type="text" autocomplete="given-name" placeholder={g('rsvp.firstNamePlaceholder')} required maxlength="60" bind:value={form.firstName} /></label>
-        <label class="field">{g('rsvp.lastName')}<input type="text" autocomplete="family-name" placeholder={g('rsvp.lastNamePlaceholder')} maxlength="60" bind:value={form.lastName} /></label>
+        <div class="field" class:invalid={firstNameError}>
+          <label for="rsvp-first-name">{g('rsvp.firstName')} <span class="hint">{g('rsvp.required')}</span></label>
+          <input id="rsvp-first-name" type="text" autocomplete="given-name" required maxlength="60" aria-invalid={firstNameError ? 'true' : undefined} aria-describedby={firstNameError ? 'rsvp-first-name-error' : undefined} bind:this={firstNameInput} bind:value={form.firstName} oninput={() => (firstNameError = '')} />
+          {#if firstNameError}<p id="rsvp-first-name-error" class="error">{firstNameError}</p>{/if}
+        </div>
+        <label class="field">{g('rsvp.lastName')}<input type="text" autocomplete="family-name" maxlength="60" bind:value={form.lastName} /></label>
       </div>
       <label class="field">{g('rsvp.contact')} <span class="hint">{g('rsvp.contactHint')}</span>
         <input type="text" autocomplete="email" maxlength="120" bind:value={form.contact} />
@@ -107,11 +118,12 @@
         <label>{g('rsvp.website')}<input type="text" tabindex="-1" autocomplete="off" bind:value={website} /></label>
       </div>
 
-      <fieldset>
-        <legend>{g('rsvp.answer')}</legend>
+      <fieldset bind:this={presenceFieldset} aria-describedby={presenceError ? 'rsvp-presence-error' : undefined}>
+        <legend>{g('rsvp.answer')} <span class="legend-hint">{g('rsvp.required')}</span></legend>
+        {#if presenceError}<p id="rsvp-presence-error" class="error">{presenceError}</p>{/if}
         {#each options as opt}
-          <label class="choice" class:on={form.presence === opt.id} data-id={opt.id}>
-            <input type="radio" name="presence" value={opt.id} bind:group={form.presence} />
+          <label class="choice" class:on={form.presence === opt.id} class:invalid={presenceError} data-id={opt.id}>
+            <input type="radio" name="presence" value={opt.id} required bind:group={form.presence} onchange={() => (presenceError = '')} />
             <span class="dot" aria-hidden="true"></span>
             <span class="txt"><strong>{opt.label}</strong><span>{opt.sub}</span>{#if opt.note}<span class="note">{opt.note}</span>{/if}</span>
           </label>
@@ -162,13 +174,14 @@
             {/if}
           {/if}
         {:else if coming || !item.comingOnly}
+          {@const shown = localizeQuestion(item, guestLang())}
           {#if item.type === 'text'}
-            <label class="field">{item.label}<input type="text" maxlength="500" value={(form.answers[item.id] as string) ?? ''} oninput={(e) => (form.answers[item.id] = e.currentTarget.value)} /></label>
+            <label class="field">{shown.label}<input type="text" maxlength="500" value={(form.answers[item.id] as string) ?? ''} oninput={(e) => (form.answers[item.id] = e.currentTarget.value)} /></label>
           {:else}
             <fieldset class="plain">
-              <legend class="small-legend">{item.label}</legend>
+              <legend class="small-legend">{shown.label}</legend>
               <div class="pills">
-                {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : item.options.map((o) => [o, o]) as [value, label]}
+                {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : shown.choices as [value, label]}
                   <label class="pill" class:on={form.answers[item.id] === value}>
                     <input type="radio" name={item.id} checked={form.answers[item.id] === value} onchange={() => (form.answers[item.id] = value as string | boolean)} />
                     {label}
@@ -194,6 +207,10 @@
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; }
   legend { font-family: var(--display); font-weight: 800; font-size: 22px; margin-bottom: 10px; }
+  .legend-hint { font-family: var(--body); font-weight: 400; font-size: 14px; }
+  .field.invalid input { border-color: #A0003F; box-shadow: 0 0 0 2px #A0003F; }
+  .field .error, fieldset > .error { margin: 0; font-size: 14px; }
+  .choice.invalid { border-color: #A0003F; }
   .small-legend { font-family: var(--body); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
   .choice {
     position: relative;
@@ -210,9 +227,9 @@
   .choice input { position: absolute; opacity: 0; pointer-events: none; }
   .choice:has(input:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
   .choice.on { box-shadow: 4px 4px 0 var(--ink); }
-  .choice.on[data-id='oui'] { background: var(--pink); }
-  .choice.on[data-id='non'] { background: var(--lilac-3); }
-  .choice.on[data-id='peut'] { background: var(--sun); }
+  .choice.on[data-id='yes'] { background: var(--pink); }
+  .choice.on[data-id='no'] { background: var(--lilac-3); }
+  .choice.on[data-id='maybe'] { background: var(--sun); }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .pill { position: relative; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); font-weight: 700; cursor: pointer; }
   .pill input { position: absolute; opacity: 0; pointer-events: none; }

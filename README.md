@@ -55,7 +55,7 @@ Nothing in the code is specific to one person. Everything is set from the backst
 | The party | What guests see, with a phone-sized preview: switches for the gallery and for guests sending photos, and for each block of the home and practical info pages, in the order guests see them (the Games tab shows while a game is on). Then date and time, venue, optional end time and dress code (hidden when empty), a free list of "good to know" items (title and text, with suggestions such as parking or presents), the reply form (whether "maybe" is offered, which built-in blocks show and in what order, and custom questions: free text, yes/no or pick from a list), program, contacts |
 | Games | Enabled games and their settings (record, catchphrases, quiz), jokes, leaderboard and score moderation |
 | Pages and texts | Every sentence of the site. A phone-sized preview shows them before saving |
-| Look and access | Guest access code, site language, guest of honour (name, age, year of birth, pronouns), key images, site name and logo, colors |
+| Look and access | Guest access code, guest languages (default and offered), guest of honour (name, age, year of birth, pronouns), key images, site name and logo, colors |
 
 Each tab has a single Save button. Leaving a tab with unsaved changes asks for confirmation. Only file uploads
 (photos, key images) and actions on a single photo or score take effect immediately.
@@ -64,26 +64,32 @@ Template texts accept variables, which depend on the language. In French: `{pren
 `{annee}`, and agreement helpers `{elle}` / `{Elle}` (elle, il, iel), `{lui}` (elle, lui, iel), `{la}` (la, le,
 lae), `{e}` (e, nothing, ·e). In English: `{name}`, `{age}`, `{ageth}` (30th, 21st), `{born}`, `{year}`,
 `{they}` / `{They}`, `{them}`, `{their}` / `{Their}`, `{is}`, `{has}`. In every language,
-`{she form|he form|they form}` picks the right form. The Pages and texts tab lists the variables of the site
-language.
+`{she form|he form|they form}` picks the right form. The Pages and texts tab lists the variables of the language
+being edited.
 
 ## Languages
 
 The site is available in French and English.
 
-- **Party language**: set in Look and access. It is what guests see, and it also drives the share preview, the
-  entry screen, the confirmation email and the server's error messages.
+- **Guest languages**: set in Look and access. The default language is the one organizers type the party info
+  in; the share preview uses it. A party can also offer the other language: each guest then reads the site in
+  their browser's language and can switch at the top of the screen (the choice is remembered). The entry screen,
+  the calendar file, the server's error messages and the confirmation email follow the guest's language.
 - **Backstage language**: each organizer picks their own, from the menu or the login screen. The browser
   remembers it.
-- **Custom texts**: stored separately for each language. Switching the party language never mixes texts that were
-  already written.
-- **Info typed by the organizers** (venue, program, quiz, contacts, catchphrases): shown as written, without
-  translation.
+- **Custom texts**: stored separately for each language; Pages and texts edits each offered language.
+- **Info typed by the organizers** (dates, venue, address, dress code, deadlines, signature, program, contact
+  notes, good-to-know items, reply-form questions, quiz, catchphrases, era titles): when a second language is
+  offered, each gets an optional translation field. An empty translation shows the main text, and the Before
+  sending tab counts what is left. Changing the default language swaps main texts and translations.
 
 Adding a language is described in [docs/development.md](docs/development.md#adding-a-language).
 
-A fresh install starts with bracketed values to fill in (`[NAME]`, `[REPLY-BY DATE]`…), shown in the party
-language. The Before sending tab lists the ones that are still empty.
+A fresh install starts with bracketed values to fill in (`[NAME]`, `[VENUE NAME]`…), shown in the guest's
+language. An empty practical-info field is worked out when it can be (the displayed date and start time from
+the exact date, the Maps and Waze links from the address), hidden otherwise. The date and start time without an
+exact date, and the venue, address and city while the whole place is empty, show a bracketed example instead. The
+Before sending tab lists those.
 
 ## Run it
 

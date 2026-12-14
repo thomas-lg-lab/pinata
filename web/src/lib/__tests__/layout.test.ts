@@ -42,7 +42,7 @@ describe('blocks added since a layout was saved', () => {
 })
 
 describe('guest tabs', () => {
-  const games = { tape: false, attrape: false, memory: false, quiz: true, habille: false }
+  const games = { bonk: false, catch: false, memory: false, quiz: true, dressUp: false }
   const base = { games, quiz: [], pages: { gallery: true, photoUpload: true } } as unknown as SiteConfig
 
   it('hides Games when no game can be played, an empty quiz included', () => {

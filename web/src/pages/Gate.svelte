@@ -3,17 +3,20 @@
   import { loadSite } from '../lib/site.svelte'
   import { applyTheme, DEFAULT_THEME, t } from '../lib/person.svelte'
   import { errorMessage } from '../lib/pb'
-  import { g } from '../i18n/index.svelte'
+  import { g, guestLang } from '../i18n/index.svelte'
+  import GuestLang from '../components/GuestLang.svelte'
 
   let { preview = false }: { preview?: boolean } = $props()
 
-  const title = $derived(preview ? t('gate.title') : access.info?.title)
-  const text = $derived(preview ? t('gate.text') : access.info?.text)
+  const title = $derived(preview ? t('gate.title') : access.info?.gate[guestLang()]?.title)
+  const text = $derived(preview ? t('gate.text') : access.info?.gate[guestLang()]?.text)
 
   const COLORS = ['var(--sun)', 'var(--pink)', 'var(--ink)', 'var(--lilac-3)', 'var(--white)', 'var(--plum)']
 
   let code = $state('')
-  let error = $state('')
+  let error = $state<{ text: string; lang: string } | null>(null)
+  // The server wrote the error in the language of the attempt: after a switch it would read in the wrong one.
+  const shownError = $derived(error?.lang === guestLang() ? error.text : '')
   let busy = $state(false)
   let shake = $state(false)
   let denyTimer: ReturnType<typeof setTimeout> | undefined
@@ -34,14 +37,14 @@
 
   $effect(() => {
     const info = access.info
-    if (info && !preview) applyTheme({ ...DEFAULT_THEME, ...info.theme }, '', info.title)
+    if (info && !preview) applyTheme({ ...DEFAULT_THEME, ...info.theme }, '', title)
   })
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
     if (!code.trim() || opening || preview) return
     busy = true
-    error = ''
+    error = null
     try {
       await enterCode(code)
       const site = loadSite()
@@ -54,7 +57,7 @@
       await Promise.all([site, new Promise((r) => setTimeout(r, 1600))])
       openSite()
     } catch (err) {
-      error = errorMessage(err)
+      error = { text: errorMessage(err), lang: guestLang() }
       shake = false
       clearTimeout(denyTimer)
       requestAnimationFrame(() => (shake = true))
@@ -65,15 +68,16 @@
   }
 </script>
 
-<div class="gate" class:opening>
+<main class="gate" class:opening>
+  {#if !preview}<div class="lang-corner"><GuestLang /></div>{/if}
   <form class="card" class:shake onsubmit={submit}>
     <span class="lock" aria-hidden="true">{opening ? '🔓' : shake ? '🙅' : '🔐'}</span>
     <h1>{title}</h1>
     <p>{text}</p>
     <label class="field">{g('gate.code')}
-      <input type="text" bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'gate-error' : undefined} />
+      <input type="text" bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={shownError ? 'true' : undefined} aria-describedby={shownError ? 'gate-error' : undefined} />
     </label>
-    {#if error}<p class="error" id="gate-error" role="alert">{error}</p>{/if}
+    {#if shownError}<p class="error" id="gate-error" role="alert">{shownError}</p>{/if}
     <button class="btn cta" type="submit" disabled={busy}>{opening ? g('gate.opening') : busy ? g('gate.checking') : g('gate.enter')}</button>
   </form>
   {#if opening}
@@ -83,11 +87,12 @@
       {/each}
     </div>
   {/if}
-</div>
+</main>
 
 <style>
   .gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; overflow: hidden; position: relative; }
   .gate > * { grid-area: 1 / 1; }
+  .lang-corner { position: absolute; top: 16px; right: 18px; }
   form { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; text-align: center; }
   .lock { font-size: 44px; }
   h1 { font-size: 34px; line-height: 1.05; }

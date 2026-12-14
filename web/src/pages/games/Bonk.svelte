@@ -15,7 +15,7 @@
   let score = $state(0)
   let left = $state(DURATION)
   let hole = $state(-1)
-  let quote = $state(t('game.tape.intro'))
+  let quote = $state(t('game.bonk.intro'))
   let refresh = $state(0)
   let tick: ReturnType<typeof setInterval> | undefined
   let pop: ReturnType<typeof setTimeout> | undefined
@@ -58,7 +58,7 @@
       return
     }
     score += 1
-    const quotes = c.quotes.length ? c.quotes : [g('tape.defaultQuote')]
+    const quotes = c.quotes.length ? c.quotes : [g('bonk.defaultQuote')]
     quote = quotes[(score - 1) % quotes.length]
     nextHole()
   }
@@ -73,14 +73,14 @@
 <div class="page">
   <BackHome to="games" label={g('games.corner')} />
   <section class="board">
-    <div class="top"><h1>{t('game.tape.title')}</h1><span class="pill">{DURATION} s</span></div>
+    <div class="top"><h1>{t('game.bonk.title')}</h1><span class="pill">{DURATION} s</span></div>
     <div class="stats" aria-live="polite">
-      <span>{g('tape.score')} <b>{score}</b></span>
-      <span>{g('tape.time')} <b>0:{String(left).padStart(2, '0')}</b></span>
+      <span>{g('bonk.score')} <b>{score}</b></span>
+      <span>{g('bonk.time')} <b>0:{String(left).padStart(2, '0')}</b></span>
     </div>
     <div class="holes">
       {#each Array(9) as _, i}
-        <button type="button" class="hole" class:up={hole === i} class:miss={missed === i} aria-label={hole === i ? fill(g('tape.hit')) : g('tape.empty')} onpointerdown={() => hit(i)} onclick={(e) => { if (e.detail === 0) hit(i) }}>
+        <button type="button" class="hole" class:up={hole === i} class:miss={missed === i} aria-label={hole === i ? fill(g('bonk.hit')) : g('bonk.empty')} onpointerdown={() => hit(i)} onclick={(e) => { if (e.detail === 0) hit(i) }}>
           {#if hole === i}<span class="head"><Face size={72} label="" /></span>{/if}
         </button>
       {/each}
@@ -89,14 +89,14 @@
     {#if phase === 'playing'}
       <button class="btn cta" type="button" onclick={stop}>{g('games.stop')}</button>
     {:else if phase === 'over'}
-      <p class="end">{t('game.tape.end', { score })}</p>
-      <ScoreSubmit game="tape" {score} onsaved={() => refresh++} />
+      <p class="end">{t('game.bonk.end', { score })}</p>
+      <ScoreSubmit game="bonk" {score} onsaved={() => refresh++} />
       <button class="btn cta" type="button" onclick={start}>{g('games.replay')}</button>
     {:else}
       <button class="btn cta" type="button" onclick={start}>{g('games.start')}</button>
     {/if}
   </section>
-  <Leaderboard game="tape" {refresh} />
+  <Leaderboard game="bonk" {refresh} />
 </div>
 
 <style>

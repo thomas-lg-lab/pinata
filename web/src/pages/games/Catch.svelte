@@ -20,7 +20,7 @@
   let y = $state(40)
   let vx = 2.2
   let vy = 1.7
-  let quote = $state(t('game.attrape.intro'))
+  let quote = $state(t('game.catch.intro'))
   let refresh = $state(0)
   let frame = 0
   let tick: ReturnType<typeof setInterval> | undefined
@@ -71,7 +71,7 @@
     vx *= 1.12
     vy *= 1.12
     if (Math.random() > 0.5) vx = -vx
-    const quotes = c.quotes.length ? c.quotes : [g('attrape.defaultQuote')]
+    const quotes = c.quotes.length ? c.quotes : [g('catch.defaultQuote')]
     quote = quotes[(score - 1) % quotes.length]
   }
 
@@ -85,10 +85,10 @@
 <div class="page">
   <BackHome to="games" label={g('games.corner')} />
   <section class="board">
-    <div class="top"><h1>{t('game.attrape.title')}</h1><span class="stats" aria-live="polite">{score} · 0:{String(left).padStart(2, '0')}</span></div>
+    <div class="top"><h1>{t('game.catch.title')}</h1><span class="stats" aria-live="polite">{score} · 0:{String(left).padStart(2, '0')}</span></div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="arena" class:miss={missed} bind:this={arena} onpointerdown={miss}>
-      <button type="button" class="ball" style:transform="translate({x}px, {y}px)" aria-label={fill(g('attrape.catch'))} onpointerdown={hit} onclick={(e) => { if (e.detail === 0) hit() }}>
+      <button type="button" class="ball" style:transform="translate({x}px, {y}px)" aria-label={fill(g('catch.catch'))} onpointerdown={hit} onclick={(e) => { if (e.detail === 0) hit() }}>
         <Face size={SIZE} label="" />
       </button>
     </div>
@@ -96,14 +96,14 @@
     {#if phase === 'playing'}
       <button class="btn cta" type="button" onclick={stop}>{g('games.stop')}</button>
     {:else if phase === 'over'}
-      <p class="end">{t('game.attrape.end', { score })}</p>
-      <ScoreSubmit game="attrape" {score} onsaved={() => refresh++} />
+      <p class="end">{t('game.catch.end', { score })}</p>
+      <ScoreSubmit game="catch" {score} onsaved={() => refresh++} />
       <button class="btn cta" type="button" onclick={start}>{g('games.replay')}</button>
     {:else}
       <button class="btn cta" type="button" onclick={start}>{g('games.start')}</button>
     {/if}
   </section>
-  <Leaderboard game="attrape" {refresh} />
+  <Leaderboard game="catch" {refresh} />
 </div>
 
 <style>

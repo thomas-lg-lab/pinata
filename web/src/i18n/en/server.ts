@@ -1,0 +1,14 @@
+import type { server as fr } from '../fr/server'
+
+export const server: typeof fr = {
+  notOrganizer: 'This account is not an organizer.',
+  accessRequired: 'Access code required.',
+  wrongCode: 'That’s not the right code.',
+  unknownLink: 'Unknown link.',
+  maybeClosed: '“Maybe” is no longer offered: please choose yes or no.',
+  photosClosed: 'Sending photos is closed.',
+  mail: (name, link) =>
+    `<p>Thanks ${name}!</p>` +
+    `<p>To change your reply later, keep this link: <a href="${link}">${link}</a></p>` +
+    '<p>It only works for you, so don’t share it.</p>',
+}

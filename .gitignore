@@ -14,3 +14,6 @@ prompt-site-*.md
 # Local tooling
 .claude/
 !.env.example
+
+# Built from web/src/i18n by `npm run build`.
+pb/pb_hooks/lib/i18n.js

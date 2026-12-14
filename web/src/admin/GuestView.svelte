@@ -14,7 +14,7 @@
 
   const PATH: Record<LayoutPage, string> = { home: '', infos: 'info' }
   const games = $derived(config() ? playableGames(config()!).length : 0)
-  const tapeOn = $derived(!!config()?.games.tape)
+  const bonkOn = $derived(!!config()?.games.bonk)
 
   function move(page: LayoutPage, i: number, by: number) {
     const list = lists[page]
@@ -60,18 +60,18 @@
     <ol class="list">
       {#each lists[page] as block, i (block.id)}
         {@const locked = LOCKED[page]?.includes(block.id) ?? false}
-        {@const waiting = page === 'home' && block.id === 'game' && !tapeOn}
+        {@const waiting = page === 'home' && block.id === 'game' && !bonkOn}
         <li class="row" class:off={!block.show}>
           <label class="toggle">
             <input class="switch" type="checkbox" role="switch" bind:checked={block.show} disabled={locked} onchange={() => onshow?.(PATH[page])} />
             <span class="name">
               {a(`blocks.${page}.${block.id}` as AdminKey)}
               {#if locked}<small>{a('blocks.locked')}</small>
-              {:else if waiting}<small class="warn">{a('guestView.gameNeedsTape', { game: t('game.tape.title') })}</small>{/if}
+              {:else if waiting}<small class="warn">{a('guestView.gameNeedsBonk', { game: t('game.bonk.title') })}</small>{/if}
             </span>
           </label>
-          <button type="button" class="icon" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
-          <button type="button" class="icon" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
         </li>
       {/each}
     </ol>
@@ -92,9 +92,6 @@
   .name { flex: 1; display: flex; flex-direction: column; gap: 2px; line-height: 1.2; font-weight: 600; }
   .name small { font-weight: 400; font-size: 13px; color: var(--ink-soft); }
   .name small.warn { color: var(--plum); }
-  .icon { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-  .icon:disabled { opacity: 0.35; cursor: default; }
-  .icon:hover:not(:disabled) { background: var(--sun); }
   .switch { appearance: none; flex: none; width: 48px; height: 28px; min-height: 0; padding: 0; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); position: relative; cursor: pointer; transition: background 0.15s; }
   .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 2px solid var(--ink); box-sizing: border-box; transition: transform 0.15s; }
   .switch:checked { background: var(--pink); }

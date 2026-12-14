@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { placeholder } from '../lib/placeholders'
   import { brandName } from '../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { config } from '../lib/site.svelte'
   import { downloadCsv } from '../lib/csv'
   import { a, formatDate, uiLang } from '../i18n/index.svelte'
-  import { blockOn, questionsOf, answerText } from '../lib/rsvpForm'
+  import { blockOn, questionsOf, answerText, mainOption } from '../lib/rsvpForm'
   import type { FormBlockId, FormQuestion, Presence, RsvpRecord } from '../lib/types'
 
   let rows = $state<RsvpRecord[]>([])
@@ -47,23 +46,24 @@
   const showLodging = $derived(shows('lodging'))
   const showCarpool = $derived(shows('carpool'))
   const showSong = $derived(shows('song'))
+  const showLang = $derived((config()?.langs.length ?? 1) > 1 || new Set(rows.map((r) => r.lang).filter(Boolean)).size > 1)
   const questions = $derived(config() ? questionsOf(config()!) : [])
-  const columns = $derived(3 + [showGuests, showDiet, showLodging || showCarpool, showSong].filter(Boolean).length + questions.length)
+  const columns = $derived(3 + [showLang, showGuests, showDiet, showLodging || showCarpool, showSong].filter(Boolean).length + questions.length)
   const answer = (q: FormQuestion, r: RsvpRecord) => answerText(q, r.answers?.[q.id], a('replies.csvTrue'), a('replies.answerNo'))
 
   function tally(q: FormQuestion): { label: string; n: number }[] {
     const values = q.type === 'yesno' ? [true, false] : q.options
-    return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => r.answers?.[q.id] === v).length }))
+    return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => mainOption(q, r.answers?.[q.id]) === v).length }))
   }
 
-  const LABEL = $derived<Record<Presence, string>>({ oui: a('replies.yes'), non: a('replies.no'), peut: a('replies.maybe') })
+  const LABEL = $derived<Record<Presence, string>>({ yes: a('replies.yes'), no: a('replies.no'), maybe: a('replies.maybe') })
   const count = (p: Presence) => rows.filter((r) => r.presence === p).length
-  const expected = $derived(rows.filter((r) => r.presence === 'oui').reduce((n, r) => n + 1 + (r.guests || 0), 0))
-  const maybe = $derived(rows.filter((r) => r.presence === 'peut').reduce((n, r) => n + 1 + (r.guests || 0), 0))
+  const expected = $derived(rows.filter((r) => r.presence === 'yes').reduce((n, r) => n + 1 + (r.guests || 0), 0))
+  const maybe = $derived(rows.filter((r) => r.presence === 'maybe').reduce((n, r) => n + 1 + (r.guests || 0), 0))
   const visible = $derived(
     rows.filter((r) => (filter === 'all' || r.presence === filter) && `${r.firstName} ${r.lastName} ${r.guestNames}`.toLowerCase().includes(query.trim().toLowerCase())),
   )
-  const coming = $derived(rows.filter((r) => r.presence !== 'non'))
+  const coming = $derived(rows.filter((r) => r.presence !== 'no'))
   const diets = $derived(coming.filter((r) => r.diet.trim()))
   const songs = $derived(
     coming
@@ -105,6 +105,7 @@
       col(a('replies.csvLastName'), (r) => r.lastName),
       col(a('replies.csvContact'), (r) => r.contact),
       col(a('replies.csvReply'), (r) => LABEL[r.presence]),
+      ...(showLang ? [col(a('replies.lang'), (r) => r.lang ?? '')] : []),
       ...(showGuests ? [col(a('replies.csvGuests'), (r) => r.guests), col(a('replies.csvGuestNames'), (r) => r.guestNames)] : []),
       ...(showDiet ? [col(a('replies.csvDiet'), (r) => r.diet)] : []),
       ...(showLodging ? [col(a('replies.csvLodging'), (r) => (r.lodging ? yes : ''))] : []),
@@ -123,7 +124,7 @@
   }
 
   async function copyMaybeContacts() {
-    const list = rows.filter((r) => r.presence === 'peut' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
+    const list = rows.filter((r) => r.presence === 'maybe' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
     await navigator.clipboard.writeText(list.join('\n'))
     copied = true
     setTimeout(() => (copied = false), 2000)
@@ -138,13 +139,13 @@
     }
     load()
   }
-  const showMaybe = $derived((config()?.rsvp.maybe ?? true) || count('peut') > 0)
+  const showMaybe = $derived((config()?.rsvp.maybe ?? true) || count('maybe') > 0)
 </script>
 
 <div class="head">
   <div>
     <h1>{a('nav.replies')}</h1>
-    <p>{a('replies.deadline', { date: (config()?.rsvpDeadline || placeholder('rsvpDeadline')) ?? '' })}</p>
+    {#if config()?.rsvpDeadline.trim()}<p>{a('replies.deadline', { date: config()!.rsvpDeadline })}</p>{/if}
   </div>
   <div class="actions">
     {#if showMaybe}<button class="btn small" type="button" onclick={copyMaybeContacts}>{copied ? a('replies.copied') : a('replies.copyMaybe')}</button>{/if}
@@ -156,26 +157,28 @@
 
 <div class="kpis">
   <div class="kpi night"><span>{a('replies.expected')}</span><b>{expected}</b><small>{showMaybe ? a('replies.expectedSub', { n: maybe }) : a('replies.expectedSubPlain')}</small></div>
-  <div class="kpi"><span>{a('replies.yes')}</span><b>{count('oui')}</b></div>
-  {#if showMaybe}<div class="kpi"><span>{a('replies.maybe')}</span><b>{count('peut')}</b></div>{/if}
-  <div class="kpi"><span>{a('replies.no')}</span><b>{count('non')}</b></div>
+  <div class="kpi"><span>{a('replies.yes')}</span><b>{count('yes')}</b></div>
+  {#if showMaybe}<div class="kpi"><span>{a('replies.maybe')}</span><b>{count('maybe')}</b></div>{/if}
+  <div class="kpi"><span>{a('replies.no')}</span><b>{count('no')}</b></div>
   <div class="kpi dashed"><span>{a('replies.received')}</span><b>{rows.length}</b></div>
 </div>
 
 <div class="filters">
   <label class="field search">{a('replies.search')}<input type="search" placeholder={a('replies.searchPlaceholder')} bind:value={query} /></label>
   <div role="group" aria-label={a('replies.filter')} class="chips">
-    {#each [['all', a('replies.all')], ['oui', a('replies.yes')], ...(showMaybe ? [['peut', a('replies.maybe')]] : []), ['non', a('replies.no')]] as [id, label]}
+    {#each [['all', a('replies.all')], ['yes', a('replies.yes')], ...(showMaybe ? [['maybe', a('replies.maybe')]] : []), ['no', a('replies.no')]] as [id, label]}
       <button type="button" class="chip" aria-pressed={filter === id} onclick={() => (filter = id as Presence | 'all')}>{label}</button>
     {/each}
   </div>
 </div>
 
+<div class="table-wrap">
 <div class="table-box">
   <table>
     <thead>
       <tr>
         <th scope="col">{a('replies.colGuest')}</th><th scope="col">{a('replies.colReply')}</th>
+        {#if showLang}<th scope="col">{a('replies.lang')}</th>{/if}
         {#if showGuests}<th scope="col">{a('replies.colGuests')}</th>{/if}
         {#if showDiet}<th scope="col">{a('replies.colDiet')}</th>{/if}
         {#if showLodging || showCarpool}<th scope="col">{a('replies.colLogistics')}</th>{/if}
@@ -188,19 +191,21 @@
       {#each visible as r (r.id)}
         <tr>
           <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}</th>
-          <td><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
-          {#if showGuests}<td>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
-          {#if showDiet}<td>{r.diet}</td>{/if}
-          {#if showLodging || showCarpool}<td>{logistics(r)}</td>{/if}
-          {#if showSong}<td>{songLine(r)}</td>{/if}
-          {#each questions as q (q.id)}<td>{answer(q, r)}</td>{/each}
-          <td><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
+          <td data-label={a('replies.colReply')}><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
+          {#if showLang}<td data-label={a('replies.lang')} class:none={!r.lang}>{r.lang?.toUpperCase() ?? ''}</td>{/if}
+          {#if showGuests}<td data-label={a('replies.colGuests')} class:none={!r.guests && !r.guestNames}>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
+          {#if showDiet}<td data-label={a('replies.colDiet')} class:none={!r.diet}>{r.diet}</td>{/if}
+          {#if showLodging || showCarpool}<td data-label={a('replies.colLogistics')} class:none={!logistics(r)}>{logistics(r)}</td>{/if}
+          {#if showSong}<td data-label={a('replies.colSong')} class:none={!songLine(r)}>{songLine(r)}</td>{/if}
+          {#each questions as q (q.id)}<td data-label={q.label} class:none={!answer(q, r)}>{answer(q, r)}</td>{/each}
+          <td class="row-actions"><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
         </tr>
       {:else}
         <tr><td colspan={columns} class="empty">{a('replies.empty')}</td></tr>
       {/each}
     </tbody>
   </table>
+</div>
 </div>
 
 <div class="summary">
@@ -260,18 +265,35 @@
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chips .chip { min-height: 44px; }
   .table-box { position: relative; overflow-x: auto; background: var(--white); border: 2px solid var(--ink); border-radius: 18px; }
+  .table-wrap { container-type: inline-size; }
   table { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; }
   th, td { padding: 12px 10px; border-bottom: 1px solid var(--lilac); vertical-align: top; }
   thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-soft); }
   tbody tr:last-child > * { border-bottom: 0; }
   th:first-child, td:first-child { padding-left: 18px; }
   small { display: block; color: var(--ink-soft); font-weight: 400; }
-  .tag { border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
-  .tag.oui { background: var(--pink); }
-  .tag.peut { background: var(--sun); }
-  .tag.non { background: var(--lilac-3); }
+  tbody th { white-space: nowrap; }
+  tbody th small { white-space: normal; }
+  .tag { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
+  .tag.yes { background: var(--pink); }
+  .tag.maybe { background: var(--sun); }
+  .tag.no { background: var(--lilac-3); }
   .del { background: none; border: 0; color: var(--red); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 0; padding: 0; line-height: inherit; }
   .empty { text-align: center; color: var(--ink-soft); }
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
   ul { margin: 0; padding-left: 18px; }
+  @container (max-width: 760px) {
+    .table-box { overflow: visible; background: none; border: 0; border-radius: 0; }
+    table { min-width: 0; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    tbody th, tbody td { display: block; }
+    tbody tr { background: var(--white); border: 2px solid var(--ink); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    tbody th, tbody td, th:first-child, td:first-child { padding: 0; border: 0; }
+    tbody th { font-size: 16px; }
+    td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-soft); }
+    td.none { display: none; }
+    .row-actions { align-self: flex-end; margin-top: auto; }
+    .empty { background: var(--white); border-radius: 16px; padding: 16px; }
+  }
 </style>

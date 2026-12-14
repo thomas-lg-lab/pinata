@@ -24,7 +24,7 @@
     const known = new Set(list.map((era) => era.id))
     const byEra = list.map((era) => ({ ...era, items: photos.filter((p) => p.era === era.id) })).filter((group) => group.id !== PARTY_ERA || group.items.length)
     const loose = photos.filter((p) => !known.has(p.era))
-    if (loose.length) byEra.push({ id: 'autres', title: byEra.length ? g('gallery.otherPhotos') : '', years: '', items: loose })
+    if (loose.length) byEra.push({ id: 'more', title: byEra.length ? g('gallery.otherPhotos') : '', years: '', items: loose })
     return byEra
   })
   const ordered = $derived(groups.flatMap((group) => group.items))
@@ -136,7 +136,7 @@
 
   {#if photos.length > 0}
     {#if groups.length > 1}<nav aria-label={g('gallery.eras')} class="eras">
-      {#each groups as era}<a class="chip" href="#{era.id}" onclick={(e) => { e.preventDefault(); document.getElementById(era.id)?.scrollIntoView({ behavior: 'smooth' }) }}>{era.years || era.title || g('gallery.otherPhotos')}</a>{/each}
+      {#each groups as era}<a class="chip" href="#{era.id}" onclick={(e) => { e.preventDefault(); document.getElementById(era.id)?.scrollIntoView({ behavior: 'smooth' }) }}>{era.title || era.years || g('gallery.otherPhotos')}</a>{/each}
     </nav>{/if}
   {/if}
 

@@ -23,7 +23,8 @@
   import { route, href } from './lib/router.svelte'
   import { site, loadSite } from './lib/site.svelte'
   import { t, applyTheme, themeOf } from './lib/person.svelte'
-  import { g } from './i18n/index.svelte'
+  import { g, guestLang } from './i18n/index.svelte'
+  import { localizeConfig } from './lib/translate'
 
   async function start() {
     if (await checkAccess()) {
@@ -35,7 +36,7 @@
 
   const page = $derived(route.parts[0] ?? '')
   const arg = $derived(route.parts[1] ?? '')
-  const c = $derived(site.record ? withPlaceholders(site.record.config) : undefined)
+  const c = $derived(site.record ? withPlaceholders(localizeConfig(site.record.config, guestLang())) : undefined)
   $effect(() => {
     if (site.record) applyTheme(themeOf(site.record.config))
   })
@@ -65,15 +66,16 @@
   <Thanks token={arg} />
 {:else}
   <Header />
+  <main>
   {#if page === ''}<Home {c} />
   {:else if page === 'info'}<Info {c} />
   {:else if page === 'reply'}{#key arg}<Rsvp {c} token={arg} />{/key}
   {:else if page === 'gallery' && c.pages.gallery}<Gallery />
-  {:else if page === 'games' && arg === GAME_PATHS.tape && c.games.tape}<Bonk {c} />
-  {:else if page === 'games' && arg === GAME_PATHS.attrape && c.games.attrape}<Catch {c} />
+  {:else if page === 'games' && arg === GAME_PATHS.bonk && c.games.bonk}<Bonk {c} />
+  {:else if page === 'games' && arg === GAME_PATHS.catch && c.games.catch}<Catch {c} />
   {:else if page === 'games' && arg === GAME_PATHS.memory && c.games.memory}<Memory />
   {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Quiz {c} />
-  {:else if page === 'games' && arg === GAME_PATHS.habille && c.games.habille}<DressUp />
+  {:else if page === 'games' && arg === GAME_PATHS.dressUp && c.games.dressUp}<DressUp />
   {:else if page === 'games' && tabShown(c, 'games')}<GamesCorner {c} />
   {:else if !PAGES.includes(page) || page === 'thanks' || page === 'gallery' || page === 'games'}
     <div class="page lost">
@@ -82,4 +84,5 @@
       <a class="btn cta" href={href('')}>{g('common.backHome')}</a>
     </div>
   {/if}
+  </main>
 {/if}

@@ -1,26 +1,30 @@
 <script lang="ts">
   import { notify, notice } from '../lib/notify.svelte'
-  import { placeholder } from '../lib/placeholders'
+  import { withPlaceholders } from '../lib/placeholders'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig, siteImage } from '../lib/site.svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { TEXT_KEYS, fill, defaultText, customText, brandLogo, type TextKey } from '../lib/person.svelte'
-  import { a, bundle, siteLang, uiLang, type AdminKey } from '../i18n/index.svelte'
+  import { a, bundle, defaultLang, uiLang, LOCALES, type AdminKey, type Locale } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
   import { placeOf, siteLink, type Place } from '../lib/spotlight'
   import { layoutsOf } from '../lib/layout'
 
   const keys = TEXT_KEYS
-  const lang = siteLang()
+  const offered = config()!.langs
+  let lang = $state<Locale>(defaultLang())
+  const clean = (texts: Record<string, string>) => Object.fromEntries(Object.entries(texts).filter(([, v]) => v.trim()))
   const labels = $derived(bundle(uiLang()).template.labels)
   const groups = $derived([...new Set(keys.map((k) => labels[k].group))])
-  let texts = $state<Record<string, string>>(Object.fromEntries(keys.map((k) => [k, customText(k, lang)])))
+  /** Edits of every offered language, so switching language keeps what was typed. */
+  let all = $state<Record<string, Record<string, string>>>(Object.fromEntries(offered.map((l) => [l, Object.fromEntries(keys.map((k) => [k, customText(k, l)]))])))
+  const texts = $derived(all[lang])
   let filter = $state('')
   let saving = $state(false)
   let error = $state('')
   /** Blocks and pages are switched in The party; this preview shows them as saved. */
   const layout = $derived(layoutsOf(config()))
-  const isDirty = () => keys.some((k) => texts[k].trim() !== customText(k, lang).trim())
+  const isDirty = () => offered.some((l) => keys.some((k) => all[l][k].trim() !== customText(k, l).trim()))
   guardUnsaved(isDirty)
 
   const changed = $derived(keys.filter((k) => texts[k].trim()).length)
@@ -31,7 +35,7 @@
     }),
   )
 
-  const helpParts = bundle(lang).grammar.help.split(/(\{[^{}]*\})/)
+  const helpParts = $derived(bundle(lang).grammar.help.split(/(\{[^{}]*\})/))
 
   function party(key: AdminKey, vars: Record<string, string> = {}): string {
     const msg = bundle(lang).admin[key]
@@ -55,7 +59,7 @@
   const mock = $derived(activePlace && 'mock' in activePlace && activePlace.mock !== 'none' ? activePlace.mock : null)
 
   function render(key: TextKey): string {
-    return fill(texts[key].trim() || defaultText(key, lang), { ...SAMPLE, n: config()?.quiz.length ?? 0 })
+    return fill(texts[key].trim() || defaultText(key, lang), { ...SAMPLE, n: config()?.quiz.length ?? 0 }, undefined, lang)
   }
 
   function post(message: unknown) {
@@ -63,8 +67,8 @@
   }
 
   function draft(): SiteConfig['texts'] {
-    const mine = Object.fromEntries(Object.entries($state.snapshot(texts)).filter(([, v]) => v.trim()))
-    return { ...(config()?.texts ?? {}), [lang]: mine }
+    const mine = $state.snapshot(all)
+    return { ...(config()?.texts ?? {}), ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) }
   }
 
   function show(key: TextKey) {
@@ -78,7 +82,7 @@
       if (e.origin !== location.origin || e.source !== frame?.contentWindow) return
       if ((e.data as { type?: string })?.type !== 'preview:ready') return
       ready = true
-      post({ type: 'preview:texts', texts: draft(), layout: $state.snapshot(layout) })
+      post({ type: 'preview:config', config: { texts: draft(), layout: $state.snapshot(layout) }, lang })
       if (active) show(active)
     }
     window.addEventListener('message', onMessage)
@@ -86,17 +90,16 @@
   })
 
   $effect(() => {
-    const current = { texts: draft(), layout: $state.snapshot(layout) }
-    if (ready) post({ type: 'preview:texts', ...current })
+    const preview = { texts: draft(), layout: $state.snapshot(layout) }
+    if (ready) post({ type: 'preview:config', config: preview, lang })
   })
 
   async function save() {
     saving = true
     error = ''
     try {
-      const mine = Object.fromEntries(Object.entries($state.snapshot(texts)).filter(([, v]) => v.trim()))
-      const savedLang = lang
-      await saveConfig((fresh) => ({ texts: { ...fresh.texts, [savedLang]: mine } }))
+      const mine = $state.snapshot(all)
+      await saveConfig((fresh) => ({ texts: { ...fresh.texts, ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) } }))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)
@@ -118,6 +121,12 @@
 <div class="list">
 
 <section class="card help">
+  {#if offered.length > 1}
+    <div class="edit-lang" role="group" aria-label={a('texts.editLang')}>
+      <span>{a('texts.editLang')}</span>
+      {#each offered as l}<button type="button" class="chip" aria-pressed={lang === l} onclick={() => (lang = l)}>{LOCALES[l].label}</button>{/each}
+    </div>
+  {/if}
   <p>{a('texts.intro', { n: changed })}</p>
   <p>{#each helpParts as part, i}{#if i % 2}<code>{part}</code>{:else}{part}{/if}{/each}</p>
   <label class="field">{a('texts.search')}<input type="search" bind:value={filter} placeholder={a('texts.searchPlaceholder')} /></label>
@@ -196,12 +205,13 @@
         </div>
       </div>
     {:else if mock === 'calendar'}
+      {@const shown = withPlaceholders(config()!)}
       <div class="mock">
         <p class="mock-label">{a('texts.mockCalendar')}</p>
         <div class="event">
           <strong>{render('calendar.summary')}</strong>
-          <span>{config()?.dateLabel || placeholder('dateLabel')} · {config()?.startLabel || placeholder('startLabel')}</span>
-          <span>{config()?.venueName || placeholder('venueName')}</span>
+          <span>{shown.dateLabel} · {shown.startLabel}</span>
+          <span>{[shown.venueName, shown.city].filter(Boolean).join(', ')}</span>
         </div>
       </div>
     {:else if mock === 'end' && active}
@@ -215,6 +225,7 @@
 </div>
 
 <style>
+  .edit-lang { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 20px; align-items: start; }
   .list { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .text.active { background: var(--lilac-2); margin: 0 -12px; padding: 8px 12px; border-radius: 12px; }

@@ -48,7 +48,7 @@
   }
 </script>
 
-<div class="page">
+<main class="page">
   <div class="lang-row"><UiLang /></div>
   <h1>{a('nav.backstage')}</h1>
   <p>{a('login.lead')}</p>
@@ -73,7 +73,7 @@
     <p class="card">{a('login.none')}</p>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
-</div>
+</main>
 
 <style>
   .lang-row { display: flex; justify-content: flex-end; }

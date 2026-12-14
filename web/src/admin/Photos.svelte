@@ -5,13 +5,13 @@
   import { eras, eraForYear, PARTY_ERA } from '../lib/person.svelte'
   import Eras from './Eras.svelte'
   import type { Photo } from '../lib/types'
-  import { a } from '../i18n/index.svelte'
+  import { a, defaultLang } from '../i18n/index.svelte'
 
   let { onpending }: { onpending?: (count: number) => void } = $props()
   let photos = $state<Photo[]>([])
   let error = $state('')
   let uploading = $state(0)
-  let era = $state<string>(eras()[0]?.id ?? '')
+  let era = $state<string>(eras(undefined, defaultLang())[0]?.id ?? '')
   let view = $state<Photo['status']>('approved')
   let firstLoad = true
 
@@ -29,6 +29,28 @@
   load()
 
   const shown = $derived(photos.filter((p) => p.status === view))
+  /** The gallery shows published photos era by era, so that is where their order means something. */
+  const groups = $derived.by(() => {
+    if (view !== 'approved') return shown.length ? [{ id: '', title: '', items: shown }] : []
+    const known = eras(undefined, defaultLang())
+    const byEra = known.map((e) => ({ id: e.id, title: e.years ? `${e.title} (${e.years})` : e.title, items: shown.filter((p) => p.era === e.id) }))
+    const loose = shown.filter((p) => !known.some((e) => e.id === p.era))
+    return [...byEra, { id: '', title: a('photos.noEra'), items: loose }].filter((g) => g.items.length)
+  })
+
+  let moving = $state(false)
+
+  async function move(items: Photo[], i: number, by: number) {
+    moving = true
+    const order = [...items]
+    ;[order[i], order[i + by]] = [order[i + by], order[i]]
+    try {
+      await Promise.all(order.map((p, n) => ((n + 1) * 10 !== p.sort ? save(p, { sort: (n + 1) * 10 }) : null)))
+    } finally {
+      await load()
+      moving = false
+    }
+  }
   const pendingCount = $derived(photos.filter((p) => p.status === 'pending').length)
 
   async function upload(e: Event) {
@@ -95,7 +117,7 @@
   <h2>{a('photos.add')}</h2>
   <p class="muted">{a('photos.addHelp')}</p>
   <div class="upload">
-    <label class="field">{a('photos.era')}<select bind:value={era}>{#each eras() as e}<option value={e.id}>{e.title} ({e.years})</option>{/each}</select></label>
+    <label class="field">{a('photos.era')}<select bind:value={era}>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title} ({e.years})</option>{/each}</select></label>
     <label class="btn sun">{a('photos.choose')}<input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange={upload} /></label>
   </div>
   {#if uploading}<p role="status">{a('photos.uploading', { n: uploading })}</p>{/if}
@@ -111,28 +133,40 @@
   {#if shown.length > 1}<button type="button" class="btn small download-all" onclick={downloadAll}>{a('photos.downloadAll', { n: shown.length })}</button>{/if}
 </div>
 
+{#each groups as group (group.id)}
+{#if group.title}<h2 class="group">{group.title}</h2>{/if}
 <div class="grid">
-  {#each shown as p (p.id)}
+  {#each group.items as p, i (p.id)}
     {@const suggested = p.era ? '' : eraForYear(p.year)}
     <article class="card photo">
-      <img src={fileUrl(p, p.image, '480x0')} alt={p.caption} loading="lazy" />
+      <div class="pic">
+        <img src={fileUrl(p, p.image, '480x0')} alt={p.caption} loading="lazy" />
+        {#if view === 'approved' && group.items.length > 1}
+          <div class="order">
+            <button type="button" class="icon-btn" aria-label={a('photos.moveEarlier')} title={a('photos.moveEarlier')} disabled={moving || i === 0} onclick={() => move(group.items, i, -1)}>←</button>
+            <button type="button" class="icon-btn" aria-label={a('photos.moveLater')} title={a('photos.moveLater')} disabled={moving || i === group.items.length - 1} onclick={() => move(group.items, i, 1)}>→</button>
+          </div>
+        {/if}
+      </div>
       {#if p.submittedBy}<p class="muted">{a('photos.submittedBy', { name: p.submittedBy })}</p>{/if}
       <label class="field">{a('photos.year')}<input type="text" maxlength="10" value={p.year} onchange={(e) => save(p, { year: e.currentTarget.value })} /></label>
-      <label class="field">{a('photos.caption')}<input type="text" maxlength="200" value={p.caption} onchange={(e) => save(p, { caption: e.currentTarget.value })} /></label>
-      <label class="field">{a('photos.era')}{#if suggested} <span class="hint suggested">{a('photos.eraSuggested')}</span>{/if}<select class:suggested value={p.era || suggested} onchange={(e) => save(p, { era: e.currentTarget.value })}><option value="">{a('photos.noEra')}</option>{#each eras() as e}<option value={e.id}>{e.title}</option>{/each}</select></label>
-      <label class="field">{a('photos.order')} <span class="hint">{a('photos.orderHint')}</span><input type="number" value={p.sort} onchange={(e) => save(p, { sort: Number(e.currentTarget.value) })} /></label>
+      <label class="field">{a('photos.caption')}<textarea rows="2" maxlength="200" value={p.caption} onchange={(e) => save(p, { caption: e.currentTarget.value })}></textarea></label>
+      <label class="field">{a('photos.era')}{#if suggested}{' '}<span class="hint suggested">{a('photos.eraSuggested')}</span>{/if}<select class:suggested value={p.era || suggested} onchange={(e) => save(p, { era: e.currentTarget.value })}><option value="">{a('photos.noEra')}</option>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title}</option>{/each}</select></label>
       <div class="acts">
-        {#if p.status !== 'approved'}<button class="btn small sun" type="button" onclick={() => save(p, { status: 'approved', era: p.era || suggested || eras().filter((e) => e.id !== PARTY_ERA).at(-1)?.id || '' }).then(load)}>{a('photos.publish')}</button>{/if}
+        {#if p.status !== 'approved'}<button class="btn small sun" type="button" onclick={() => save(p, { status: 'approved', era: p.era || suggested || eras(undefined, defaultLang()).filter((e) => e.id !== PARTY_ERA).at(-1)?.id || '' }).then(load)}>{a('photos.publish')}</button>{/if}
         {#if p.status !== 'kept'}<button class="btn small" type="button" title={a('photos.keepHint')} onclick={() => save(p, { status: 'kept' }).then(load)}>{a('photos.keep')}</button>{/if}
-        {#if p.status !== 'rejected'}<button class="btn small" type="button" onclick={() => save(p, { status: 'rejected' }).then(load)}>{p.status === 'approved' ? a('common.remove') : a('photos.reject')}</button>{/if}
+        {#if p.status !== 'rejected'}<button class="btn small" type="button" onclick={() => save(p, { status: 'rejected' }).then(load)}>{p.status === 'approved' ? a('photos.unpublish') : a('photos.reject')}</button>{/if}
+      </div>
+      <div class="acts secondary">
         <a class="btn small" href={downloadUrl(p)} download>{a('photos.download')}</a>
-        <button class="btn small" type="button" onclick={() => remove(p)}>{a('common.delete')}</button>
+        <button class="btn small danger" type="button" onclick={() => remove(p)}>{a('common.delete')}</button>
       </div>
     </article>
-  {:else}
-    <p class="muted">{a('photos.empty')}</p>
   {/each}
 </div>
+{:else}
+  <p class="muted">{a('photos.empty')}</p>
+{/each}
 
 <style>
   h1 { font-size: 40px; }
@@ -140,9 +174,14 @@
   .upload { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .upload .field { flex: 1 1 220px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .group { font-size: 17px; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .photo { padding: 12px; }
-  .photo img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; }
+  .pic { position: relative; }
+  .photo img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; }
+  .order { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; }
+  .secondary { padding-top: 8px; border-top: 2px dashed var(--lilac-3); }
+  .secondary .danger { margin-left: auto; }
   select.suggested { border-style: dashed; background: var(--sun-soft); }
   .hint.suggested { color: var(--plum); font-weight: 700; }
   .download-all { margin-left: auto; }

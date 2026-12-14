@@ -3,7 +3,7 @@
   import { config } from '../lib/site.svelte'
   import { pb } from '../lib/pb'
   import { href } from '../lib/router.svelte'
-  import { a, g } from '../i18n/index.svelte'
+  import { a, gIn, defaultLang } from '../i18n/index.svelte'
 
   let { onblocking }: { onblocking?: (n: number) => void } = $props()
 
@@ -22,7 +22,7 @@
     if (!message || access !== code) {
       code = access
       const c = config()
-      message = g('invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
+      message = gIn(defaultLang(), 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
     }
   }
   refresh()

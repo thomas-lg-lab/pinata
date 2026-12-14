@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.hooks.config.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run"
   },

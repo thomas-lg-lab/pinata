@@ -40,7 +40,7 @@
   }))
 </script>
 
-<div class="screen">
+<main class="screen">
   <div class="confetti" aria-hidden="true">
     {#each confetti as p}
       <span style:left="{p.left}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--rot="{p.rot}deg"></span>
@@ -48,27 +48,27 @@
   </div>
   <div class="inner">
     <div class="face">
-      <Face size={200} kind="wink" label={t('merci.winkAlt')} />
-      <span class="yes">{t('merci.sticker')}</span>
+      <Face size={200} kind="wink" label={t('thanks.winkAlt')} />
+      <span class="yes">{t('thanks.sticker')}</span>
     </div>
-    <h1>{g('merci.title', { name: firstName })}</h1>
-    <p class="lead">{t('merci.lead')}</p>
+    <h1>{g('thanks.title', { name: firstName })}</h1>
+    <p class="lead">{t('thanks.lead')}</p>
     <div class="card left">
-      <strong>{g('merci.keepTitle')}</strong>
-      <span>{g('merci.keepText')}</span>
+      <strong>{g('thanks.keepTitle')}</strong>
+      <span>{g('thanks.keepText')}</span>
       <code>{link}</code>
-      <button class="btn small sun" type="button" onclick={copy}>{copied ? g('merci.copied') : g('merci.copy')}</button>
+      <button class="btn small sun" type="button" onclick={copy}>{copied ? g('thanks.copied') : g('thanks.copy')}</button>
     </div>
     <div class="actions">
-      {#if games?.tape}
-        <a class="btn cta sunny" href={href(gamePath('tape'))}>{t('merci.cta')}</a>
+      {#if games?.bonk}
+        <a class="btn cta sunny" href={href(gamePath('bonk'))}>{t('thanks.cta')}</a>
       {:else if c && playableGames(c).length > 0}
-        <a class="btn cta sunny" href={href('games')}>{g('merci.ctaGames')}</a>
+        <a class="btn cta sunny" href={href('games')}>{g('thanks.ctaGames')}</a>
       {/if}
       <a class="home" href={href('')}>{g('common.backHome')}</a>
     </div>
   </div>
-</div>
+</main>
 
 <style>
   .screen { position: relative; overflow: hidden; background: var(--pink); min-height: 100vh; }
