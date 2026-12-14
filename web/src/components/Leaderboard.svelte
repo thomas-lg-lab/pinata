@@ -5,7 +5,7 @@
   import { t } from '../lib/person.svelte'
   import { g } from '../i18n/index.svelte'
 
-  let { game, refresh = 0 }: { game: 'tape' | 'attrape'; refresh?: number } = $props()
+  let { game, refresh = 0 }: { game: 'bonk' | 'catch'; refresh?: number } = $props()
   let scores = $state<Score[]>([])
   let failed = $state(false)
 

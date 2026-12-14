@@ -55,14 +55,14 @@
     return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => r.answers?.[q.id] === v).length }))
   }
 
-  const LABEL = $derived<Record<Presence, string>>({ oui: a('replies.yes'), non: a('replies.no'), peut: a('replies.maybe') })
+  const LABEL = $derived<Record<Presence, string>>({ yes: a('replies.yes'), no: a('replies.no'), maybe: a('replies.maybe') })
   const count = (p: Presence) => rows.filter((r) => r.presence === p).length
-  const expected = $derived(rows.filter((r) => r.presence === 'oui').reduce((n, r) => n + 1 + (r.guests || 0), 0))
-  const maybe = $derived(rows.filter((r) => r.presence === 'peut').reduce((n, r) => n + 1 + (r.guests || 0), 0))
+  const expected = $derived(rows.filter((r) => r.presence === 'yes').reduce((n, r) => n + 1 + (r.guests || 0), 0))
+  const maybe = $derived(rows.filter((r) => r.presence === 'maybe').reduce((n, r) => n + 1 + (r.guests || 0), 0))
   const visible = $derived(
     rows.filter((r) => (filter === 'all' || r.presence === filter) && `${r.firstName} ${r.lastName} ${r.guestNames}`.toLowerCase().includes(query.trim().toLowerCase())),
   )
-  const coming = $derived(rows.filter((r) => r.presence !== 'non'))
+  const coming = $derived(rows.filter((r) => r.presence !== 'no'))
   const diets = $derived(coming.filter((r) => r.diet.trim()))
   const songs = $derived(
     coming
@@ -122,7 +122,7 @@
   }
 
   async function copyMaybeContacts() {
-    const list = rows.filter((r) => r.presence === 'peut' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
+    const list = rows.filter((r) => r.presence === 'maybe' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
     await navigator.clipboard.writeText(list.join('\n'))
     copied = true
     setTimeout(() => (copied = false), 2000)
@@ -137,7 +137,7 @@
     }
     load()
   }
-  const showMaybe = $derived((config()?.rsvp.maybe ?? true) || count('peut') > 0)
+  const showMaybe = $derived((config()?.rsvp.maybe ?? true) || count('maybe') > 0)
 </script>
 
 <div class="head">
@@ -155,16 +155,16 @@
 
 <div class="kpis">
   <div class="kpi night"><span>{a('replies.expected')}</span><b>{expected}</b><small>{showMaybe ? a('replies.expectedSub', { n: maybe }) : a('replies.expectedSubPlain')}</small></div>
-  <div class="kpi"><span>{a('replies.yes')}</span><b>{count('oui')}</b></div>
-  {#if showMaybe}<div class="kpi"><span>{a('replies.maybe')}</span><b>{count('peut')}</b></div>{/if}
-  <div class="kpi"><span>{a('replies.no')}</span><b>{count('non')}</b></div>
+  <div class="kpi"><span>{a('replies.yes')}</span><b>{count('yes')}</b></div>
+  {#if showMaybe}<div class="kpi"><span>{a('replies.maybe')}</span><b>{count('maybe')}</b></div>{/if}
+  <div class="kpi"><span>{a('replies.no')}</span><b>{count('no')}</b></div>
   <div class="kpi dashed"><span>{a('replies.received')}</span><b>{rows.length}</b></div>
 </div>
 
 <div class="filters">
   <label class="field search">{a('replies.search')}<input type="search" placeholder={a('replies.searchPlaceholder')} bind:value={query} /></label>
   <div role="group" aria-label={a('replies.filter')} class="chips">
-    {#each [['all', a('replies.all')], ['oui', a('replies.yes')], ...(showMaybe ? [['peut', a('replies.maybe')]] : []), ['non', a('replies.no')]] as [id, label]}
+    {#each [['all', a('replies.all')], ['yes', a('replies.yes')], ...(showMaybe ? [['maybe', a('replies.maybe')]] : []), ['no', a('replies.no')]] as [id, label]}
       <button type="button" class="chip" aria-pressed={filter === id} onclick={() => (filter = id as Presence | 'all')}>{label}</button>
     {/each}
   </div>
@@ -271,9 +271,9 @@
   tbody th { white-space: nowrap; }
   tbody th small { white-space: normal; }
   .tag { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
-  .tag.oui { background: var(--pink); }
-  .tag.peut { background: var(--sun); }
-  .tag.non { background: var(--lilac-3); }
+  .tag.yes { background: var(--pink); }
+  .tag.maybe { background: var(--sun); }
+  .tag.no { background: var(--lilac-3); }
   .del { background: none; border: 0; color: var(--red); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 0; padding: 0; line-height: inherit; }
   .empty { text-align: center; color: var(--ink-soft); }
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }

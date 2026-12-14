@@ -16,9 +16,9 @@ migrate((app) => {
   app.save(renamed)
 }, (app) => {
   const photos = app.findCollectionByNameOrId('photos')
-  photos.fields.add(new SelectField({ name: 'era_select', maxSelect: 1, values: ['debuts', 'chouchous', 'ado', 'adulte', 'soiree'] }))
+  photos.fields.add(new SelectField({ name: 'era_select', maxSelect: 1, values: ['early', 'childhood', 'teen', 'adult', 'party'] }))
   app.save(photos)
-  app.db().newQuery("UPDATE photos SET era_select = CASE WHEN era IN ('debuts', 'chouchous', 'ado', 'adulte', 'soiree') THEN era ELSE '' END").execute()
+  app.db().newQuery("UPDATE photos SET era_select = CASE WHEN era IN ('early', 'childhood', 'teen', 'adult', 'party') THEN era ELSE '' END").execute()
 
   const updated = app.findCollectionByNameOrId('photos')
   updated.fields.removeByName('era')

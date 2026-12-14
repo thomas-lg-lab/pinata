@@ -39,7 +39,7 @@
     }
   }
 
-  const GAMES = ['tape', 'attrape', 'memory', 'quiz', 'habille'] as const
+  const GAMES = ['bonk', 'catch', 'memory', 'quiz', 'dressUp'] as const
   const fillUi = (key: AdminKey, extra: Record<string, string> = {}) => fill(a(key), extra, undefined, uiLang())
 </script>
 
@@ -62,14 +62,14 @@
       </label>
       {#if on}
         <div class="game-body">
-          {#if game === 'tape' || game === 'attrape'}
+          {#if game === 'bonk' || game === 'catch'}
             <label class="field">{fillUi('contents.hostRecord', { game: t(`game.${game}.title`) })}<input type="number" min="0" bind:value={draft.hostRecord[game]} /></label>
-            {#if game === 'tape' || !draft.games.tape}
+            {#if game === 'bonk' || !draft.games.bonk}
               <label class="field">{fillUi('contents.quotes')} <span class="muted">{fillUi('contents.quotesHint')} {a('contents.quotesShared')}</span><textarea rows="5" bind:value={quotesText}></textarea></label>
             {/if}
           {:else if game === 'memory'}
             <p class="muted">{a('contents.memoryHint')}</p>
-          {:else if game === 'habille'}
+          {:else if game === 'dressUp'}
             <p class="muted">{a('contents.habilleHint')}</p>
           {:else if game === 'quiz'}
             {#if draft.quiz.length}<p class="muted">{a('contents.correctHint')}</p>{/if}

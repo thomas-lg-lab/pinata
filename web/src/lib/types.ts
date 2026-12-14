@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n/locales'
 
-export type Presence = 'oui' | 'non' | 'peut'
+export type Presence = 'yes' | 'no' | 'maybe'
 
 export interface Rsvp {
   firstName: string
@@ -47,9 +47,9 @@ export interface QuizQuestion {
   correct: number
 }
 
-export type GameId = 'tape' | 'attrape' | 'memory' | 'quiz' | 'habille'
+export type GameId = 'bonk' | 'catch' | 'memory' | 'quiz' | 'dressUp'
 
-export type Pronoun = 'elle' | 'il' | 'iel'
+export type Pronoun = 'she' | 'he' | 'they'
 
 export interface Person {
   name: string
@@ -98,7 +98,7 @@ export interface SiteConfig {
   program: ProgramItem[]
   quotes: string[]
   quiz: QuizQuestion[]
-  hostRecord: { tape: number | null; attrape: number | null }
+  hostRecord: { bonk: number | null; catch: number | null }
   games: Record<GameId, boolean>
   jokes: { headRain: boolean; warning: boolean }
   messagesRevealDate: string
@@ -138,7 +138,7 @@ export interface Photo {
 
 export interface Score {
   id: string
-  game: 'tape' | 'attrape'
+  game: 'bonk' | 'catch'
   name: string
   score: number
   hidden: boolean

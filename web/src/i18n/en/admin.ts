@@ -254,7 +254,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'guestView.gamesLink': 'Choose the games',
   'guestView.blocks.home': 'Home page',
   'guestView.blocks.infos': 'Practical info page',
-  'guestView.gameNeedsTape': 'Shows only while “{game}” is on (Games tab)',
+  'guestView.gameNeedsBonk': 'Shows only while “{game}” is on (Games tab)',
   'guestView.previewNote': 'With your unsaved changes',
   'photos.choose': 'Choose photos',
   'photos.uploading': (v) => `Uploading ${v.n} ${plural(v.n, 'photo', 'photos')}…`,

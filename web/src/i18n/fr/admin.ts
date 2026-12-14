@@ -252,7 +252,7 @@ export const admin = {
   'guestView.gamesLink': 'Choisir les jeux',
   'guestView.blocks.home': 'Page d’accueil',
   'guestView.blocks.infos': 'Page Infos pratiques',
-  'guestView.gameNeedsTape': 'Visible seulement quand « {game} » est allumé (onglet Jeux)',
+  'guestView.gameNeedsBonk': 'Visible seulement quand « {game} » est allumé (onglet Jeux)',
   'guestView.previewNote': 'Avec tes changements pas encore enregistrés',
   'photos.choose': 'Choisir des photos',
   'photos.uploading': (v: Record<string, string | number>) => `Envoi de ${v.n} photo${s(v.n)}…`,

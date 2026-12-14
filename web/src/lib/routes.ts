@@ -6,7 +6,7 @@ type GameId = keyof SiteConfig['games']
 export const PAGES = ['', 'info', 'reply', 'thanks', 'gallery', 'games', 'backstage']
 
 /** Game ids are stored in the database (settings, scores); the address uses English names. */
-export const GAME_PATHS: Record<GameId, string> = { tape: 'bonk', attrape: 'catch', memory: 'memory', quiz: 'quiz', habille: 'dress-up' }
+export const GAME_PATHS: Record<GameId, string> = { bonk: 'bonk', catch: 'catch', memory: 'memory', quiz: 'quiz', dressUp: 'dress-up' }
 
 export function gamePath(id: GameId): string {
   return 'games/' + GAME_PATHS[id]
