@@ -37,6 +37,15 @@ export function cleanFormQuestion(q: FormQuestion): FormQuestion {
   return out
 }
 
+/** The form as guests will get it once saved: questions cleaned, and those without a label left out since saving refuses them. */
+export function previewForm(form: FormItem[]): FormItem[] {
+  return form.flatMap((i): FormItem[] => {
+    if (i.kind !== 'question') return [i]
+    const q = cleanFormQuestion(i)
+    return q.label ? [q] : []
+  })
+}
+
 /** A choice answer as its main option: one saved before the default language changed may still hold the other language's. */
 export function mainOption(q: FormQuestion, value: string | boolean | undefined): string | boolean | undefined {
   if (q.type !== 'choice' || typeof value !== 'string' || q.options.includes(value)) return value

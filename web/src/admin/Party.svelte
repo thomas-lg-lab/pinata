@@ -6,7 +6,7 @@
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { errorMessage } from '../lib/pb'
-  import { formOf, cleanFormQuestion } from '../lib/rsvpForm'
+  import { formOf, cleanFormQuestion, previewForm } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
@@ -72,6 +72,7 @@
   let previewGo = $state({ path: '' })
   const when = () => ({ eventDate: eventLocal ? new Date(eventLocal).toISOString() : '', timeZone: eventLocal ? Intl.DateTimeFormat().resolvedOptions().timeZone : '' })
   const info = $derived({ ...draft, ...when() })
+  const preview = $derived({ ...info, rsvp: { ...info.rsvp, form: previewForm(info.rsvp.form ?? []) } })
   const EMPTY_NOTE = { auto: 'contents.autoFilled', example: 'contents.exampleShown', hidden: 'contents.hiddenEmpty' } as const
 
   function swap<T>(list: T[], i: number, by: number) {
@@ -249,7 +250,7 @@
   <button class="btn small" type="button" onclick={() => draft.contacts.push({ name: '', phone: '', note: '' })}>{a('contents.addContact')}</button>
 </section>
 </div>
-<PhonePreview layout={draft.layout} pages={draft.pages} go={previewGo} />
+<PhonePreview config={preview} go={previewGo} />
 </div>
 
 <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>

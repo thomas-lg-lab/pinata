@@ -2,9 +2,9 @@
   import { a } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
 
-  /** The guest site in a phone-sized frame, showing unsaved blocks and pages before they are saved. */
+  /** The guest site in a phone-sized frame, showing the unsaved `config` keys before they are saved. */
   /** `go` is replaced, not mutated, each time the preview should open a page, even the same one again. */
-  let { layout, pages, go = { path: '' } }: { layout: SiteConfig['layout']; pages: SiteConfig['pages']; go?: { path: string } } = $props()
+  let { config, go = { path: '' } }: { config: Partial<SiteConfig>; go?: { path: string } } = $props()
 
   let frame = $state<HTMLIFrameElement>()
   let ready = $state(false)
@@ -24,7 +24,7 @@
   })
 
   $effect(() => {
-    const message = { type: 'preview:texts', layout: $state.snapshot(layout), pages: $state.snapshot(pages) }
+    const message = { type: 'preview:config', config: $state.snapshot(config) }
     if (ready) post(message)
   })
 

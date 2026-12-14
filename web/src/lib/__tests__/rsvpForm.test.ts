@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, mainOption, questionsOf } from '../rsvpForm'
+import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, mainOption, previewForm, questionsOf } from '../rsvpForm'
 import type { FormItem, FormQuestion, SiteConfig } from '../types'
 
 const cfg = (form?: FormItem[]) => ({ rsvp: { maybe: true, form } }) as unknown as Pick<SiteConfig, 'rsvp'>
@@ -47,5 +47,14 @@ describe('cleanFormQuestion', () => {
 
   it('keeps no options for a question that is not a choice', () => {
     expect(cleanFormQuestion({ kind: 'question', id: 'q', type: 'text', label: 'Q', options: ['x'], comingOnly: false }).options).toEqual([])
+  })
+})
+
+describe('previewForm', () => {
+  it('cleans questions, leaves out those without a label, and keeps blocks', () => {
+    const choice: FormQuestion = { kind: 'question', id: 'q2', type: 'choice', label: ' Menu ', options: ['Fish', ' ', 'Veggie'], comingOnly: true }
+    const unnamed: FormQuestion = { ...question, id: 'q3', label: '  ' }
+    const block: FormItem = { kind: 'block', id: 'song', on: true }
+    expect(previewForm([block, choice, unnamed])).toEqual([block, { ...choice, label: 'Menu', options: ['Fish', 'Veggie'] }])
   })
 })
