@@ -54,8 +54,8 @@
 {#snippet where()}
   <section class="card">
     <h2 class="label">{g('common.where')}</h2>
-    <p class="big">{c.venueName}</p>
-    <p>{c.address}<br />{c.city}</p>
+    {#if c.venueName}<p class="big">{c.venueName}</p>{/if}
+    {#if c.address || c.city}<p>{c.address}{#if c.address && c.city}<br />{/if}{c.city}</p>{/if}
     <div class="two">
       {#if httpUrl(c.mapsUrl)}<a class="btn sun" href={httpUrl(c.mapsUrl)} target="_blank" rel="noopener noreferrer">Google Maps</a>{/if}
       {#if httpUrl(c.wazeUrl)}<a class="btn" href={httpUrl(c.wazeUrl)} target="_blank" rel="noopener noreferrer">Waze</a>{/if}

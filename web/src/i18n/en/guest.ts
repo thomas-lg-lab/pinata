@@ -79,9 +79,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'rsvp.answerAgain': 'Reply again',
   'rsvp.loading': 'Loading your reply…',
   'rsvp.firstName': 'First name',
-  'rsvp.firstNamePlaceholder': 'Alex',
   'rsvp.lastName': 'Last name',
-  'rsvp.lastNamePlaceholder': 'Taylor',
   'rsvp.contact': 'Email or phone',
   'rsvp.contactHint': 'so we can send you your edit link',
   'rsvp.website': 'Website',
@@ -106,6 +104,8 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'rsvp.save': 'Save',
   'rsvp.send': 'Send my reply',
   'rsvp.needFirstName': 'We need at least your first name.',
+  'rsvp.needPresence': 'Choose your answer.',
+  'rsvp.required': 'required',
 
   'merci.title': (v) => `Got it${v.name ? `, ${v.name}` : ''}!`,
   'merci.keepTitle': 'To change your reply later',

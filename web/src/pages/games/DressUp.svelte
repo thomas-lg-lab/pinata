@@ -225,7 +225,7 @@
   .tools .btn { flex: 1 1 auto; }
   .hint { color: var(--sun); font-weight: 700; text-align: center; font-size: 14px; }
   .palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .pick { min-height: 72px; border: 2px solid var(--ink); border-radius: 14px; background: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-size: 28px; padding: 6px; }
+  .pick { min-height: 72px; border: 2px solid var(--ink); border-radius: 14px; background: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-family: inherit; color: var(--ink); font-size: 28px; padding: 6px; }
   .pick small { font-size: 11px; font-weight: 700; line-height: 1.1; text-align: center; }
   .pick:hover { background: var(--lilac-2); }
   .actions { display: flex; flex-direction: column; gap: 10px; }

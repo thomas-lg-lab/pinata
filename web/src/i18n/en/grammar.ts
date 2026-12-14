@@ -33,5 +33,6 @@ export const grammar: Grammar = {
       has: f.has,
     }
   },
+  time: (h, m) => `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`,
   help: 'Variables: {name} {age} {ageth} (30th, 21st) {born} {year}. Pronouns: {they} {They} (she, he, they), {them} (her, him, them), {their} {Their} (her, his, their), {is} (is, is, are), {has} (has, has, have). For any other word, {queen|king|monarch} picks the she, he or they form.',
 }

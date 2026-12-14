@@ -70,8 +70,8 @@
               {:else if waiting}<small class="warn">{a('guestView.gameNeedsTape', { game: t('game.tape.title') })}</small>{/if}
             </span>
           </label>
-          <button type="button" class="icon" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
-          <button type="button" class="icon" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
         </li>
       {/each}
     </ol>
@@ -92,9 +92,6 @@
   .name { flex: 1; display: flex; flex-direction: column; gap: 2px; line-height: 1.2; font-weight: 600; }
   .name small { font-weight: 400; font-size: 13px; color: var(--ink-soft); }
   .name small.warn { color: var(--plum); }
-  .icon { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-  .icon:disabled { opacity: 0.35; cursor: default; }
-  .icon:hover:not(:disabled) { background: var(--sun); }
   .switch { appearance: none; flex: none; width: 48px; height: 28px; min-height: 0; padding: 0; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); position: relative; cursor: pointer; transition: background 0.15s; }
   .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 2px solid var(--ink); box-sizing: border-box; transition: transform 0.15s; }
   .switch:checked { background: var(--pink); }

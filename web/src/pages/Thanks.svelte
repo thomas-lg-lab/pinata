@@ -40,7 +40,7 @@
   }))
 </script>
 
-<div class="screen">
+<main class="screen">
   <div class="confetti" aria-hidden="true">
     {#each confetti as p}
       <span style:left="{p.left}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--rot="{p.rot}deg"></span>
@@ -68,7 +68,7 @@
       <a class="home" href={href('')}>{g('common.backHome')}</a>
     </div>
   </div>
-</div>
+</main>
 
 <style>
   .screen { position: relative; overflow: hidden; background: var(--pink); min-height: 100vh; }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { notify, notice } from '../lib/notify.svelte'
-  import { placeholder } from '../lib/placeholders'
+  import { withPlaceholders } from '../lib/placeholders'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig, siteImage } from '../lib/site.svelte'
   import { pb, errorMessage } from '../lib/pb'
@@ -196,12 +196,13 @@
         </div>
       </div>
     {:else if mock === 'calendar'}
+      {@const shown = withPlaceholders(config()!)}
       <div class="mock">
         <p class="mock-label">{a('texts.mockCalendar')}</p>
         <div class="event">
           <strong>{render('calendar.summary')}</strong>
-          <span>{config()?.dateLabel || placeholder('dateLabel')} · {config()?.startLabel || placeholder('startLabel')}</span>
-          <span>{config()?.venueName || placeholder('venueName')}</span>
+          <span>{shown.dateLabel} · {shown.startLabel}</span>
+          <span>{[shown.venueName, shown.city].filter(Boolean).join(', ')}</span>
         </div>
       </div>
     {:else if mock === 'end' && active}

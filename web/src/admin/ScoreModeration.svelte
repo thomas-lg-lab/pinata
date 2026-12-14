@@ -54,7 +54,7 @@
       <span><b>{s.score}</b> · {s.name}</span>
       <span class="acts">
         <button class="btn small" type="button" onclick={() => toggle(s)}>{s.hidden ? a('leaderboard.show') : a('leaderboard.hide')}</button>
-        <button class="btn small" type="button" onclick={() => remove(s)}>{a('common.delete')}</button>
+        <button class="btn small danger" type="button" onclick={() => remove(s)}>{a('common.delete')}</button>
       </span>
     </div>
   {:else}

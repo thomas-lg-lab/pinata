@@ -1,26 +1,13 @@
 import { playableQuiz } from './quiz'
 import { isShown } from './layout'
+import { missingInfo } from './infoFields'
 import { config, siteImage } from './site.svelte'
 import { pb } from './pb'
 import { a, type AdminKey } from '../i18n/index.svelte'
-import type { SiteConfig } from './types'
 
 export type Level = 'required' | 'recommended'
 export type Check = { id: string; level: Level; ok: boolean; title: string; detail: string; tab: string }
 
-const ESSENTIAL = ['dateLabel', 'startLabel', 'venueName', 'address', 'city', 'rsvpDeadline'] as const satisfies readonly (keyof SiteConfig)[]
-
-/**
- * What the checklist asks for. The signature shows only in the footer, so it counts while the footer is on;
- * the other fields also reach guests outside the blocks (reply page, calendar file), so they always count.
- */
-export function essentialFields(c: SiteConfig): (keyof SiteConfig)[] {
-  return [...ESSENTIAL, ...(isShown(c, 'home', 'footer') ? (['signature'] as const) : [])]
-}
-
-function empty(c: SiteConfig, keys: readonly (keyof SiteConfig)[]): string[] {
-  return keys.filter((k) => !String(c[k] ?? '').trim()).map((k) => a(`contents.${k}` as AdminKey))
-}
 
 function check(id: string, level: Level, ok: boolean, tab: string, vars: Record<string, string | number> = {}): Check {
   return { id, level, ok, tab, title: a(`ready.${id}` as AdminKey, vars), detail: a(`ready.${id}.${ok ? 'ok' : 'todo'}` as AdminKey, vars) }
@@ -39,7 +26,7 @@ export async function loadChecks(): Promise<Check[]> {
     count('rsvps'),
     count('scores'),
   ])
-  const essentials = empty(c, essentialFields(c))
+  const essentials = missingInfo(c).map((k) => a(`contents.${k}` as AdminKey))
   const usesFace = c.games.tape || c.games.attrape || c.games.habille
   const quizOk = playableQuiz(c).length > 0
 

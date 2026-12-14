@@ -72,21 +72,20 @@
           {:else if game === 'habille'}
             <p class="muted">{a('contents.habilleHint')}</p>
           {:else if game === 'quiz'}
+            {#if draft.quiz.length}<p class="muted">{a('contents.correctHint')}</p>{/if}
             {#each draft.quiz as q, qi}
               <fieldset class="q">
                 <legend>{a('contents.questionN', { n: qi + 1 })}</legend>
+                <button type="button" class="icon-btn q-delete" aria-label={a('contents.deleteQuestion')} title={a('contents.deleteQuestion')} onclick={() => draft.quiz.splice(qi, 1)}>✕</button>
                 <input type="text" aria-label={a('contents.question')} bind:value={q.q} />
                 {#each q.answers as _, ai}
                   <div class="line">
-                    <label class="check"><input type="radio" name="correct-{qi}" checked={q.correct === ai} onchange={() => (q.correct = ai)} /> {a('contents.correct')}</label>
+                    <input type="radio" class="correct" name="correct-{qi}" aria-label={a('contents.correctIs', { n: ai + 1 })} title={a('contents.correct')} checked={q.correct === ai} onchange={() => (q.correct = ai)} />
                     <input type="text" aria-label={a('contents.answerN', { n: ai + 1 })} bind:value={q.answers[ai]} />
-                    {#if q.answers.length > 2}<button class="btn small" type="button" onclick={() => { q.answers.splice(ai, 1); if (ai < q.correct) q.correct--; else if (ai === q.correct) q.correct = 0 }}>{a('common.remove')}</button>{/if}
+                    {#if q.answers.length > 2}<button type="button" class="icon-btn" aria-label={a('contents.removeAnswer', { n: ai + 1 })} title={a('contents.removeAnswer', { n: ai + 1 })} onclick={() => { q.answers.splice(ai, 1); if (ai < q.correct) q.correct--; else if (ai === q.correct) q.correct = 0 }}>✕</button>{/if}
                   </div>
                 {/each}
-                <div class="line">
-                  <button class="btn small" type="button" onclick={() => q.answers.push('')}>{a('contents.addAnswer')}</button>
-                  <button class="btn small" type="button" onclick={() => draft.quiz.splice(qi, 1)}>{a('contents.deleteQuestion')}</button>
-                </div>
+                <div><button class="btn small" type="button" onclick={() => q.answers.push('')}>{a('contents.addAnswer')}</button></div>
               </fieldset>
             {/each}
             <div><button class="btn small" type="button" onclick={() => draft.quiz.push({ q: '', answers: ['', '', ''], correct: 0 })}>{a('contents.addQuestion')}</button></div>
@@ -114,8 +113,13 @@
   h2 { font-size: 19px; }
   .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .line input[type='text'] { flex: 1 1 200px; width: auto; }
-  .q { border: 2px dashed var(--lilac-3); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; }
+  .q { border: 2px dashed var(--lilac-3); border-radius: 14px; padding: 16px 12px 12px; display: flex; flex-direction: column; gap: 8px; margin: 14px 0 8px; }
+  .q { position: relative; }
   .q legend { font-weight: 700; padding: 0 6px; }
+  .q-delete { position: absolute; top: -24px; right: 12px; }
+  .line { flex-wrap: nowrap; }
+  .line input[type='text'] { min-width: 0; }
+  .correct { width: 22px; height: 22px; flex: none; margin: 0 4px; accent-color: var(--pink); cursor: pointer; }
   .game { border: 2px solid var(--ink); border-radius: 16px; background: var(--white); overflow: hidden; }
   .game.off { border-style: dashed; background: transparent; }
   .game-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; cursor: pointer; }

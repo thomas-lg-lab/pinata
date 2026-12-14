@@ -65,6 +65,7 @@
   <Thanks token={arg} />
 {:else}
   <Header />
+  <main>
   {#if page === ''}<Home {c} />
   {:else if page === 'info'}<Info {c} />
   {:else if page === 'reply'}{#key arg}<Rsvp {c} token={arg} />{/key}
@@ -82,4 +83,5 @@
       <a class="btn cta" href={href('')}>{g('common.backHome')}</a>
     </div>
   {/if}
+  </main>
 {/if}
