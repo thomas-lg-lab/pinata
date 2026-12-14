@@ -83,7 +83,7 @@
 </script>
 
 <div class="page">
-  <BackHome to="jeux" label={g('games.corner')} />
+  <BackHome to="games" label={g('games.corner')} />
   <section class="board">
     <div class="top"><h1>{t('game.attrape.title')}</h1><span class="stats" aria-live="polite">{score} · 0:{String(left).padStart(2, '0')}</span></div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->

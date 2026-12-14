@@ -59,7 +59,7 @@
 </script>
 
 <div class="page">
-  <BackHome to="jeux" label={g('games.corner')} />
+  <BackHome to="games" label={g('games.corner')} />
   <h1>{g('memory.title')}</h1>
   {#if loaded && photos.length < 3}
     <p class="card">{g('memory.notEnough')}</p>
