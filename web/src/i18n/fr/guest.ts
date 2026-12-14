@@ -79,9 +79,7 @@ export const guest = {
   'rsvp.answerAgain': 'Répondre à nouveau',
   'rsvp.loading': 'Chargement de ta réponse…',
   'rsvp.firstName': 'Prénom',
-  'rsvp.firstNamePlaceholder': 'Camille',
   'rsvp.lastName': 'Nom',
-  'rsvp.lastNamePlaceholder': 'Martin',
   'rsvp.contact': 'E-mail ou téléphone',
   'rsvp.contactHint': 'pour t\'envoyer ton lien de modification',
   'rsvp.website': 'Site web',
@@ -106,6 +104,8 @@ export const guest = {
   'rsvp.save': 'Enregistrer',
   'rsvp.send': 'Envoyer ma réponse',
   'rsvp.needFirstName': 'Il nous faut au moins ton prénom.',
+  'rsvp.needPresence': 'Choisis ta réponse.',
+  'rsvp.required': 'obligatoire',
 
   'merci.title': (v: Vars) => `C'est noté${v.name ? `, ${v.name}` : ''} !`,
   'merci.keepTitle': 'Pour changer ta réponse plus tard',

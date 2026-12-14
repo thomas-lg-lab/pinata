@@ -76,13 +76,13 @@
       {@const auto = autoEraOf(era.id)}
       <li class="row">
         <div class="order">
-          <button type="button" class="icon" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-          <button type="button" class="icon" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
         </div>
-        <input type="text" maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} bind:value={era.title} />
-        <input type="text" class="short" maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
-        <span class="count">{a('eras.photos', { n: counts[era.id] ?? 0 })}{#if era.id === PARTY_ERA} · {a('eras.hiddenWhenEmpty')}{/if}</span>
-        <button type="button" class="icon" aria-label={a('eras.remove')} title={a('eras.remove')} onclick={() => remove(i)}>✕</button>
+        <input type="text" class:auto={auto && !era.title} maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} bind:value={era.title} />
+        <input type="text" class="short" class:auto={auto && !era.years} maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
+        <span class="count">{#if auto && !era.title && !era.years}<span class="tag" title={a('eras.autoHint')}>{a('eras.auto')}</span>{/if}{a('eras.photos', { n: counts[era.id] ?? 0 })}{#if era.id === PARTY_ERA}{` · ${a('eras.hiddenWhenEmpty')}`}{/if}</span>
+        <button type="button" class="icon-btn remove" aria-label={a('eras.remove')} title={a('eras.remove')} onclick={() => remove(i)}>✕</button>
       </li>
     {/each}
   </ol>
@@ -96,13 +96,12 @@
   h2 { font-size: 19px; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .row input { flex: 1 1 200px; width: auto; }
-  .row .short { flex: 0 1 150px; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+  .row .remove { grid-row: 1; grid-column: 4; }
   .order { display: flex; gap: 4px; }
-  .icon { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-  .icon:disabled { opacity: 0.35; cursor: default; }
-  .icon:hover:not(:disabled) { background: var(--sun); }
-  .count { font-size: 13px; color: var(--ink-soft); min-width: 90px; }
+  .count { grid-row: 2; grid-column: 2 / 4; font-size: 13px; color: var(--ink-soft); display: flex; gap: 8px; flex-wrap: wrap; }
+  .row input.auto { background: var(--lilac-2); }
+  .row input.auto::placeholder { color: var(--ink); opacity: 1; }
+  .tag { font-weight: 700; color: var(--plum); }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>

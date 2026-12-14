@@ -136,7 +136,7 @@
 
   {#if photos.length > 0}
     {#if groups.length > 1}<nav aria-label={g('gallery.eras')} class="eras">
-      {#each groups as era}<a class="chip" href="#{era.id}" onclick={(e) => { e.preventDefault(); document.getElementById(era.id)?.scrollIntoView({ behavior: 'smooth' }) }}>{era.years || era.title || g('gallery.otherPhotos')}</a>{/each}
+      {#each groups as era}<a class="chip" href="#{era.id}" onclick={(e) => { e.preventDefault(); document.getElementById(era.id)?.scrollIntoView({ behavior: 'smooth' }) }}>{era.title || era.years || g('gallery.otherPhotos')}</a>{/each}
     </nav>{/if}
   {/if}
 

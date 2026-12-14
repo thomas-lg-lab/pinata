@@ -9,6 +9,8 @@ export interface Grammar {
   /** Variables a template can use, in the order shown to organizers. */
   vars: (p: { name: string; age: number; birth: string; year: string; pronoun: Pronoun }) => Record<string, string>
   help: string
+  /** A start time as guests read it, e.g. 19 h 30 or 7:30 pm. */
+  time: (hours: number, minutes: number) => string
 }
 
 export const LOCALES: Record<Locale, { label: string; date: string }> = {

@@ -65,7 +65,7 @@
   }
 </script>
 
-<div class="gate" class:opening>
+<main class="gate" class:opening>
   <form class="card" class:shake onsubmit={submit}>
     <span class="lock" aria-hidden="true">{opening ? '🔓' : shake ? '🙅' : '🔐'}</span>
     <h1>{title}</h1>
@@ -83,7 +83,7 @@
       {/each}
     </div>
   {/if}
-</div>
+</main>
 
 <style>
   .gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; overflow: hidden; position: relative; }

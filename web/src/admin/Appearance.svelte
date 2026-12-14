@@ -172,5 +172,6 @@
   .color small { font-weight: 400; color: var(--ink-soft); font-family: ui-monospace, monospace; }
   .imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
   .img { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .img .btn { margin-top: auto; }
   .slot.thumb { width: 140px; height: 140px; border-radius: 16px; }
 </style>

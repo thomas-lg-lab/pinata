@@ -23,5 +23,6 @@ export const grammar: Grammar = {
       e: f.e,
     }
   },
+  time: (h, m) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
   help: 'Variables : {prenom} {age} {naissance} {annee}. Accords : {elle} {Elle} {lui} (elle, lui, iel) {la} (la, le, lae) et {e} (surprise, surpris, surpris·e). Pour un mot qui change davantage, {fière|fier|fier·e} donne la forme elle, il ou iel.',
 }

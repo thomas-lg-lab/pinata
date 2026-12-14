@@ -78,6 +78,8 @@ export interface SiteConfig {
   eras: EraDef[] | null
   texts: Partial<Record<Locale, Partial<Record<string, string>>>>
   eventDate: string
+  /** IANA zone the exact date was entered in, so guests elsewhere read the party's local time; '' before it was recorded. */
+  timeZone: string
   dateLabel: string
   startLabel: string
   endLabel: string

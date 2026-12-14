@@ -82,8 +82,11 @@ The site is available in French and English.
 
 Adding a language is described in [docs/development.md](docs/development.md#adding-a-language).
 
-A fresh install starts with bracketed values to fill in (`[NAME]`, `[REPLY-BY DATE]`…), shown in the party
-language. The Before sending tab lists the ones that are still empty.
+A fresh install starts with bracketed values to fill in (`[NAME]`, `[VENUE NAME]`…), shown in the party
+language. An empty practical-info field is worked out when it can be (the displayed date and start time from
+the exact date, the Maps and Waze links from the address), hidden otherwise. The date and start time without an
+exact date, and the venue, address and city while the whole place is empty, show a bracketed example instead. The
+Before sending tab lists those.
 
 ## Run it
 

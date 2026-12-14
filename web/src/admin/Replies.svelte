@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { placeholder } from '../lib/placeholders'
   import { brandName } from '../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
@@ -144,7 +143,7 @@
 <div class="head">
   <div>
     <h1>{a('nav.replies')}</h1>
-    <p>{a('replies.deadline', { date: (config()?.rsvpDeadline || placeholder('rsvpDeadline')) ?? '' })}</p>
+    {#if config()?.rsvpDeadline.trim()}<p>{a('replies.deadline', { date: config()!.rsvpDeadline })}</p>{/if}
   </div>
   <div class="actions">
     {#if showMaybe}<button class="btn small" type="button" onclick={copyMaybeContacts}>{copied ? a('replies.copied') : a('replies.copyMaybe')}</button>{/if}
@@ -171,6 +170,7 @@
   </div>
 </div>
 
+<div class="table-wrap">
 <div class="table-box">
   <table>
     <thead>
@@ -188,19 +188,20 @@
       {#each visible as r (r.id)}
         <tr>
           <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}</th>
-          <td><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
-          {#if showGuests}<td>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
-          {#if showDiet}<td>{r.diet}</td>{/if}
-          {#if showLodging || showCarpool}<td>{logistics(r)}</td>{/if}
-          {#if showSong}<td>{songLine(r)}</td>{/if}
-          {#each questions as q (q.id)}<td>{answer(q, r)}</td>{/each}
-          <td><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
+          <td data-label={a('replies.colReply')}><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
+          {#if showGuests}<td data-label={a('replies.colGuests')} class:none={!r.guests && !r.guestNames}>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
+          {#if showDiet}<td data-label={a('replies.colDiet')} class:none={!r.diet}>{r.diet}</td>{/if}
+          {#if showLodging || showCarpool}<td data-label={a('replies.colLogistics')} class:none={!logistics(r)}>{logistics(r)}</td>{/if}
+          {#if showSong}<td data-label={a('replies.colSong')} class:none={!songLine(r)}>{songLine(r)}</td>{/if}
+          {#each questions as q (q.id)}<td data-label={q.label} class:none={!answer(q, r)}>{answer(q, r)}</td>{/each}
+          <td class="row-actions"><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
         </tr>
       {:else}
         <tr><td colspan={columns} class="empty">{a('replies.empty')}</td></tr>
       {/each}
     </tbody>
   </table>
+</div>
 </div>
 
 <div class="summary">
@@ -260,13 +261,16 @@
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chips .chip { min-height: 44px; }
   .table-box { position: relative; overflow-x: auto; background: var(--white); border: 2px solid var(--ink); border-radius: 18px; }
+  .table-wrap { container-type: inline-size; }
   table { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; }
   th, td { padding: 12px 10px; border-bottom: 1px solid var(--lilac); vertical-align: top; }
   thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-soft); }
   tbody tr:last-child > * { border-bottom: 0; }
   th:first-child, td:first-child { padding-left: 18px; }
   small { display: block; color: var(--ink-soft); font-weight: 400; }
-  .tag { border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
+  tbody th { white-space: nowrap; }
+  tbody th small { white-space: normal; }
+  .tag { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
   .tag.oui { background: var(--pink); }
   .tag.peut { background: var(--sun); }
   .tag.non { background: var(--lilac-3); }
@@ -274,4 +278,18 @@
   .empty { text-align: center; color: var(--ink-soft); }
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
   ul { margin: 0; padding-left: 18px; }
+  @container (max-width: 760px) {
+    .table-box { overflow: visible; background: none; border: 0; border-radius: 0; }
+    table { min-width: 0; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    tbody th, tbody td { display: block; }
+    tbody tr { background: var(--white); border: 2px solid var(--ink); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    tbody th, tbody td, th:first-child, td:first-child { padding: 0; border: 0; }
+    tbody th { font-size: 16px; }
+    td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-soft); }
+    td.none { display: none; }
+    .row-actions { align-self: flex-end; margin-top: auto; }
+    .empty { background: var(--white); border-radius: 16px; padding: 16px; }
+  }
 </style>

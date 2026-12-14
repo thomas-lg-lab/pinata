@@ -113,9 +113,16 @@ p { margin: 0; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   cursor: pointer;
   color: var(--ink);
+  font: inherit;
+  font-weight: 700;
 }
+.icon-btn:disabled { opacity: 0.35; cursor: default; }
+.icon-btn:hover:not(:disabled) { background: var(--sun); }
+.btn.danger { color: #A0003F; border-color: #A0003F; }
+.btn.danger:hover { background: #FBE9EE; color: #A0003F; }
 
 .sticker {
   align-self: flex-start;
@@ -146,7 +153,7 @@ p { margin: 0; }
 .chip[aria-pressed='true'], .chip.on { background: var(--ink); color: var(--white); }
 
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
-.field .hint { font-weight: 400; }
+.field .hint, .field .muted { font-weight: 400; }
 input[type='text'], input[type='search'], input[type='password'], input[type='email'], input[type='number'], input[type='date'], input[type='datetime-local'], input[type='url'], textarea, select {
   font: inherit;
   font-weight: 400;
