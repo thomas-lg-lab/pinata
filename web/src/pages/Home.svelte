@@ -22,12 +22,12 @@
   let best = $state<Score | null>(null)
 
   pb.collection('scores')
-    .getList<Score>(1, 1, { filter: 'game = "tape" && hidden = false', sort: '-score,created' })
+    .getList<Score>(1, 1, { filter: 'game = "bonk" && hidden = false', sort: '-score,created' })
     .then((res) => (best = res.items[0] ?? null))
     .catch(() => {})
 
   const recordText = $derived.by(() => {
-    const host = c.hostRecord?.tape ?? null
+    const host = c.hostRecord?.bonk ?? null
     if (best && (host === null || best.score > host)) return `${best.score} (${best.name})`
     if (host !== null) return `${host} (${displayName()})`
     return ''
@@ -74,7 +74,7 @@
       {token ? g('home.editReply') : g('common.rsvp')}
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </a>
-    <p class="center">{g('home.deadline', { date: c.rsvpDeadline })}</p>
+    {#if c.rsvpDeadline}<p class="center">{g('home.deadline', { date: c.rsvpDeadline })}</p>{/if}
   </div>
 {/snippet}
 {#snippet essentials()}
@@ -82,20 +82,20 @@
     <h2>{g('home.essentials')}</h2>
     <div class="grid">
       <div class="card"><span class="label">{g('common.when')}</span><strong>{c.dateLabel}</strong><span>{g('home.from', { time: c.startLabel })}</span></div>
-      <div class="card"><span class="label">{g('common.where')}</span><strong>{c.venueName}</strong><span>{c.city}</span></div>
+      <div class="card"><span class="label">{g('common.where')}</span><strong>{c.venueName || c.address || c.city}</strong>{#if c.city && (c.venueName || c.address)}<span>{c.city}</span>{/if}</div>
       {#if c.dressCode.trim() && isShown(c, 'infos', 'dressCode')}<div class="card sun span"><span class="label">{g('common.dressCode')}</span><strong>{c.dressCode}</strong></div>{/if}
     </div>
     <a class="more" href={href('info')}>{g('home.allInfos')}</a>
   </section>
 {/snippet}
 {#snippet game()}
-  {#if c.games.tape}
+  {#if c.games.bonk}
     <section class="card game">
       <Face size={84} />
       <div class="game-text">
         <h2>{t('home.gameTitle')}</h2>
         <p>{t('home.gameText')}{#if recordText}{' '}{g('home.currentRecord', { record: recordText })}{/if}</p>
-        <a class="more" href={href(gamePath('tape'))}>{g('home.play')}</a>
+        <a class="more" href={href(gamePath('bonk'))}>{g('home.play')}</a>
       </div>
     </section>
   {/if}
@@ -104,9 +104,11 @@
   <p class="warning"><strong>{g('home.warning')}</strong> {t('home.warning')}</p>
 {/snippet}
 {#snippet footer()}
-  <footer>
-    <p class="muted">{g('home.signature', { by: c.signature })}</p>
-  </footer>
+  {#if c.signature}
+    <footer>
+      <p class="muted">{g('home.signature', { by: c.signature })}</p>
+    </footer>
+  {/if}
 {/snippet}
 
 <HeadRain active={raining} ondone={() => (raining = false)} />
@@ -120,8 +122,8 @@
   .hero { width: 100%; aspect-ratio: 4 / 5; border-radius: 28px; border-width: 3px; box-shadow: 6px 6px 0 var(--ink); }
   .tag {
     position: absolute;
-    right: -6px;
-    bottom: 24px;
+    right: 18px;
+    bottom: -18px;
     background: var(--pink);
     border: 2px solid var(--ink);
     border-radius: 14px;

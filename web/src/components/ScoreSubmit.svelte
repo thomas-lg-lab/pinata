@@ -2,7 +2,7 @@
   import { pb, errorMessage } from '../lib/pb'
   import { g } from '../i18n/index.svelte'
 
-  let { game, score, onsaved }: { game: 'tape' | 'attrape'; score: number; onsaved: () => void } = $props()
+  let { game, score, onsaved }: { game: 'bonk' | 'catch'; score: number; onsaved: () => void } = $props()
 
   const KEY = 'party.player'
   let name = $state(readName())

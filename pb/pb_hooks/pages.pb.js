@@ -11,7 +11,7 @@ onRecordCreateRequest((e) => {
   }
   const pages = siteConfig(e.app).config.pages || {}
   if (pages.gallery === false || pages.photoUpload === false) {
-    throw new ForbiddenError(message(e.app, 'photosClosed'))
+    throw new ForbiddenError(message(e.app, 'photosClosed', e))
   }
   return e.next()
 }, 'photos')

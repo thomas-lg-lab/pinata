@@ -20,7 +20,7 @@ routerAdd('GET', '/api/party/rsvp/{token}', (e) => {
   const { message } = require(`${__hooks}/lib/texts.js`)
   const record = findByToken(e.app, e.request.pathValue('token'))
   if (!record) {
-    throw new NotFoundError(message(e.app, 'unknownLink'))
+    throw new NotFoundError(message(e.app, 'unknownLink', e))
   }
   return e.json(200, publicRsvp(record))
 })
@@ -30,7 +30,7 @@ routerAdd('PATCH', '/api/party/rsvp/{token}', (e) => {
   const { message } = require(`${__hooks}/lib/texts.js`)
   const record = findByToken(e.app, e.request.pathValue('token'))
   if (!record) {
-    throw new NotFoundError(message(e.app, 'unknownLink'))
+    throw new NotFoundError(message(e.app, 'unknownLink', e))
   }
   applyRsvp(e.app, record, e.requestInfo().body)
   e.app.save(record)

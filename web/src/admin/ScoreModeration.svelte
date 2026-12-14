@@ -5,7 +5,7 @@
   import type { Score } from '../lib/types'
   import { a } from '../i18n/index.svelte'
 
-  let game = $state<'tape' | 'attrape'>('tape')
+  let game = $state<'bonk' | 'catch'>('bonk')
   let rows = $state<Score[]>([])
   let error = $state('')
 
@@ -44,8 +44,8 @@
 <h2>{a('nav.leaderboard')}</h2>
 <p class="muted">{a('leaderboard.help')}</p>
 <div class="chips" role="group" aria-label={a('leaderboard.game')}>
-  <button type="button" class="chip" aria-pressed={game === 'tape'} onclick={() => (game = 'tape')}>{t('game.tape.title')}</button>
-  <button type="button" class="chip" aria-pressed={game === 'attrape'} onclick={() => (game = 'attrape')}>{t('game.attrape.title')}</button>
+  <button type="button" class="chip" aria-pressed={game === 'bonk'} onclick={() => (game = 'bonk')}>{t('game.bonk.title')}</button>
+  <button type="button" class="chip" aria-pressed={game === 'catch'} onclick={() => (game = 'catch')}>{t('game.catch.title')}</button>
 </div>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 <div>
@@ -54,7 +54,7 @@
       <span><b>{s.score}</b> · {s.name}</span>
       <span class="acts">
         <button class="btn small" type="button" onclick={() => toggle(s)}>{s.hidden ? a('leaderboard.show') : a('leaderboard.hide')}</button>
-        <button class="btn small" type="button" onclick={() => remove(s)}>{a('common.delete')}</button>
+        <button class="btn small danger" type="button" onclick={() => remove(s)}>{a('common.delete')}</button>
       </span>
     </div>
   {:else}

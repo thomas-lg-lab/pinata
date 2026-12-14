@@ -4,7 +4,7 @@
   import { savedToken } from '../lib/myrsvp'
   import { href } from '../lib/router.svelte'
   import type { SiteConfig } from '../lib/types'
-  import { g, siteLang } from '../i18n/index.svelte'
+  import { g, guestLang } from '../i18n/index.svelte'
   import { visibleBlocks } from '../lib/layout'
   import type { Snippet } from 'svelte'
 
@@ -45,7 +45,7 @@
     <p>{c.endLabel.trim() ? g('infos.hours', { start: c.startLabel, end: c.endLabel }) : g('infos.from', { start: c.startLabel })}</p>
     {#if hasDate}
       <p class="cal">
-        <a class="link" href="/api/party/calendar.ics">{g('infos.addToCalendar')}</a>
+        <a class="link" href="/api/party/calendar.ics?lang={guestLang()}">{g('infos.addToCalendar')}</a>
         <a class="link" href={googleUrl} target="_blank" rel="noopener">{g('infos.googleCalendar')}</a>
       </p>
     {/if}
@@ -54,8 +54,8 @@
 {#snippet where()}
   <section class="card">
     <h2 class="label">{g('common.where')}</h2>
-    <p class="big">{c.venueName}</p>
-    <p>{c.address}<br />{c.city}</p>
+    {#if c.venueName}<p class="big">{c.venueName}</p>{/if}
+    {#if c.address || c.city}<p>{c.address}{#if c.address && c.city}<br />{/if}{c.city}</p>{/if}
     <div class="two">
       {#if httpUrl(c.mapsUrl)}<a class="btn sun" href={httpUrl(c.mapsUrl)} target="_blank" rel="noopener noreferrer">Google Maps</a>{/if}
       {#if httpUrl(c.wazeUrl)}<a class="btn" href={httpUrl(c.wazeUrl)} target="_blank" rel="noopener noreferrer">Waze</a>{/if}

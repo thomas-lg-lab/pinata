@@ -1,8 +1,15 @@
 import PocketBase from 'pocketbase'
-import { g } from '../i18n/index.svelte'
+import { g, guestLang, uiLang } from '../i18n/index.svelte'
+import { route } from './router.svelte'
 
 export const pb = new PocketBase('/')
 pb.autoCancellation(false)
+// The server writes its error messages in the language this asks for: the guest's own, or the organizer's in the backstage.
+pb.beforeSend = (url, options) => {
+  const lang = route.parts[0] === 'backstage' ? uiLang() : guestLang()
+  options.headers = { ...options.headers, 'Accept-Language': lang }
+  return { url, options }
+}
 
 export function fileUrl(record: { id: string; collectionId: string }, filename: string, thumb?: string): string {
   if (!filename) return ''

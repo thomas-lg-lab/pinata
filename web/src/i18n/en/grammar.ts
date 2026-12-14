@@ -1,23 +1,26 @@
 import type { Grammar } from '../locales'
 
 const FORMS = {
-  elle: { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' },
-  il: { they: 'he', them: 'him', their: 'his', is: 'is', has: 'has' },
-  iel: { they: 'they', them: 'them', their: 'their', is: 'are', has: 'have' },
+  she: { they: 'she', them: 'her', their: 'her', is: 'is', has: 'has' },
+  he: { they: 'he', them: 'him', their: 'his', is: 'is', has: 'has' },
+  they: { they: 'they', them: 'them', their: 'their', is: 'are', has: 'have' },
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+// Plain arithmetic, not Intl.PluralRules: the server builds the same texts from this file, and its JavaScript engine has no Intl.
 function ordinal(n: number): string {
-  const suffix = new Intl.PluralRules('en', { type: 'ordinal' }).select(n)
-  return `${n}${{ one: 'st', two: 'nd', few: 'rd' }[suffix as 'one' | 'two' | 'few'] ?? 'th'}`
+  const mod100 = n % 100
+  const mod10 = n % 10
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`
+  return `${n}${mod10 === 1 ? 'st' : mod10 === 2 ? 'nd' : mod10 === 3 ? 'rd' : 'th'}`
 }
 
 export const grammar: Grammar = {
   placeholders: { name: '[NAME]', birth: '[BIRTH YEAR]', year: '[YEAR]', years: '[YEARS]' },
-  pronouns: { elle: 'She / her', il: 'He / him', iel: 'They / them' },
+  pronouns: { she: 'She / her', he: 'He / him', they: 'They / them' },
   vars: (p) => {
-    const f = FORMS[p.pronoun] ?? FORMS.elle
+    const f = FORMS[p.pronoun] ?? FORMS.she
     return {
       name: p.name,
       age: String(p.age),
@@ -33,5 +36,6 @@ export const grammar: Grammar = {
       has: f.has,
     }
   },
+  time: (h, m) => `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`,
   help: 'Variables: {name} {age} {ageth} (30th, 21st) {born} {year}. Pronouns: {they} {They} (she, he, they), {them} (her, him, them), {their} {Their} (her, his, their), {is} (is, is, are), {has} (has, has, have). For any other word, {queen|king|monarch} picks the she, he or they form.',
 }

@@ -10,7 +10,7 @@
 | `web/src/pages/` | Guest screens: entry, home, info, reply, thanks, gallery, games |
 | `web/src/admin/` | The backstage, one component per tab |
 | `web/src/lib/` | State, PocketBase client, and the pure helpers (layout, reply form, quiz, CSV…) |
-| `web/src/i18n/` | One folder per language: grammar, default template texts, guest interface, backstage interface |
+| `web/src/i18n/` | One folder per language: grammar, default template texts, guest interface, backstage interface, server messages. `server.ts` is built into `pb/pb_hooks/lib/i18n.js` |
 | `tests/` | API tests against a throwaway PocketBase |
 | `docs/brand/` | The logo files and `build_logo.py`, which rebuilds them and `web/public/favicon.svg` |
 
@@ -65,10 +65,15 @@ image build, on every push.
 - **Hooks run in isolated contexts.** PocketBase runs each handler in its own JavaScript VM: a
   variable or `require` at the top of a `.pb.js` file is not visible inside a handler. Each handler
   requires what it needs from `${__hooks}/lib/`.
-- **The server has its own copy of some texts.** The share preview, the entry screen, the email and
-  the error messages are written by the server, which cannot import the site's TypeScript.
-  `pb/pb_hooks/lib/texts.js` mirrors those texts and the grammar; a unit test fails when the two
-  drift apart.
+- **The server's texts are built from the site's.** The share preview, the entry screen, the email and
+  the error messages are written by the server, which cannot import TypeScript: `npm run build`
+  bundles `web/src/i18n/server.ts` into `pb/pb_hooks/lib/i18n.js` (git ignores it), so PocketBase
+  needs a built `web/` to start. That file runs in goja, which has no `Intl` and no npm modules: keep
+  the grammar and the template texts plain, as the unit test checks.
+- **A translation sits next to what it translates.** Organizer-typed info keeps its main value, in the
+  default language, and an optional `tr: { <lang>: {...} }` beside it (on the config for single
+  fields, on each item for lists). Lists inside a translation (quiz answers, choice options,
+  catchphrases) line up with the main list by index; a choice answer is stored as the main option.
 - **Migrations are forever.** Never edit one that has shipped: add a new file with a later
   timestamp, with a `down` function that undoes it.
 - **Rules live in the schema.** Who may read or write a collection is set by its rules in the
@@ -81,5 +86,5 @@ image build, on every push.
    on `web/src/i18n/en/`. TypeScript flags any missing key.
 2. Add the language to `LOCALE_IDS` and `LOCALES` in `web/src/i18n/locales.ts`, and its bundle in
    `web/src/i18n/index.svelte.ts`.
-3. Add it to `LANGS` in `pb/pb_hooks/lib/texts.js`: pronouns, share, entry and email texts, error
-   messages. `npm test` checks they match the site's.
+3. Add `server.ts` (error messages and email) to the folder and the language to `LANGS` in
+   `web/src/i18n/server.ts`, and to the `lang` select of `rsvps` in a new migration.

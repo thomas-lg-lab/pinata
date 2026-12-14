@@ -43,8 +43,9 @@ const freePort = () =>
     })
   })
 
-async function api(method, path, { body, token, cookie, form } = {}) {
+async function api(method, path, { body, token, cookie, form, lang } = {}) {
   const headers = {}
+  if (lang) headers['Accept-Language'] = lang
   if (token) headers.Authorization = token
   if (cookie) headers.Cookie = cookie
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -166,14 +167,14 @@ describe('accounts', () => {
 
 describe('replies', () => {
   it('creates, reads and edits a reply through its token', async () => {
-    const created = await api('POST', '/api/party/rsvp', { body: { firstName: 'Sam', contact: 'sam', presence: 'oui', guests: 1, song: 'Wannabe', lodging: true } })
+    const created = await api('POST', '/api/party/rsvp', { body: { firstName: 'Sam', contact: 'sam', presence: 'yes', guests: 1, song: 'Wannabe', lodging: true } })
     assert.equal(created.status, 200, created.text)
     const token = created.json.token
     assert.equal(token.length, 32)
     const read = await api('GET', `/api/party/rsvp/${token}`)
     assert.equal(read.json.firstName, 'Sam')
     assert.equal(read.json.token, undefined)
-    const edited = await api('PATCH', `/api/party/rsvp/${token}`, { body: { presence: 'non' } })
+    const edited = await api('PATCH', `/api/party/rsvp/${token}`, { body: { presence: 'no' } })
     assert.equal(edited.status, 200, edited.text)
     assert.equal(edited.json.song, '')
     assert.equal(edited.json.lodging, false)
@@ -182,12 +183,12 @@ describe('replies', () => {
 
   it('answers 404 to an unknown token', async () => {
     assert.equal((await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`)).status, 404)
-    assert.equal((await api('PATCH', '/api/party/rsvp/short', { body: { presence: 'oui' } })).status, 404)
+    assert.equal((await api('PATCH', '/api/party/rsvp/short', { body: { presence: 'yes' } })).status, 404)
   })
 
   it('pretends to accept a bot filling the honeypot, and stores nothing', async () => {
     const before = (await api('GET', '/api/collections/rsvps/records', { token: adminToken })).json.totalItems
-    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Bot', presence: 'oui', website: 'http://spam.example' } })
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Bot', presence: 'yes', website: 'http://spam.example' } })
     assert.equal(res.status, 200)
     const after = (await api('GET', '/api/collections/rsvps/records', { token: adminToken })).json.totalItems
     assert.equal(after, before)
@@ -195,7 +196,7 @@ describe('replies', () => {
 
   it('refuses "maybe" when organizers switched it off', async () => {
     await patchConfig({ rsvp: { maybe: false } })
-    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'peut' } })
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe' } })
     assert.equal(res.status, 400)
     await patchConfig({ rsvp: { maybe: true } })
   })
@@ -206,7 +207,7 @@ describe('replies', () => {
       { kind: 'question', id: 'qpick', type: 'choice', label: 'Shirt?', options: ['S', 'M'], comingOnly: false },
     ]
     await patchConfig({ rsvp: { maybe: true, form } })
-    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Al', presence: 'oui', answers: { qyes: true, qpick: 'XL', bogus: 'x' } } })
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Al', presence: 'yes', answers: { qyes: true, qpick: 'XL', bogus: 'x' } } })
     const read = await api('GET', `/api/party/rsvp/${res.json.token}`)
     assert.deepEqual(read.json.answers, { qyes: true })
   })
@@ -249,9 +250,9 @@ describe('guest uploads', () => {
   })
 
   it('caps scores server-side', async () => {
-    assert.equal((await api('POST', '/api/collections/scores/records', { body: { game: 'tape', name: 'Ok', score: 12 } })).status, 200)
-    assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'tape', name: 'Cheat', score: 9999 } })).status >= 400)
-    assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'tape', name: 'Hide', score: 1, hidden: false } })).status >= 400)
+    assert.equal((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Ok', score: 12 } })).status, 200)
+    assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Cheat', score: 9999 } })).status >= 400)
+    assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Hide', score: 1, hidden: false } })).status >= 400)
   })
 })
 
@@ -266,7 +267,7 @@ describe('access code', () => {
     const state = await api('GET', '/api/party/access')
     assert.equal(state.json.required, true)
     assert.equal(state.json.granted, false)
-    assert.equal((await api('POST', '/api/party/rsvp', { body: { firstName: 'X', presence: 'oui' } })).status, 403)
+    assert.equal((await api('POST', '/api/party/rsvp', { body: { firstName: 'X', presence: 'yes' } })).status, 403)
   })
 
   it('rejects a wrong code and accepts the right one whatever the case and spaces', async () => {
@@ -298,7 +299,7 @@ describe('access code', () => {
   })
 
   it('hides the party details from the share preview', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
-    await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'elle' } })
+    await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'she' } })
     const page = await api('GET', '/')
     assert.equal(page.status, 200)
     assert.doesNotMatch(page.text, /Mia/)
@@ -308,7 +309,7 @@ describe('access code', () => {
 
 describe('share page and calendar', () => {
   it('writes the escaped title into the page', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
-    await patchConfig({ lang: 'en', person: { name: '<b>Mia$&</b>', age: 30, birthYear: 1997, pronoun: 'elle' } })
+    await patchConfig({ lang: 'en', person: { name: '<b>Mia$&</b>', age: 30, birthYear: 1997, pronoun: 'she' } })
     const page = await api('GET', '/')
     assert.match(page.text, /<title>&lt;b&gt;Mia\$&amp;&lt;\/b&gt; is turning 30<\/title>/)
     assert.match(page.text, /<html lang="en">/)
@@ -323,5 +324,59 @@ describe('share page and calendar', () => {
     assert.match(ics.headers.get('content-type') ?? '', /text\/calendar/)
     assert.match(ics.text, /DTSTART:20270417T170000Z/)
     assert.ok(ics.text.includes('LOCATION:A\\, B\\; C\r\n'), ics.text)
+  })
+})
+
+describe('guest languages', () => {
+  before(() => patchConfig({ lang: 'fr', langs: ['fr', 'en'], person: { name: 'Mia', age: 31, birthYear: 1996, pronoun: 'she' }, rsvp: { maybe: true, form: null } }))
+  after(() => patchConfig({ lang: 'fr', langs: ['fr'], tr: {} }))
+
+  it('stores the language a guest replied in, the default one when it is not offered', async () => {
+    const en = await api('POST', '/api/party/rsvp', { body: { firstName: 'Kim', presence: 'yes', lang: 'en' } })
+    const de = await api('POST', '/api/party/rsvp', { body: { firstName: 'Uwe', presence: 'yes', lang: 'de' } })
+    const list = (await api('GET', '/api/collections/rsvps/records?filter=(firstName="Kim"||firstName="Uwe")&sort=firstName', { token: adminToken })).json.items
+    assert.deepEqual(list.map((r) => [r.firstName, r.lang]), [['Kim', 'en'], ['Uwe', 'fr']])
+    const switched = await api('PATCH', `/api/party/rsvp/${de.json.token}`, { body: { lang: 'en' } })
+    assert.equal(switched.status, 200, switched.text)
+    const uwe = (await api('GET', `/api/collections/rsvps/records?filter=(firstName="Uwe")`, { token: adminToken })).json.items[0]
+    assert.equal(uwe.lang, 'en')
+    assert.ok(en.json.token)
+  })
+
+  it('writes its errors in the guest\'s language', async () => {
+    const fr = await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`, { lang: 'fr-FR,fr;q=0.9' })
+    const en = await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`, { lang: 'en-GB,en;q=0.9' })
+    assert.equal(fr.json.message, 'Lien inconnu.')
+    assert.equal(en.json.message, 'Unknown link.')
+    await patchConfig({ rsvp: { maybe: false } })
+    const maybe = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe', lang: 'en' } })
+    assert.equal(maybe.json.message, '“Maybe” is no longer offered: please choose yes or no.')
+    await patchConfig({ rsvp: { maybe: true } })
+  })
+
+  it('stores a translated choice as its main option', async () => {
+    const form = [{ kind: 'question', id: 'qfood', type: 'choice', label: 'Entrée ?', options: ['Soupe', 'Salade'], comingOnly: false, tr: { en: { options: ['Soup', 'Salad'] } } }]
+    await patchConfig({ rsvp: { maybe: true, form } })
+    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Ana', presence: 'yes', lang: 'en', answers: { qfood: 'Salad' } } })
+    const read = await api('GET', `/api/party/rsvp/${res.json.token}`)
+    assert.deepEqual(read.json.answers, { qfood: 'Salade' })
+    await patchConfig({ rsvp: { maybe: true, form: null } })
+  })
+
+  it('gives the entry screen in every offered language', async () => {
+    await patchConfig({ texts: { en: { 'gate.title': 'Hello {name}' } } })
+    const state = await api('GET', '/api/party/access')
+    assert.deepEqual(state.json.langs, ['fr', 'en'])
+    assert.equal(state.json.gate.fr.title, 'Une fête se prépare')
+    assert.equal(state.json.gate.en.title, 'Hello Mia')
+  })
+
+  it('names the calendar event and its place in the language asked for', async () => {
+    await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z', venueName: 'Chez Mia', tr: { en: { venueName: 'Mia’s place' } } })
+    const en = await api('GET', '/api/party/calendar.ics?lang=en')
+    assert.ok(en.text.includes('SUMMARY:Mia’s 31st birthday\r\n'), en.text)
+    assert.ok(en.text.includes('LOCATION:Mia’s place\r\n'), en.text)
+    const fr = await api('GET', '/api/party/calendar.ics?lang=de')
+    assert.ok(fr.text.includes('SUMMARY:Les 31 ans de Mia\r\n'), fr.text)
   })
 })

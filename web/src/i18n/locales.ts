@@ -9,6 +9,8 @@ export interface Grammar {
   /** Variables a template can use, in the order shown to organizers. */
   vars: (p: { name: string; age: number; birth: string; year: string; pronoun: Pronoun }) => Record<string, string>
   help: string
+  /** A start time as guests read it, e.g. 19 h 30 or 7:30 pm. */
+  time: (hours: number, minutes: number) => string
 }
 
 export const LOCALES: Record<Locale, { label: string; date: string }> = {
@@ -20,4 +22,12 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALE_IDS as readonly string[]).includes(value)
 }
 
-export const PRONOUN_INDEX: Record<Pronoun, number> = { elle: 0, il: 1, iel: 2 }
+export function matchLang(preferred: readonly string[], offered: readonly Locale[]): Locale | null {
+  for (const tag of preferred) {
+    const base = tag.split('-')[0].toLowerCase()
+    if ((offered as readonly string[]).includes(base)) return base as Locale
+  }
+  return null
+}
+
+export const PRONOUN_INDEX: Record<Pronoun, number> = { she: 0, he: 1, they: 2 }

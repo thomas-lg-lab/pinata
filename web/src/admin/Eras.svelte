@@ -6,10 +6,14 @@
   import type { EraDef, Photo, SiteConfig } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { a } from '../i18n/index.svelte'
+  import TrField from './TrField.svelte'
 
   let { photos, onchange }: { photos: Photo[]; onchange: () => void } = $props()
 
-  let list = $state<EraDef[]>(eraDefs().map((e) => ({ ...e })))
+  const others = $derived((config()?.langs ?? []).filter((l) => l !== config()?.lang))
+  // A deep copy: a shallow one would share each era's `tr` with the live config, so typing a translation would edit the site before saving.
+  const editable = () => $state.snapshot(eraDefs()) as EraDef[]
+  let list = $state<EraDef[]>(editable())
   let saving = $state(false)
   let error = $state('')
 
@@ -38,9 +42,16 @@
     list = BUILTIN_ERA_IDS.map((id) => ({ id, title: '', years: '' }))
   }
 
+  function trOf(e: EraDef): Pick<EraDef, 'tr'> {
+    const tr = Object.fromEntries(
+      Object.entries(e.tr ?? {}).flatMap(([l, t]) => (t?.title?.trim() ? [[l, { title: t.title.trim() }]] : [])),
+    ) as EraDef['tr']
+    return Object.keys(tr!).length ? { tr } : {}
+  }
+
   async function save() {
     error = ''
-    const clean = $state.snapshot(list).map((e) => ({ id: e.id, title: e.title.trim(), years: e.years.trim() }))
+    const clean = $state.snapshot(list).map((e) => ({ id: e.id, title: e.title.trim(), years: e.years.trim(), ...trOf(e) }))
     if (clean.some((e) => !e.title && !BUILTIN_ERA_IDS.includes(e.id))) {
       error = a('eras.titleRequired')
       notify(error, 'error')
@@ -52,7 +63,7 @@
       const orphans = photos.filter((p) => p.era && !kept.has(p.era))
       await saveConfig(() => ({ eras: clean }))
       for (const p of orphans) await pb.collection('photos').update(p.id, { era: '' })
-      list = eraDefs().map((e) => ({ ...e }))
+      list = editable()
       notify(a('eras.saved'))
       if (orphans.length) onchange()
     } catch (err) {
@@ -76,13 +87,14 @@
       {@const auto = autoEraOf(era.id)}
       <li class="row">
         <div class="order">
-          <button type="button" class="icon" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-          <button type="button" class="icon" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
         </div>
-        <input type="text" maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} bind:value={era.title} />
-        <input type="text" class="short" maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
-        <span class="count">{a('eras.photos', { n: counts[era.id] ?? 0 })}{#if era.id === PARTY_ERA} · {a('eras.hiddenWhenEmpty')}{/if}</span>
-        <button type="button" class="icon" aria-label={a('eras.remove')} title={a('eras.remove')} onclick={() => remove(i)}>✕</button>
+        <input type="text" class:auto={auto && !era.title} maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} bind:value={era.title} />
+        <input type="text" class="short" class:auto={auto && !era.years} maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
+        {#each others as l}<span class="tr-title"><TrField owner={era} key="title" lang={l} maxlength={60} main={era.title || autoEraOf(era.id, config(), l)?.title || ''} label={a('eras.eraTitle')} /></span>{/each}
+        <span class="count">{#if auto && !era.title && !era.years}<span class="tag" title={a('eras.autoHint')}>{a('eras.auto')}</span>{/if}{a('eras.photos', { n: counts[era.id] ?? 0 })}{#if era.id === PARTY_ERA}{` · ${a('eras.hiddenWhenEmpty')}`}{/if}</span>
+        <button type="button" class="icon-btn remove" aria-label={a('eras.remove')} title={a('eras.remove')} onclick={() => remove(i)}>✕</button>
       </li>
     {/each}
   </ol>
@@ -96,13 +108,13 @@
   h2 { font-size: 19px; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .row input { flex: 1 1 200px; width: auto; }
-  .row .short { flex: 0 1 150px; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+  .row .remove { grid-row: 1; grid-column: 4; }
   .order { display: flex; gap: 4px; }
-  .icon { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-  .icon:disabled { opacity: 0.35; cursor: default; }
-  .icon:hover:not(:disabled) { background: var(--sun); }
-  .count { font-size: 13px; color: var(--ink-soft); min-width: 90px; }
+  .tr-title { grid-column: 2 / 4; }
+  .count { grid-column: 2 / 4; font-size: 13px; color: var(--ink-soft); display: flex; gap: 8px; flex-wrap: wrap; }
+  .row input.auto { background: var(--lilac-2); }
+  .row input.auto::placeholder { color: var(--ink); opacity: 1; }
+  .tag { font-weight: 700; color: var(--plum); }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>

@@ -1,7 +1,8 @@
 import { site } from './site.svelte'
 import type { Era, EraDef, Person, Pronoun, SiteConfig, Theme } from './types'
 
-import { a, bundle, siteLang, uiLang, type Locale, type TextKey } from '../i18n/index.svelte'
+import { a, bundle, guestLang, uiLang, type Locale, type TextKey } from '../i18n/index.svelte'
+import { localizeEra } from './translate'
 import { PRONOUN_INDEX } from '../i18n/locales'
 
 export type { TextKey }
@@ -13,7 +14,7 @@ export function pronouns(lang: Locale = uiLang()): { id: Pronoun; label: string 
   return (Object.keys(labels) as Pronoun[]).map((id) => ({ id, label: labels[id] }))
 }
 
-export const DEFAULT_PERSON: Person = { name: '', pronoun: 'elle', birthYear: null, age: 30 }
+export const DEFAULT_PERSON: Person = { name: '', pronoun: 'she', birthYear: null, age: 30 }
 
 export const DEFAULT_THEME: Theme = { ground: '#F3EEFF', ink: '#1B1033', pink: '#FF4F9A', sun: '#FFD23F', plum: '#5B2A86', lilac: '#E4D9FF' }
 
@@ -24,11 +25,11 @@ export function themeFields(): { key: keyof Theme; label: string }[] {
 }
 
 export const ERA_DEFAULTS: { id: Era; from: number; to: number | null }[] = [
-  { id: 'debuts', from: 0, to: 6 },
-  { id: 'chouchous', from: 7, to: 14 },
-  { id: 'ado', from: 15, to: 21 },
-  { id: 'adulte', from: 22, to: null },
-  { id: 'soiree', from: -1, to: null },
+  { id: 'early', from: 0, to: 6 },
+  { id: 'childhood', from: 7, to: 14 },
+  { id: 'teen', from: 15, to: 21 },
+  { id: 'adult', from: 22, to: null },
+  { id: 'party', from: -1, to: null },
 ]
 
 export function person(config: SiteConfig | null = site.record?.config ?? null): Person {
@@ -37,10 +38,10 @@ export function person(config: SiteConfig | null = site.record?.config ?? null):
 
 /** The celebrated person's name, or the bracketed placeholder while it is not set. */
 export function displayName(): string {
-  return person().name || bundle(siteLang()).grammar.placeholders.name
+  return person().name || bundle(guestLang()).grammar.placeholders.name
 }
 
-export function fill(template: string, extra: Record<string, string | number> = {}, p: Person = person(), lang: Locale = siteLang()): string {
+export function fill(template: string, extra: Record<string, string | number> = {}, p: Person = person(), lang: Locale = guestLang()): string {
   const grammar = bundle(lang).grammar
   const ph = grammar.placeholders
   const vars: Record<string, string> = {
@@ -60,11 +61,11 @@ export function fill(template: string, extra: Record<string, string | number> = 
   })
 }
 
-export function defaultText(key: TextKey, lang: Locale = siteLang()): string {
+export function defaultText(key: TextKey, lang: Locale = guestLang()): string {
   return bundle(lang).template.texts[key]
 }
 
-export function customText(key: TextKey, lang: Locale = siteLang()): string {
+export function customText(key: TextKey, lang: Locale = guestLang()): string {
   return site.record?.config.texts?.[lang]?.[key] ?? ''
 }
 
@@ -77,7 +78,7 @@ export function brandName(): string {
   const custom = site.record?.config.brand?.name?.trim()
   if (custom) return custom
   const p = person()
-  return `${p.name || bundle(siteLang()).grammar.placeholders.name}${p.age}`
+  return `${p.name || bundle(guestLang()).grammar.placeholders.name}${p.age}`
 }
 
 export function brandLogo(): string {
@@ -90,13 +91,12 @@ export function brandLogo(): string {
 export const BUILTIN_ERA_IDS = ERA_DEFAULTS.map((e) => e.id)
 
 /** The era every gallery hides while it has no photo, so the guest page is not padded before the party. */
-export const PARTY_ERA = 'soiree'
+export const PARTY_ERA = 'party'
 
-function autoEra(id: string, config: SiteConfig | null): { title: string; years: string } | null {
+function autoEra(id: string, config: SiteConfig | null, lang: Locale): { title: string; years: string } | null {
   const def = ERA_DEFAULTS.find((e) => e.id === id)
   if (!def) return null
   const p = person(config)
-  const lang = config?.lang ?? siteLang()
   const party = p.birthYear ? p.birthYear + p.age : null
   let years = bundle(lang).grammar.placeholders.years
   if (p.birthYear && party) {
@@ -109,9 +109,11 @@ export function eraDefs(config: SiteConfig | null = site.record?.config ?? null)
   return config?.eras ?? ERA_DEFAULTS.map((e) => ({ id: e.id, title: '', years: '' }))
 }
 
-export function eras(config: SiteConfig | null = site.record?.config ?? null): { id: string; title: string; years: string }[] {
-  return eraDefs(config).map((def) => {
-    const auto = autoEra(def.id, config)
+/** Era titles in `lang`: the guest's language on the guest site, the default one in the backstage. */
+export function eras(config: SiteConfig | null = site.record?.config ?? null, lang: Locale = guestLang()): { id: string; title: string; years: string }[] {
+  return eraDefs(config).map((raw) => {
+    const def = localizeEra(raw, lang)
+    const auto = autoEra(def.id, config, lang)
     return { id: def.id, title: def.title.trim() || auto?.title || '', years: def.years.trim() || auto?.years || '' }
   })
 }
@@ -135,8 +137,8 @@ export function eraForYear(year: string, config: SiteConfig | null = site.record
   return best
 }
 
-export function autoEraOf(id: string, config: SiteConfig | null = site.record?.config ?? null): { title: string; years: string } | null {
-  return autoEra(id, config)
+export function autoEraOf(id: string, config: SiteConfig | null = site.record?.config ?? null, lang: Locale = config?.lang ?? guestLang()): { title: string; years: string } | null {
+  return autoEra(id, config, lang)
 }
 
 export function themeOf(config: SiteConfig | null = site.record?.config ?? null): Theme {
@@ -153,5 +155,5 @@ export function applyTheme(theme: Theme, logo: string = brandLogo(), title: stri
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
   if (icon) icon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`
   document.title = title
-  document.documentElement.lang = siteLang()
+  document.documentElement.lang = guestLang()
 }
