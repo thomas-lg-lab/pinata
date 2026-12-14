@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_BLOCKS, answerText, blockOn, formOf, mainOption, questionsOf } from '../rsvpForm'
+import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, mainOption, questionsOf } from '../rsvpForm'
 import type { FormItem, FormQuestion, SiteConfig } from '../types'
 
 const cfg = (form?: FormItem[]) => ({ rsvp: { maybe: true, form } }) as unknown as Pick<SiteConfig, 'rsvp'>
@@ -36,5 +36,16 @@ describe('mainOption', () => {
     expect(mainOption(q, 'Salad')).toBe('Salad')
     expect(mainOption(q, 'Pizza')).toBe('Pizza')
     expect(mainOption({ ...q, type: 'yesno' }, true)).toBe(true)
+  })
+})
+
+describe('cleanFormQuestion', () => {
+  it('drops empty options with their translations, so the rest still line up', () => {
+    const q: FormQuestion = { kind: 'question', id: 'q', type: 'choice', label: ' Entrée ', options: ['A', '', ' B', 'C'], comingOnly: false, tr: { en: { label: 'Starter', options: ['a', '', 'b ', 'c'] } } }
+    expect(cleanFormQuestion(q)).toMatchObject({ label: 'Entrée', options: ['A', 'B', 'C'], tr: { en: { label: 'Starter', options: ['a', 'b', 'c'] } } })
+  })
+
+  it('keeps no options for a question that is not a choice', () => {
+    expect(cleanFormQuestion({ kind: 'question', id: 'q', type: 'text', label: 'Q', options: ['x'], comingOnly: false }).options).toEqual([])
   })
 })

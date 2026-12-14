@@ -338,6 +338,8 @@ describe('guest languages', () => {
     assert.deepEqual(list.map((r) => [r.firstName, r.lang]), [['Kim', 'en'], ['Uwe', 'fr']])
     const switched = await api('PATCH', `/api/party/rsvp/${de.json.token}`, { body: { lang: 'en' } })
     assert.equal(switched.status, 200, switched.text)
+    const uwe = (await api('GET', `/api/collections/rsvps/records?filter=(firstName="Uwe")`, { token: adminToken })).json.items[0]
+    assert.equal(uwe.lang, 'en')
     assert.ok(en.json.token)
   })
 

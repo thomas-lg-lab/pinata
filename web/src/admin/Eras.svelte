@@ -11,7 +11,9 @@
   let { photos, onchange }: { photos: Photo[]; onchange: () => void } = $props()
 
   const others = $derived((config()?.langs ?? []).filter((l) => l !== config()?.lang))
-  let list = $state<EraDef[]>(eraDefs().map((e) => ({ ...e })))
+  // A deep copy: a shallow one would share each era's `tr` with the live config, so typing a translation would edit the site before saving.
+  const editable = () => $state.snapshot(eraDefs()) as EraDef[]
+  let list = $state<EraDef[]>(editable())
   let saving = $state(false)
   let error = $state('')
 
@@ -40,9 +42,16 @@
     list = BUILTIN_ERA_IDS.map((id) => ({ id, title: '', years: '' }))
   }
 
+  function trOf(e: EraDef): Pick<EraDef, 'tr'> {
+    const tr = Object.fromEntries(
+      Object.entries(e.tr ?? {}).flatMap(([l, t]) => (t?.title?.trim() ? [[l, { title: t.title.trim() }]] : [])),
+    ) as EraDef['tr']
+    return Object.keys(tr!).length ? { tr } : {}
+  }
+
   async function save() {
     error = ''
-    const clean = $state.snapshot(list).map((e) => ({ id: e.id, title: e.title.trim(), years: e.years.trim() }))
+    const clean = $state.snapshot(list).map((e) => ({ id: e.id, title: e.title.trim(), years: e.years.trim(), ...trOf(e) }))
     if (clean.some((e) => !e.title && !BUILTIN_ERA_IDS.includes(e.id))) {
       error = a('eras.titleRequired')
       notify(error, 'error')
@@ -54,7 +63,7 @@
       const orphans = photos.filter((p) => p.era && !kept.has(p.era))
       await saveConfig(() => ({ eras: clean }))
       for (const p of orphans) await pb.collection('photos').update(p.id, { era: '' })
-      list = eraDefs().map((e) => ({ ...e }))
+      list = editable()
       notify(a('eras.saved'))
       if (orphans.length) onchange()
     } catch (err) {

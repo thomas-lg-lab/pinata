@@ -4,7 +4,7 @@
 // so the page title and share tags are written into the HTML on the server.
 routerAdd('GET', '/{$}', (e) => {
   const { normalizeCode, accessRecord } = require(`${__hooks}/lib/access.js`)
-  const { siteConfig, langOf, pickLang, text } = require(`${__hooks}/lib/texts.js`)
+  const { siteConfig, langOf, text } = require(`${__hooks}/lib/texts.js`)
   const { escapeHtml } = require(`${__hooks}/lib/html.js`)
   const { calendarFile } = require(`${__hooks}/lib/calendar.js`)
   const site = siteConfig(e.app)

@@ -6,7 +6,7 @@
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { errorMessage } from '../lib/pb'
-  import { formOf } from '../lib/rsvpForm'
+  import { formOf, cleanFormQuestion } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
@@ -89,7 +89,7 @@
     saving = true
     error = ''
     const form = $state.snapshot(draft.rsvp.form ?? []).map((i) =>
-      i.kind === 'question' ? { ...i, label: i.label.trim(), options: i.type === 'choice' ? i.options.map((o) => o.trim()).filter(Boolean) : [] } : i,
+      i.kind === 'question' ? cleanFormQuestion(i) : i,
     )
     const invalid = form.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
       : form.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
