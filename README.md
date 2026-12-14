@@ -84,8 +84,9 @@ Adding a language is described in [docs/development.md](docs/development.md#addi
 
 A fresh install starts with bracketed values to fill in (`[NAME]`, `[VENUE NAME]`…), shown in the party
 language. An empty practical-info field is worked out when it can be (the displayed date and start time from
-the exact date, the Maps and Waze links from the address), hidden otherwise; only the date and the venue show a
-bracketed example while nothing stands in for them. The Before sending tab lists those.
+the exact date, the Maps and Waze links from the address), hidden otherwise. The date and start time without an
+exact date, and the venue, address and city while the whole place is empty, show a bracketed example instead. The
+Before sending tab lists those.
 
 ## Run it
 

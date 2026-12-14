@@ -38,11 +38,18 @@
     return [...byEra, { id: '', title: a('photos.noEra'), items: loose }].filter((g) => g.items.length)
   })
 
+  let moving = $state(false)
+
   async function move(items: Photo[], i: number, by: number) {
+    moving = true
     const order = [...items]
     ;[order[i], order[i + by]] = [order[i + by], order[i]]
-    await Promise.all(order.map((p, n) => ((n + 1) * 10 !== p.sort ? save(p, { sort: (n + 1) * 10 }) : null)))
-    load()
+    try {
+      await Promise.all(order.map((p, n) => ((n + 1) * 10 !== p.sort ? save(p, { sort: (n + 1) * 10 }) : null)))
+    } finally {
+      await load()
+      moving = false
+    }
   }
   const pendingCount = $derived(photos.filter((p) => p.status === 'pending').length)
 
@@ -136,8 +143,8 @@
         <img src={fileUrl(p, p.image, '480x0')} alt={p.caption} loading="lazy" />
         {#if view === 'approved' && group.items.length > 1}
           <div class="order">
-            <button type="button" class="icon-btn" aria-label={a('photos.moveEarlier')} title={a('photos.moveEarlier')} disabled={i === 0} onclick={() => move(group.items, i, -1)}>←</button>
-            <button type="button" class="icon-btn" aria-label={a('photos.moveLater')} title={a('photos.moveLater')} disabled={i === group.items.length - 1} onclick={() => move(group.items, i, 1)}>→</button>
+            <button type="button" class="icon-btn" aria-label={a('photos.moveEarlier')} title={a('photos.moveEarlier')} disabled={moving || i === 0} onclick={() => move(group.items, i, -1)}>←</button>
+            <button type="button" class="icon-btn" aria-label={a('photos.moveLater')} title={a('photos.moveLater')} disabled={moving || i === group.items.length - 1} onclick={() => move(group.items, i, 1)}>→</button>
           </div>
         {/if}
       </div>

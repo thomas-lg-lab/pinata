@@ -262,7 +262,7 @@
   .chips .chip { min-height: 44px; }
   .table-box { position: relative; overflow-x: auto; background: var(--white); border: 2px solid var(--ink); border-radius: 18px; }
   .table-wrap { container-type: inline-size; }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; }
+  table { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; }
   th, td { padding: 12px 10px; border-bottom: 1px solid var(--lilac); vertical-align: top; }
   thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-soft); }
   tbody tr:last-child > * { border-bottom: 0; }

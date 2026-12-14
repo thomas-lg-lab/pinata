@@ -69,7 +69,8 @@ export const admin = {
       Number(v.replies) ? `${v.replies} réponse${s(v.replies)}` : '',
       Number(v.scores) ? `${v.scores} score${s(v.scores)}` : '',
     ].filter(Boolean)
-    return `${found.join(' et ')} déjà enregistré${s(Number(v.replies) + Number(v.scores))} : supprime les tests avant d’envoyer le lien (réponses ici, scores dans Jeux).`
+    const done = Number(v.scores) ? `enregistré${s(Number(v.replies) + Number(v.scores))}` : `enregistrée${s(v.replies)}`
+    return `${found.join(' et ')} déjà ${done} : supprime les tests avant d’envoyer le lien (réponses ici, scores dans Jeux).`
   },
   'ready.hero': 'Photo d’accueil',
   'ready.hero.ok': 'Elle s’affiche en haut de l’accueil et dans l’aperçu de partage.',
