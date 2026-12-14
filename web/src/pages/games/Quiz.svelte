@@ -34,7 +34,7 @@
 </script>
 
 <div class="page">
-  <BackHome to="jeux" label={g('games.corner')} />
+  <BackHome to="games" label={g('games.corner')} />
   <h1>{t('game.quiz.title')}</h1>
   {#if questions.length === 0}
     <p class="card">{g('quiz.empty')}</p>

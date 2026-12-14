@@ -71,7 +71,7 @@
 </script>
 
 <div class="page">
-  <BackHome to="jeux" label={g('games.corner')} />
+  <BackHome to="games" label={g('games.corner')} />
   <section class="board">
     <div class="top"><h1>{t('game.tape.title')}</h1><span class="pill">{DURATION} s</span></div>
     <div class="stats" aria-live="polite">

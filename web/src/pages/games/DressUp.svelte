@@ -140,7 +140,7 @@
 </script>
 
 <div class="page">
-  <BackHome to="jeux" label={g('games.corner')} />
+  <BackHome to="games" label={g('games.corner')} />
   <div class="intro">
     <h1>{t('game.habille.title')}</h1>
     <p>{t('game.habille.lead')}</p>

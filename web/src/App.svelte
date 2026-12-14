@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GAME_PATHS } from './lib/routes'
+  import { GAME_PATHS, PAGES } from './lib/routes'
   import { tabShown } from './lib/layout'
   import { withPlaceholders } from './lib/placeholders'
   import Header from './components/Header.svelte'
@@ -45,7 +45,6 @@
     const timer = setTimeout(spotlight, 500)
     return () => clearTimeout(timer)
   })
-  const known = ['', 'info', 'reply', 'thanks', 'gallery', 'games', 'backstage']
 </script>
 
 {#if access.error || site.error}
@@ -76,7 +75,7 @@
   {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Quiz {c} />
   {:else if page === 'games' && arg === GAME_PATHS.habille && c.games.habille}<DressUp />
   {:else if page === 'games' && tabShown(c, 'games')}<GamesCorner {c} />
-  {:else if !known.includes(page) || page === 'thanks' || page === 'gallery' || page === 'games'}
+  {:else if !PAGES.includes(page) || page === 'thanks' || page === 'gallery' || page === 'games'}
     <div class="page lost">
       <h1>{g('app.lost')}</h1>
       <p>{t('misc.notFound')}</p>
