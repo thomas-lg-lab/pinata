@@ -8,7 +8,7 @@ every photo lives in that volume (`/data`, a SQLite database plus uploaded files
 - A machine that runs containers (Docker or podman).
 - A domain name and a reverse proxy that serves it over **HTTPS**. Guests' access cookie is only
   marked `Secure` when `APP_URL` starts with `https://`.
-- Optional: an OpenID Connect provider for organizer login (Authelia, Authentik, Keycloak, Google…),
+- Optional: an OpenID Connect provider for organizer login (Authentik, Keycloak, Google…),
   and an SMTP account to send guests their "change my reply" link.
 
 ## 1. Get the image
@@ -37,7 +37,7 @@ with the build override: `docker compose -f compose.yaml -f compose.build.yaml u
 
 The build compiles the front end and downloads PocketBase, checking it against the release
 checksums. Pin another PocketBase version with `--build-arg PB_VERSION=x.y.z`. The image runs as the
-non-root user `99:100` (`nobody:users`, the Unraid default); see [Volumes and permissions](#volumes-and-permissions).
+non-root user `99:100` (`nobody:users`); see [Volumes and permissions](#volumes-and-permissions).
 
 ## 2. Configure
 
@@ -179,7 +179,7 @@ Since the lab runtime contract, the container listens on **8080** and keeps its 
 Before pulling the new image, change both in your setup. The volume itself and its content stay as they are:
 
 - the volume: `-v pinata-data:/pb/pb_data` becomes `-v pinata-data:/data` (the same in `compose.yaml`
-  or an Unraid template);
+  or a container template);
 - the port: `-p 127.0.0.1:8090:8090` becomes `-p 127.0.0.1:8080:8080`, and your reverse proxy points
   at 8080.
 

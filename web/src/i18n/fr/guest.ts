@@ -195,7 +195,7 @@ export const guest = {
   'habille.download': 'Télécharger le chef-d\'œuvre',
   'habille.clear': 'Tout enlever',
   'habille.fileSuffix': 'relooke',
-  'ph.dateLabel': '[SAMEDI XX AVRIL]',
+  'ph.dateLabel': '[JOUR XX MOIS]',
   'ph.startLabel': '[19 h 00]',
   'ph.endLabel': '[HEURE DE FIN, vers 3 h]',
   'ph.venueName': '[NOM DU LIEU]',

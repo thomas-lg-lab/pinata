@@ -195,7 +195,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'habille.download': 'Download the masterpiece',
   'habille.clear': 'Clear it all',
   'habille.fileSuffix': 'makeover',
-  'ph.dateLabel': '[SATURDAY XX APRIL]',
+  'ph.dateLabel': '[DAY XX MONTH]',
   'ph.startLabel': '[7 pm]',
   'ph.endLabel': '[END TIME, around 3 am]',
   'ph.venueName': '[VENUE NAME]',

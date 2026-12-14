@@ -27,7 +27,7 @@ COPY pb/pb_hooks /pb/pb_hooks
 COPY --from=web /src/pb/pb_public /pb/pb_public
 ENV TZ=Europe/Paris
 # 8080, /data and /healthz are the lab cluster's runtime contract (thomas-lg-lab/gitops-lab); a plain Docker host
-# runs the same image unchanged. 99:100 is Unraid's nobody:users; the lab runs it as its own uid anyway.
+# runs the same image unchanged. 99:100 is nobody:users; the lab runs it as its own uid anyway.
 USER 99:100
 WORKDIR /pb
 VOLUME /data
