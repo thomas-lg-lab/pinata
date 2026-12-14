@@ -5,6 +5,7 @@
   import { href } from '../lib/router.svelte'
   import { pb } from '../lib/pb'
   import { config } from '../lib/site.svelte'
+  import { playableGames } from '../lib/layout'
   import { g } from '../i18n/index.svelte'
 
   let { token }: { token: string } = $props()
@@ -13,7 +14,8 @@
   let copied = $state(false)
   let firstName = $state('')
 
-  const games = $derived(config()?.games)
+  const c = $derived(config())
+  const games = $derived(c?.games)
   $effect(() => {
     if (token === 'preview') return
     pb.send<{ firstName: string }>(`/api/party/rsvp/${encodeURIComponent(token)}`, {})
@@ -60,7 +62,7 @@
     <div class="actions">
       {#if games?.tape}
         <a class="btn cta sunny" href={href(gamePath('tape'))}>{t('merci.cta')}</a>
-      {:else if games && Object.values(games).some(Boolean)}
+      {:else if c && playableGames(c).length > 0}
         <a class="btn cta sunny" href={href('games')}>{g('merci.ctaGames')}</a>
       {/if}
       <a class="home" href={href('')}>{g('common.backHome')}</a>

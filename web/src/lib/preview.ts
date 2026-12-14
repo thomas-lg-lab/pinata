@@ -13,10 +13,12 @@ export function initPreview(): void {
   started = true
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return
-    const data = e.data as { type?: string; texts?: SiteConfig['texts']; layout?: SiteConfig['layout']; key?: TextKey; path?: string }
-    if (data.type === 'preview:texts' && site.record && data.texts) {
-      site.record.config.texts = data.texts
+    const data = e.data as { type?: string; texts?: SiteConfig['texts']; layout?: SiteConfig['layout']; pages?: SiteConfig['pages']; key?: TextKey; path?: string }
+    // Unsaved changes from the backstage, shown in this preview only: texts, blocks and pages.
+    if (data.type === 'preview:texts' && site.record) {
+      if (data.texts) site.record.config.texts = data.texts
       if (data.layout) site.record.config.layout = data.layout
+      if (data.pages) site.record.config.pages = data.pages
     }
     if (data.type === 'preview:go' && data.path !== undefined && route.parts.join('/') !== data.path) {
       location.hash = `#/${data.path}`

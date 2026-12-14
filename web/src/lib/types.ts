@@ -101,6 +101,8 @@ export interface SiteConfig {
   jokes: { headRain: boolean; warning: boolean }
   messagesRevealDate: string
   rsvp: { maybe: boolean; maybeDeadline: string; form: FormItem[] | null }
+  /** Whole guest pages. Games has no switch of its own: its tab shows while a game is on. */
+  pages: { gallery: boolean; photoUpload: boolean }
 }
 
 export type FormBlockId = 'guests' | 'diet' | 'lodging' | 'carpool' | 'song' | 'message'

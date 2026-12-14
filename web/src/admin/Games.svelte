@@ -102,7 +102,6 @@
 <section class="card">
   <h2>{a('contents.jokes')}</h2>
   <label class="check"><input type="checkbox" bind:checked={draft.jokes.headRain} /> {fillUi('contents.headRain')}</label>
-  <label class="check"><input type="checkbox" bind:checked={draft.jokes.warning} /> {a('contents.warning')}</label>
 </section>
 
 <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>

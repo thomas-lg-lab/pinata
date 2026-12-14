@@ -4,6 +4,7 @@
   import { t, eras, fill, PARTY_ERA } from '../lib/person.svelte'
   import type { Photo } from '../lib/types'
   import { g } from '../i18n/index.svelte'
+  import { config } from '../lib/site.svelte'
 
   let photos = $state<Photo[]>([])
   let loaded = $state(false)
@@ -160,6 +161,7 @@
     </section>
   {/each}
 
+  {#if config()?.pages.photoUpload !== false}
   <section class="card night">
     <h2>{g('gallery.submitTitle')}</h2>
     <p>{t('gallery.submitText')}</p>
@@ -197,6 +199,7 @@
       <button class="btn sun" type="button" onclick={() => { showForm = true; sentCount = 0 }}>{sentCount ? g('gallery.sendMore') : g('gallery.propose')}</button>
     {/if}
   </section>
+  {/if}
 </div>
 
 {#if celebrate}

@@ -52,9 +52,9 @@ Nothing in the code is specific to one person. Everything is set from the backst
 | Replies | Guest replies, summaries (diets, logistics, playlist), CSV export |
 | Messages | Guests' messages, and the date until which they stay sealed |
 | Photos | Upload, review (publish, set aside, reject, download), gallery eras |
-| The party | Date and time, venue, optional end time and dress code (hidden when empty), a free list of "good to know" items (title and text, with suggestions such as parking or presents), the reply form (whether "maybe" is offered, which built-in blocks show and in what order, and custom questions: free text, yes/no or pick from a list), program, contacts |
+| The party | What guests see, with a phone-sized preview: switches for the gallery and for guests sending photos, and for each block of the home and practical info pages, in the order guests see them (the Games tab shows while a game is on). Then date and time, venue, optional end time and dress code (hidden when empty), a free list of "good to know" items (title and text, with suggestions such as parking or presents), the reply form (whether "maybe" is offered, which built-in blocks show and in what order, and custom questions: free text, yes/no or pick from a list), program, contacts |
 | Games | Enabled games and their settings (record, catchphrases, quiz), jokes, leaderboard and score moderation |
-| Pages and texts | Visible blocks and their order (home, practical info), and every sentence of the site. A phone-sized preview shows both before saving |
+| Pages and texts | Every sentence of the site. A phone-sized preview shows them before saving |
 | Look and access | Guest access code, site language, guest of honour (name, age, year of birth, pronouns), key images, site name and logo, colors |
 
 Each tab has a single Save button. Leaving a tab with unsaved changes asks for confirmation. Only file uploads
@@ -124,7 +124,7 @@ docker compose up -d
   the guest read and edit it. The token is also kept in the browser, so the home button becomes "Change my reply".
 - **Photos**: resized and re-encoded in the browser before upload, which strips EXIF metadata (GPS position
   included). An upload that bypasses the site would keep its metadata; it still waits for review and is never
-  published directly.
+  published directly. While the gallery or its sending switch is off, the server refuses guests' photos.
 - **Messages for the guest of honour**: the unsealing date is a courtesy, not a lock, since the guest of honour
   may be an organizer.
 - **Scores**: capped server-side (150 in Bonk the head, 400 in Catch them) and limited to 10 submissions per
