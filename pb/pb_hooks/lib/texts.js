@@ -27,6 +27,7 @@ const LANGS = {
       wrongCode: 'Ce n’est pas le bon code.',
       unknownLink: 'Lien inconnu.',
       maybeClosed: 'La réponse « peut-être » n’est plus proposée : choisis oui ou non.',
+      photosClosed: 'L’envoi de photos est fermé.',
       mail: (name, link) => '<p>Merci ' + name + ' !</p>' +
         '<p>Pour modifier ta réponse plus tard, garde ce lien : <a href="' + link + '">' + link + '</a></p>' +
         '<p>Il ne marche que pour toi, ne le partage pas.</p>',
@@ -54,6 +55,7 @@ const LANGS = {
       wrongCode: 'That’s not the right code.',
       unknownLink: 'Unknown link.',
       maybeClosed: '“Maybe” is no longer offered: please choose yes or no.',
+      photosClosed: 'Sending photos is closed.',
       mail: (name, link) => '<p>Thanks ' + name + '!</p>' +
         '<p>To change your reply later, keep this link: <a href="' + link + '">' + link + '</a></p>' +
         '<p>It only works for you, so don’t share it.</p>',

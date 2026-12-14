@@ -68,14 +68,14 @@
   {#if page === ''}<Home {c} />
   {:else if page === 'info'}<Info {c} />
   {:else if page === 'reply'}{#key arg}<Rsvp {c} token={arg} />{/key}
-  {:else if page === 'gallery'}<Gallery />
+  {:else if page === 'gallery' && c.pages.gallery}<Gallery />
   {:else if page === 'games' && arg === GAME_PATHS.tape && c.games.tape}<Bonk {c} />
   {:else if page === 'games' && arg === GAME_PATHS.attrape && c.games.attrape}<Catch {c} />
   {:else if page === 'games' && arg === GAME_PATHS.memory && c.games.memory}<Memory />
   {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Quiz {c} />
   {:else if page === 'games' && arg === GAME_PATHS.habille && c.games.habille}<DressUp />
   {:else if page === 'games'}<GamesCorner {c} />
-  {:else if !known.includes(page) || page === 'thanks'}
+  {:else if !known.includes(page) || page === 'thanks' || page === 'gallery'}
     <div class="page lost">
       <h1>{g('app.lost')}</h1>
       <p>{t('misc.notFound')}</p>

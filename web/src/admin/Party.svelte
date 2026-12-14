@@ -7,6 +7,10 @@
   import { errorMessage } from '../lib/pb'
   import { formOf } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
+  import GuestView from './GuestView.svelte'
+  import PhonePreview from './PhonePreview.svelte'
+  import { layoutsOf } from '../lib/layout'
+  import type { LayoutBlock, LayoutPage } from '../lib/types'
   import type { SiteConfig } from '../lib/types'
   import { a, g } from '../i18n/index.svelte'
 
@@ -25,11 +29,11 @@
     'signature',
   ] as const satisfies readonly (keyof SiteConfig)[]
   type TextField = (typeof text)[number]
-  type Draft = Pick<SiteConfig, TextField | 'program' | 'contacts' | 'rsvp' | 'infoItems'>
+  type Draft = Pick<SiteConfig, TextField | 'program' | 'contacts' | 'rsvp' | 'infoItems' | 'pages'> & { layout: Record<LayoutPage, LayoutBlock[]> }
 
   function read(): Draft {
     const c = $state.snapshot(config()!) as SiteConfig
-    return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) } }
+    return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages } }
   }
 
   function toLocal(iso: string): string {
@@ -45,6 +49,7 @@
   const infoBlockLink = '#/info?show=guest.infos.goodToKnow'
   let eventLocal = $state(toLocal(config()!.eventDate))
   let saving = $state(false)
+  let previewGo = $state({ path: '' })
   let error = $state('')
 
   const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), eventLocal })
@@ -85,6 +90,10 @@
   <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
 </div>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
+
+<div class="split">
+<div class="list">
+<GuestView bind:lists={draft.layout} bind:pages={draft.pages} onshow={(path) => (previewGo = { path })} />
 
 <section class="card">
   <h2>{a('contents.practical')}</h2>
@@ -181,10 +190,16 @@
   {/each}
   <button class="btn small" type="button" onclick={() => draft.contacts.push({ name: '', phone: '', note: '' })}>{a('contents.addContact')}</button>
 </section>
+</div>
+<PhonePreview layout={draft.layout} pages={draft.pages} go={previewGo} />
+</div>
 
 <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
 
 <style>
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 20px; align-items: start; }
+  .list { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  @media (max-width: 1180px) { .split { grid-template-columns: minmax(0, 1fr); } }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }

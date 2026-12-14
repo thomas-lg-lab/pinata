@@ -3,6 +3,8 @@
   import { href, route } from '../lib/router.svelte'
   import { savedToken } from '../lib/myrsvp'
   import { g } from '../i18n/index.svelte'
+  import { config } from '../lib/site.svelte'
+  import { tabShown } from '../lib/layout'
 
   const ICONS: Record<string, string> = {
     '': '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
@@ -19,10 +21,14 @@
     { path: '', label: g('nav.home') },
     { path: 'info', label: g('nav.infos') },
   ])
-  const right = $derived([
-    { path: 'gallery', label: g('nav.gallery') },
-    { path: 'games', label: g('nav.games') },
-  ])
+  const right = $derived(
+    ([
+      { path: 'gallery', label: g('nav.gallery') },
+      { path: 'games', label: g('nav.games') },
+    ] as const).filter((link) => { const c = config(); return !c || tabShown(c, link.path) }),
+  )
+  /** Empty slots keep the reply button in the middle when a page is switched off. */
+  const gaps = $derived(Math.max(0, left.length - right.length))
 </script>
 
 {#snippet icon(name: string, size: number)}
@@ -50,6 +56,7 @@
     {token ? g('nav.myReply') : g('nav.reply')}
   </a>
   {#each right as link}{@render tab(link)}{/each}
+  {#each { length: gaps } as _}<span class="tab gap" aria-hidden="true"></span>{/each}
 </nav>
 
 <style>
@@ -114,6 +121,7 @@
     font-weight: 700;
   }
   .tab[aria-current='page'] { background: var(--sun); }
+  .tab.gap { pointer-events: none; }
   .tab:hover:not([aria-current='page']) { background: var(--lilac); color: var(--ink); }
   .rsvp {
     flex: 1.2;

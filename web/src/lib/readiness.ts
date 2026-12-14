@@ -1,4 +1,5 @@
 import { playableQuiz } from './quiz'
+import { isShown } from './layout'
 import { config, siteImage } from './site.svelte'
 import { pb } from './pb'
 import { a, type AdminKey } from '../i18n/index.svelte'
@@ -7,7 +8,12 @@ import type { SiteConfig } from './types'
 export type Level = 'required' | 'recommended'
 export type Check = { id: string; level: Level; ok: boolean; title: string; detail: string; tab: string }
 
-const ESSENTIAL = ['dateLabel', 'startLabel', 'venueName', 'address', 'city', 'rsvpDeadline', 'signature'] as const satisfies readonly (keyof SiteConfig)[]
+const ESSENTIAL = ['dateLabel', 'startLabel', 'venueName', 'address', 'city', 'rsvpDeadline'] as const satisfies readonly (keyof SiteConfig)[]
+
+/** What the checklist asks for: nothing the organizers chose to hide from the guests. */
+export function essentialFields(c: SiteConfig): (keyof SiteConfig)[] {
+  return [...ESSENTIAL, ...(isShown(c, 'home', 'footer') ? (['signature'] as const) : [])]
+}
 
 function empty(c: SiteConfig, keys: readonly (keyof SiteConfig)[]): string[] {
   return keys.filter((k) => !String(c[k] ?? '').trim()).map((k) => a(`contents.${k}` as AdminKey))
@@ -30,7 +36,7 @@ export async function loadChecks(): Promise<Check[]> {
     count('rsvps'),
     count('scores'),
   ])
-  const essentials = empty(c, ESSENTIAL)
+  const essentials = empty(c, essentialFields(c))
   const usesFace = c.games.tape || c.games.attrape || c.games.habille
   const quizOk = playableQuiz(c).length > 0
 
@@ -40,15 +46,15 @@ export async function loadChecks(): Promise<Check[]> {
     check('eventDate', 'required', !!c.eventDate, 'party'),
     check('essentials', 'required', essentials.length === 0, 'party', { list: essentials.join(', ') }),
     check('testData', 'required', replies === 0 && scores === 0, 'replies', { replies, scores }),
-    check('hero', 'recommended', !!siteImage('hero'), 'appearance'),
+    ...(isShown(c, 'home', 'hero') ? [check('hero', 'recommended', !!siteImage('hero'), 'appearance')] : []),
     ...(usesFace ? [check('face', 'recommended', !!siteImage('face'), 'appearance')] : []),
     check('wink', 'recommended', !!siteImage('wink'), 'appearance'),
-    check('extras', 'recommended', c.infoItems.some((i) => i.title.trim() || i.text.trim()), 'party'),
-    check('program', 'recommended', c.program.some((p) => p.label.trim()), 'party'),
-    check('contacts', 'recommended', c.contacts.some((x) => x.name.trim() || x.phone.trim()), 'party'),
+    ...(isShown(c, 'infos', 'goodToKnow') ? [check('extras', 'recommended', c.infoItems.some((i) => i.title.trim() || i.text.trim()), 'party')] : []),
+    ...(isShown(c, 'infos', 'program') ? [check('program', 'recommended', c.program.some((p) => p.label.trim()), 'party')] : []),
+    ...(isShown(c, 'infos', 'contacts') ? [check('contacts', 'recommended', c.contacts.some((x) => x.name.trim() || x.phone.trim()), 'party')] : []),
     ...(c.games.quiz ? [check('quiz', 'recommended', quizOk, 'games')] : []),
     ...(c.games.memory ? [check('memory', 'recommended', published >= 3, 'photos', { n: published })] : []),
-    check('gallery', 'recommended', published > 0, 'photos', { n: published }),
+    ...(c.pages.gallery ? [check('gallery', 'recommended', published > 0, 'photos', { n: published })] : []),
   ]
 }
 

@@ -9,8 +9,6 @@
   import type { SiteConfig } from '../lib/types'
   import { placeOf, siteLink, type Place } from '../lib/spotlight'
   import { layoutsOf } from '../lib/layout'
-  import Blocks from './Blocks.svelte'
-  import type { LayoutPage } from '../lib/types'
 
   const keys = TEXT_KEYS
   const lang = siteLang()
@@ -20,9 +18,9 @@
   let filter = $state('')
   let saving = $state(false)
   let error = $state('')
-  let layout = $state(layoutsOf(config()))
-  let savedLayout = JSON.stringify(layoutsOf(config()))
-  const isDirty = () => keys.some((k) => texts[k].trim() !== customText(k, lang).trim()) || JSON.stringify($state.snapshot(layout)) !== savedLayout
+  /** Blocks and pages are switched in The party; this preview shows them as saved. */
+  const layout = $derived(layoutsOf(config()))
+  const isDirty = () => keys.some((k) => texts[k].trim() !== customText(k, lang).trim())
   guardUnsaved(isDirty)
 
   const changed = $derived(keys.filter((k) => texts[k].trim()).length)
@@ -92,20 +90,13 @@
     if (ready) post({ type: 'preview:texts', ...current })
   })
 
-  function showPage(page: LayoutPage) {
-    active = null
-    if (ready) post({ type: 'preview:go', path: page === 'home' ? '' : 'info' })
-  }
-
   async function save() {
     saving = true
     error = ''
     try {
       const mine = Object.fromEntries(Object.entries($state.snapshot(texts)).filter(([, v]) => v.trim()))
       const savedLang = lang
-      const newLayout = $state.snapshot(layout)
-      await saveConfig((fresh) => ({ texts: { ...fresh.texts, [savedLang]: mine }, layout: newLayout }))
-      savedLayout = JSON.stringify($state.snapshot(layout))
+      await saveConfig((fresh) => ({ texts: { ...fresh.texts, [savedLang]: mine } }))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)
@@ -125,7 +116,6 @@
 
 <div class="split">
 <div class="list">
-<Blocks bind:lists={layout} onpage={showPage} />
 
 <section class="card help">
   <p>{a('texts.intro', { n: changed })}</p>

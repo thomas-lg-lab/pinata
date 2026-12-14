@@ -11,7 +11,7 @@
   import type { Score } from '../lib/types'
   import type { SiteConfig } from '../lib/types'
   import { g } from '../i18n/index.svelte'
-  import { visibleBlocks } from '../lib/layout'
+  import { isShown, visibleBlocks } from '../lib/layout'
   import type { Snippet } from 'svelte'
 
   let { c }: { c: SiteConfig } = $props()
@@ -43,7 +43,7 @@
     }
   }
 
-  const blocks: Record<string, Snippet> = { intro, hero: heroBlock, countdown, rsvp, essentials, game, footer }
+  const blocks: Record<string, Snippet> = { intro, hero: heroBlock, countdown, rsvp, essentials, game, warning, footer }
 </script>
 
 <div class="page">
@@ -83,7 +83,7 @@
     <div class="grid">
       <div class="card"><span class="label">{g('common.when')}</span><strong>{c.dateLabel}</strong><span>{g('home.from', { time: c.startLabel })}</span></div>
       <div class="card"><span class="label">{g('common.where')}</span><strong>{c.venueName}</strong><span>{c.city}</span></div>
-      {#if c.dressCode.trim()}<div class="card sun span"><span class="label">{g('common.dressCode')}</span><strong>{c.dressCode}</strong></div>{/if}
+      {#if c.dressCode.trim() && isShown(c, 'infos', 'dressCode')}<div class="card sun span"><span class="label">{g('common.dressCode')}</span><strong>{c.dressCode}</strong></div>{/if}
     </div>
     <a class="more" href={href('info')}>{g('home.allInfos')}</a>
   </section>
@@ -100,11 +100,11 @@
     </section>
   {/if}
 {/snippet}
+{#snippet warning()}
+  <p class="warning"><strong>{g('home.warning')}</strong> {t('home.warning')}</p>
+{/snippet}
 {#snippet footer()}
   <footer>
-    {#if c.jokes.warning}
-      <p class="warning"><strong>{g('home.warning')}</strong> {t('home.warning')}</p>
-    {/if}
     <p class="muted">{g('home.signature', { by: c.signature })}</p>
   </footer>
 {/snippet}
@@ -141,6 +141,7 @@
   .game h2 { font-size: 20px; }
   .game-text { display: flex; flex-direction: column; gap: 4px; }
   footer { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
-  .warning { border: 2px dashed var(--ink); border-radius: 14px; padding: 12px; font-size: 13px; }
+  .warning { border: 2px dashed var(--ink); border-radius: 14px; padding: 12px; font-size: 13px; margin: 18px 0 0; }
+  .warning + footer { margin-top: 0; }
   footer .muted { font-size: 13px; }
 </style>
