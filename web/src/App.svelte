@@ -1,5 +1,6 @@
 <script lang="ts">
   import { GAME_PATHS } from './lib/routes'
+  import { tabShown } from './lib/layout'
   import { withPlaceholders } from './lib/placeholders'
   import Header from './components/Header.svelte'
   import Home from './pages/Home.svelte'
@@ -74,8 +75,8 @@
   {:else if page === 'games' && arg === GAME_PATHS.memory && c.games.memory}<Memory />
   {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Quiz {c} />
   {:else if page === 'games' && arg === GAME_PATHS.habille && c.games.habille}<DressUp />
-  {:else if page === 'games'}<GamesCorner {c} />
-  {:else if !known.includes(page) || page === 'thanks' || page === 'gallery'}
+  {:else if page === 'games' && tabShown(c, 'games')}<GamesCorner {c} />
+  {:else if !known.includes(page) || page === 'thanks' || page === 'gallery' || page === 'games'}
     <div class="page lost">
       <h1>{g('app.lost')}</h1>
       <p>{t('misc.notFound')}</p>

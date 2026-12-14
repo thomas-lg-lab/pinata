@@ -234,14 +234,17 @@ describe('guest uploads', () => {
   })
 
   it('refuses guest photos while sending or the gallery is switched off, not the organizers\' uploads', async () => {
-    for (const pages of [{ gallery: true, photoUpload: false }, { gallery: false, photoUpload: true }]) {
-      await patchConfig({ pages })
-      const res = await api('POST', '/api/collections/photos/records', { form: photo('pending') })
-      assert.equal(res.status, 403, res.text)
-      const own = await api('POST', '/api/collections/photos/records', { form: photo('approved'), token: adminToken })
-      assert.equal(own.status, 200, own.text)
+    try {
+      for (const pages of [{ gallery: true, photoUpload: false }, { gallery: false, photoUpload: true }]) {
+        await patchConfig({ pages })
+        const res = await api('POST', '/api/collections/photos/records', { form: photo('pending') })
+        assert.equal(res.status, 403, res.text)
+        const own = await api('POST', '/api/collections/photos/records', { form: photo('approved'), token: adminToken })
+        assert.equal(own.status, 200, own.text)
+      }
+    } finally {
+      await patchConfig({ pages: { gallery: true, photoUpload: true } })
     }
-    await patchConfig({ pages: { gallery: true, photoUpload: true } })
     assert.equal((await api('POST', '/api/collections/photos/records', { form: photo('pending') })).status, 200)
   })
 

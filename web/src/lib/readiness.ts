@@ -10,7 +10,10 @@ export type Check = { id: string; level: Level; ok: boolean; title: string; deta
 
 const ESSENTIAL = ['dateLabel', 'startLabel', 'venueName', 'address', 'city', 'rsvpDeadline'] as const satisfies readonly (keyof SiteConfig)[]
 
-/** What the checklist asks for: nothing the organizers chose to hide from the guests. */
+/**
+ * What the checklist asks for. The signature shows only in the footer, so it counts while the footer is on;
+ * the other fields also reach guests outside the blocks (reply page, calendar file), so they always count.
+ */
 export function essentialFields(c: SiteConfig): (keyof SiteConfig)[] {
   return [...ESSENTIAL, ...(isShown(c, 'home', 'footer') ? (['signature'] as const) : [])]
 }
