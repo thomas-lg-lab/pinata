@@ -48,7 +48,7 @@ routerUse((e) => {
       return e.next()
     } catch (_) {}
   }
-  return e.json(403, { status: 403, message: message(e.app, 'accessRequired'), data: { access: 'required' } })
+  return e.json(403, { status: 403, message: message(e.app, 'accessRequired', e), data: { access: 'required' } })
 })
 
 onRealtimeSubscribeRequest((e) => {
@@ -56,7 +56,7 @@ onRealtimeSubscribeRequest((e) => {
   const { message } = require(`${__hooks}/lib/texts.js`)
   const onlyOAuth = e.subscriptions.every((s) => s.indexOf('@oauth2') === 0)
   if (!onlyOAuth && !hasAccess(e)) {
-    throw new ForbiddenError(message(e.app, 'accessRequired'))
+    throw new ForbiddenError(message(e.app, 'accessRequired', e))
   }
   e.next()
 })

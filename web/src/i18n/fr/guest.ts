@@ -17,6 +17,7 @@ export const guest = {
   'app.down': 'Le site fait la sieste. Réessaie dans quelques minutes.',
   'app.lost': 'Perdu ?',
 
+  'lang.label': 'Langue',
   'nav.main': 'Menu principal',
   'nav.home': 'Accueil',
   'nav.infos': 'Infos',

@@ -25,8 +25,24 @@ export function newQuestion(): FormQuestion {
   return { kind: 'question', id: 'q' + Math.random().toString(36).slice(2, 10), type: 'text', label: '', options: [], comingOnly: true }
 }
 
+/** A choice answer as its main option: one saved before the default language changed may still hold the other language's. */
+export function mainOption(q: FormQuestion, value: string | boolean | undefined): string | boolean | undefined {
+  if (q.type !== 'choice' || typeof value !== 'string' || q.options.includes(value)) return value
+  for (const tr of Object.values(q.tr ?? {})) {
+    const i = tr?.options?.indexOf(value) ?? -1
+    if (i !== -1 && q.options[i] !== undefined) return q.options[i]
+  }
+  return value
+}
+
+export function mainAnswers(questions: FormQuestion[], answers: Record<string, string | boolean>): Record<string, string | boolean> {
+  const out = { ...answers }
+  for (const q of questions) if (out[q.id] !== undefined) out[q.id] = mainOption(q, out[q.id])!
+  return out
+}
+
 export function answerText(q: FormQuestion, value: string | boolean | undefined, yes: string, no: string): string {
   if (value === undefined || value === '') return ''
   if (q.type === 'yesno') return value === true ? yes : value === false ? no : ''
-  return String(value)
+  return String(mainOption(q, value))
 }

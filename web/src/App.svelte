@@ -23,7 +23,8 @@
   import { route, href } from './lib/router.svelte'
   import { site, loadSite } from './lib/site.svelte'
   import { t, applyTheme, themeOf } from './lib/person.svelte'
-  import { g } from './i18n/index.svelte'
+  import { g, guestLang } from './i18n/index.svelte'
+  import { localizeConfig } from './lib/translate'
 
   async function start() {
     if (await checkAccess()) {
@@ -35,7 +36,7 @@
 
   const page = $derived(route.parts[0] ?? '')
   const arg = $derived(route.parts[1] ?? '')
-  const c = $derived(site.record ? withPlaceholders(site.record.config) : undefined)
+  const c = $derived(site.record ? withPlaceholders(localizeConfig(site.record.config, guestLang())) : undefined)
   $effect(() => {
     if (site.record) applyTheme(themeOf(site.record.config))
   })

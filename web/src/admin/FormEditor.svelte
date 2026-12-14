@@ -1,9 +1,10 @@
 <script lang="ts">
   import { newQuestion, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
   import type { FormItem, QuestionType } from '../lib/types'
-  import { a } from '../i18n/index.svelte'
+  import { a, type Locale } from '../i18n/index.svelte'
+  import TrField from './TrField.svelte'
 
-  let { items = $bindable() }: { items: FormItem[] } = $props()
+  let { items = $bindable(), others = [] }: { items: FormItem[]; others?: Locale[] } = $props()
 
   const TYPES: QuestionType[] = ['text', 'yesno', 'choice']
 
@@ -44,10 +45,12 @@
             </select>
             <input type="text" maxlength="160" aria-label={a('form.label')} placeholder={a('form.labelPlaceholder')} bind:value={item.label} />
           </div>
+          {#each others as l}<TrField owner={item} key="label" lang={l} maxlength={160} main={item.label} label={a('form.label')} />{/each}
           {#if item.type === 'choice'}
             <label class="field small">{a('form.options')}
               <textarea rows="3" placeholder={a('form.optionsPlaceholder')} value={item.options.join('\n')} oninput={(e) => (item.options = e.currentTarget.value.split('\n'))}></textarea>
             </label>
+            {#each others as l}<TrField owner={item} key="options" lang={l} lines main={item.options.join('\n')} label={a('form.options')} />{/each}
           {/if}
           <label class="inline"><input type="checkbox" bind:checked={item.comingOnly} /> {a('form.comingOnly')}</label>
         </div>

@@ -3,12 +3,13 @@
   import { loadSite } from '../lib/site.svelte'
   import { applyTheme, DEFAULT_THEME, t } from '../lib/person.svelte'
   import { errorMessage } from '../lib/pb'
-  import { g } from '../i18n/index.svelte'
+  import { g, guestLang } from '../i18n/index.svelte'
+  import GuestLang from '../components/GuestLang.svelte'
 
   let { preview = false }: { preview?: boolean } = $props()
 
-  const title = $derived(preview ? t('gate.title') : access.info?.title)
-  const text = $derived(preview ? t('gate.text') : access.info?.text)
+  const title = $derived(preview ? t('gate.title') : access.info?.gate[guestLang()]?.title)
+  const text = $derived(preview ? t('gate.text') : access.info?.gate[guestLang()]?.text)
 
   const COLORS = ['var(--sun)', 'var(--pink)', 'var(--ink)', 'var(--lilac-3)', 'var(--white)', 'var(--plum)']
 
@@ -34,7 +35,7 @@
 
   $effect(() => {
     const info = access.info
-    if (info && !preview) applyTheme({ ...DEFAULT_THEME, ...info.theme }, '', info.title)
+    if (info && !preview) applyTheme({ ...DEFAULT_THEME, ...info.theme }, '', title)
   })
 
   async function submit(e: SubmitEvent) {
@@ -66,6 +67,7 @@
 </script>
 
 <main class="gate" class:opening>
+  {#if !preview}<div class="lang-corner"><GuestLang /></div>{/if}
   <form class="card" class:shake onsubmit={submit}>
     <span class="lock" aria-hidden="true">{opening ? '🔓' : shake ? '🙅' : '🔐'}</span>
     <h1>{title}</h1>
@@ -88,6 +90,7 @@
 <style>
   .gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; overflow: hidden; position: relative; }
   .gate > * { grid-area: 1 / 1; }
+  .lang-corner { position: absolute; top: 16px; right: 18px; }
   form { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; text-align: center; }
   .lock { font-size: 44px; }
   h1 { font-size: 34px; line-height: 1.05; }

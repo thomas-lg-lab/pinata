@@ -17,6 +17,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'app.down': 'The site is having a nap. Try again in a few minutes.',
   'app.lost': 'Lost?',
 
+  'lang.label': 'Language',
   'nav.main': 'Main menu',
   'nav.home': 'Home',
   'nav.infos': 'Info',

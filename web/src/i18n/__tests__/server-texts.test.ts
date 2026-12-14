@@ -1,46 +1,78 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
-import { describe, expect, it } from 'vitest'
-import { LOCALE_IDS, type Locale } from '../locales'
-import { texts as frTexts } from '../fr/template'
-import { texts as enTexts } from '../en/template'
-import { grammar as frGrammar } from '../fr/grammar'
-import { grammar as enGrammar } from '../en/grammar'
-import type { Pronoun } from '../../lib/types'
+import { build } from 'vite'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { LANGS as SOURCE, SERVER_TEXT_KEYS } from '../server'
+import { LOCALE_IDS } from '../locales'
 
-// The server keeps its own copy of a few texts and of the grammar (pb/pb_hooks/lib/texts.js):
-// these tests catch the two drifting apart.
-type ServerLang = {
-  texts: Record<string, string>
-  vars: (p: { name: string; age: string; birth: string; year: string; pronoun: Pronoun }) => Record<string, string>
+const web = fileURLToPath(new URL('../../..', import.meta.url))
+const out = mkdtempSync(join(tmpdir(), 'pinata-i18n-'))
+
+type Bundle = typeof import('../server')
+type Texts = {
+  langOf: (config: object) => string
+  offeredLangs: (config: object) => string[]
+  pickLang: (config: object, lang: unknown) => string
+  requestLang: (e: object, config: object) => string
+  text: (config: object, key: string, lang?: string) => string
 }
-const source = readFileSync(fileURLToPath(new URL('../../../../pb/pb_hooks/lib/texts.js', import.meta.url)), 'utf8')
-const sandbox = { module: { exports: {} as { LANGS: Record<Locale, ServerLang> } }, require: () => ({}), __hooks: '' }
-runInNewContext(source, sandbox)
-const { LANGS } = sandbox.module.exports
 
-const web = { fr: { texts: frTexts, grammar: frGrammar }, en: { texts: enTexts, grammar: enGrammar } }
+// PocketBase runs hooks in goja: no require beyond its own, and no Intl. The sandbox has neither.
+function run<T>(source: string, require: (path: string) => unknown = () => ({})): T {
+  const sandbox = { module: { exports: {} as T }, exports: {} as T, require, __hooks: '/hooks', Intl: undefined }
+  sandbox.module.exports = sandbox.exports
+  runInNewContext(source, sandbox)
+  return sandbox.module.exports
+}
 
-describe.each(LOCALE_IDS)('server texts (%s)', (lang) => {
-  it('exists for every site language', () => {
-    expect(LANGS[lang]).toBeDefined()
+let bundle: Bundle
+let texts: Texts
+
+beforeAll(async () => {
+  await build({ configFile: join(web, 'vite.hooks.config.ts'), root: web, logLevel: 'silent', build: { outDir: out } })
+  bundle = run<Bundle>(readFileSync(join(out, 'i18n.js'), 'utf8'))
+  const textsSource = readFileSync(join(web, '../pb/pb_hooks/lib/texts.js'), 'utf8')
+  texts = run<Texts>(textsSource, (path) => (path.endsWith('/lib/i18n.js') ? bundle : {}))
+}, 30000)
+
+afterAll(() => rmSync(out, { recursive: true, force: true }))
+
+const header = (value: string) => ({ request: { header: { get: () => value } } })
+const party = { lang: 'fr', langs: ['fr', 'en'], person: { name: 'Mia', age: 31, pronoun: 'she', birthYear: 1996 } }
+
+describe('the generated server texts', () => {
+  it.each(LOCALE_IDS)('carry the site texts and messages (%s)', (lang) => {
+    for (const key of SERVER_TEXT_KEYS) expect(bundle.LANGS[lang].texts[key], key).toBe(SOURCE[lang].texts[key])
+    expect(bundle.LANGS[lang].messages.wrongCode).toBe(SOURCE[lang].messages.wrongCode)
+    expect(bundle.LANGS[lang].messages.mail('Léa', 'https://x/#/reply/t')).toContain('https://x/#/reply/t')
   })
 
-  it('matches the default template texts', () => {
-    for (const [key, value] of Object.entries(LANGS[lang].texts)) {
-      expect(web[lang].texts[key as keyof typeof frTexts], key).toBe(value)
-    }
+  it('fill templates without Intl, in each language', () => {
+    expect(texts.text(party, 'share.title', 'fr')).toBe('Mia a 31 ans')
+    expect(texts.text(party, 'mail.subject', 'en')).toBe('Your reply for Mia’s 31st birthday')
+    expect(texts.text({ ...party, texts: { en: { 'gate.title': 'Hi {name}' } } }, 'gate.title', 'en')).toBe('Hi Mia')
+  })
+})
+
+describe('the server language', () => {
+  it('offers the default language first, without duplicates or unknown ones', () => {
+    expect(texts.offeredLangs({ lang: 'en', langs: ['fr', 'en', 'de'] })).toEqual(['en', 'fr'])
+    expect(texts.offeredLangs({})).toEqual(['fr'])
   })
 
-  it.each(['she', 'he', 'they'] as Pronoun[])('gives the same variables as the site grammar (%s)', (pronoun) => {
-    for (const age of [1, 2, 3, 11, 12, 13, 21, 22, 30, 101, 111]) {
-      const server = LANGS[lang].vars({ name: 'Mia', age: String(age), birth: '1997', year: '2027', pronoun })
-      const site = web[lang].grammar.vars({ name: 'Mia', age, birth: '1997', year: '2027', pronoun })
-      for (const [key, value] of Object.entries(server)) {
-        expect(site[key], `${key} at ${age}`).toBe(String(value))
-      }
-    }
+  it('keeps a language only when the party offers it', () => {
+    expect(texts.pickLang(party, 'en')).toBe('en')
+    expect(texts.pickLang({ lang: 'fr' }, 'en')).toBe('fr')
+    expect(texts.pickLang(party, 'de')).toBe('fr')
+  })
+
+  it('follows the first offered language of Accept-Language', () => {
+    expect(texts.requestLang(header('de-DE,en-GB;q=0.8,fr;q=0.5'), party)).toBe('en')
+    expect(texts.requestLang(header('en'), { lang: 'fr' })).toBe('fr')
+    expect(texts.requestLang(header(''), { lang: 'en' })).toBe('en')
   })
 })

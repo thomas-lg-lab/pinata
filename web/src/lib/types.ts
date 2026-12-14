@@ -1,5 +1,8 @@
 import type { Locale } from '../i18n/locales'
 
+/** Translations typed by the organizers, by language; an empty one falls back to the main value. */
+export type Tr<T> = Partial<Record<Locale, Partial<T>>>
+
 export type Presence = 'yes' | 'no' | 'maybe'
 
 export interface Rsvp {
@@ -17,6 +20,7 @@ export interface Rsvp {
   artist: string
   message: string
   answers: Record<string, string | boolean>
+  lang: Locale
 }
 
 export interface RsvpRecord extends Rsvp {
@@ -28,23 +32,28 @@ export interface RsvpRecord extends Rsvp {
 export interface InfoItem {
   title: string
   text: string
+  tr?: Tr<{ title: string; text: string }>
 }
 
 export interface Contact {
   name: string
   phone: string
   note: string
+  tr?: Tr<{ note: string }>
 }
 
 export interface ProgramItem {
   time: string
   label: string
+  tr?: Tr<{ time: string; label: string }>
 }
 
 export interface QuizQuestion {
   q: string
   answers: string[]
   correct: number
+  /** Answers line up with the main ones by index, so `correct` holds in every language. */
+  tr?: Tr<{ q: string; answers: string[] }>
 }
 
 export type GameId = 'bonk' | 'catch' | 'memory' | 'quiz' | 'dressUp'
@@ -67,8 +76,19 @@ export interface Theme {
   lilac: string
 }
 
+/** Party-wide texts that can be translated; maybeDeadline is rsvp.maybeDeadline's. */
+export const TRANSLATED_FIELDS = [
+  'dateLabel', 'startLabel', 'endLabel', 'venueName', 'address', 'dressCode', 'dressCodeText', 'rsvpDeadline', 'signature', 'maybeDeadline',
+] as const
+export type TranslatedField = (typeof TRANSLATED_FIELDS)[number]
+export type ConfigTexts = Record<TranslatedField, string> & { quotes: string[] }
+
 export interface SiteConfig {
+  /** The default language: the one the main values are typed in, and what a guest gets without a choice. */
   lang: Locale
+  /** Languages offered to guests, the default one first. */
+  langs: Locale[]
+  tr: Tr<ConfigTexts>
   person: Person
   brand: { name: string; logo: string }
   theme: Theme
@@ -110,8 +130,8 @@ export interface SiteConfig {
 export type FormBlockId = 'guests' | 'diet' | 'lodging' | 'carpool' | 'song' | 'message'
 export type QuestionType = 'text' | 'yesno' | 'choice'
 export interface FormBlock { kind: 'block'; id: FormBlockId; on: boolean }
-/** Labels and options are typed by the organizers and shown as written, in any language. */
-export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; comingOnly: boolean }
+/** A choice answer is stored as the main option, whatever language the guest saw it in. */
+export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
 export type FormItem = FormBlock | FormQuestion
 
 export type Era = string
@@ -121,6 +141,7 @@ export interface EraDef {
   id: string
   title: string
   years: string
+  tr?: Tr<{ title: string }>
 }
 
 export interface Photo {

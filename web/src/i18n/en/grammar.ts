@@ -8,9 +8,12 @@ const FORMS = {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+// Plain arithmetic, not Intl.PluralRules: the server builds the same texts from this file, and its JavaScript engine has no Intl.
 function ordinal(n: number): string {
-  const suffix = new Intl.PluralRules('en', { type: 'ordinal' }).select(n)
-  return `${n}${{ one: 'st', two: 'nd', few: 'rd' }[suffix as 'one' | 'two' | 'few'] ?? 'th'}`
+  const mod100 = n % 100
+  const mod10 = n % 10
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`
+  return `${n}${mod10 === 1 ? 'st' : mod10 === 2 ? 'nd' : mod10 === 3 ? 'rd' : 'th'}`
 }
 
 export const grammar: Grammar = {

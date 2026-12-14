@@ -1,6 +1,6 @@
 import { pb, fileUrl } from './pb'
 import type { SiteConfig } from './types'
-import { isLocale } from '../i18n/locales'
+import { isLocale, type Locale } from '../i18n/locales'
 
 interface SiteRecord {
   id: string
@@ -29,13 +29,16 @@ const TEXT_FIELDS = [
 
 function normalize(record: SiteRecord): SiteRecord {
   const c = record.config as Partial<SiteConfig>
+  const lang: Locale = isLocale(c.lang) ? c.lang : 'fr'
   record.config = {
     ...c,
     person: { name: '', pronoun: 'she', birthYear: null, age: 30, ...c.person },
     brand: { name: '', logo: '', ...c.brand },
     eras: Array.isArray(c.eras) ? c.eras : null,
     layout: c.layout ?? {},
-    lang: isLocale(c.lang) ? c.lang : 'fr',
+    lang,
+    langs: [...new Set([lang, ...(Array.isArray(c.langs) ? c.langs : []).filter(isLocale)])],
+    tr: c.tr && typeof c.tr === 'object' ? c.tr : {},
     texts: c.texts ?? {},
     hostRecord: c.hostRecord ?? { bonk: null, catch: null },
     infoItems: Array.isArray(c.infoItems) ? c.infoItems : [],

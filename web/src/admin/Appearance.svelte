@@ -9,9 +9,20 @@
   import { a, LOCALES, LOCALE_IDS, type Locale } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
+  import { swapDefaultLang } from '../lib/translate'
 
   const start = $state.snapshot(config()!) as SiteConfig
   let lang = $state<Locale>(start.lang)
+  /** Every offered language, the default one included, so changing the default keeps the previous one offered. */
+  let offered = $state<Locale[]>([...start.langs])
+  const langs = $derived<Locale[]>([lang, ...offered.filter((l) => l !== lang)])
+  function setDefault(next: Locale) {
+    if (!offered.includes(lang)) offered.push(lang)
+    lang = next
+  }
+  function toggle(id: Locale, on: boolean) {
+    offered = on ? [...offered, id] : offered.filter((l) => l !== id)
+  }
   let person = $state({ ...start.person })
   let brand = $state({ ...start.brand })
   let theme = $state(themeOf(start))
@@ -32,7 +43,7 @@
       .catch((err) => (error = errorMessage(err)))
   })
 
-  const snapshot = () => JSON.stringify({ lang, person: $state.snapshot(person), brand: $state.snapshot(brand), theme: $state.snapshot(theme) })
+  const snapshot = () => JSON.stringify({ langs, person: $state.snapshot(person), brand: $state.snapshot(brand), theme: $state.snapshot(theme) })
   let baseline = snapshot()
   guardUnsaved(() => snapshot() !== baseline || code.trim() !== savedCode)
 
@@ -50,8 +61,10 @@
     error = ''
     try {
       if (!accessId && code.trim() !== savedCode) throw new Error(a('access.unavailable'))
-      await saveConfig(() => ({
+      await saveConfig((fresh) => ({
+          ...swapDefaultLang(fresh, lang),
           lang,
+          langs,
           person: { ...$state.snapshot(person), name: person.name.trim(), age: Number(person.age) || 0, birthYear: person.birthYear ? Number(person.birthYear) : null },
           brand: { name: brand.name.trim(), logo: brand.logo.trim() },
           theme: $state.snapshot(theme),
@@ -106,9 +119,18 @@
 <section class="card">
   <h2>{a('identity.lang')}</h2>
   <p class="muted">{a('identity.langHelp')}</p>
-  <label class="field">{a('identity.langLabel')}
-    <select bind:value={lang}>{#each LOCALE_IDS as id}<option value={id}>{LOCALES[id].label}</option>{/each}</select>
-  </label>
+  <div class="cols">
+    <label class="field">{a('identity.langLabel')}
+      <select value={lang} onchange={(e) => setDefault(e.currentTarget.value as Locale)}>{#each LOCALE_IDS as id}<option value={id}>{LOCALES[id].label}</option>{/each}</select>
+    </label>
+    <fieldset class="field also">
+      <legend>{a('identity.langsAlso')}</legend>
+      {#each LOCALE_IDS.filter((id) => id !== lang) as id}
+        <label class="inline"><input type="checkbox" checked={langs.includes(id)} onchange={(e) => toggle(id, e.currentTarget.checked)} /> {LOCALES[id].label}</label>
+      {/each}
+    </fieldset>
+  </div>
+  {#if lang !== config()?.lang}<p class="muted">{a('identity.langSwap')}</p>{/if}
 </section>
 
 <section class="card">
@@ -163,6 +185,10 @@
   .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }
+  .also { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .also legend { padding: 0; margin-bottom: 6px; }
+  .inline { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; cursor: pointer; }
+  .inline input { width: 20px; height: 20px; min-height: 0; accent-color: var(--pink); }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .preview { background: var(--lilac-2); border-radius: 12px; padding: 10px 12px; font-weight: 500; }
   .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }

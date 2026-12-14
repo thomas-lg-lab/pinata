@@ -1,15 +1,18 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
-const { LANGS, siteConfig, langOf, message, text } = require(`${__hooks}/lib/texts.js`)
+const { LANGS, siteConfig, pickLang, text } = require(`${__hooks}/lib/texts.js`)
 const { escapeHtml } = require(`${__hooks}/lib/html.js`)
 
 const RSVP_FIELDS = ['firstName', 'lastName', 'contact', 'presence', 'guests', 'guestNames', 'diet', 'lodging', 'carpoolOffer', 'carpoolNeed', 'song', 'artist', 'message']
 
 function applyRsvp(app, record, body) {
+  const config = siteConfig(app).config
+  const lang = pickLang(config, body.lang || record.getString('lang'))
   const previous = record.getString('presence')
-  if (body.presence === 'maybe' && previous !== 'maybe' && (siteConfig(app).config.rsvp || {}).maybe === false) {
-    throw new BadRequestError(message(app, 'maybeClosed'))
+  if (body.presence === 'maybe' && previous !== 'maybe' && (config.rsvp || {}).maybe === false) {
+    throw new BadRequestError(LANGS[lang].messages.maybeClosed)
   }
+  record.set('lang', lang)
   for (const key of RSVP_FIELDS) {
     if (body[key] !== undefined) {
       record.set(key, body[key])
@@ -49,6 +52,26 @@ function mailAllowed(app, address) {
   return true
 }
 
+// A choice answer is stored as the main option; one in a translation (the guest's language, or the main language
+// before the organizers changed it) is mapped to the main option at the same index.
+function mainOption(q, value) {
+  const options = q.options || []
+  if (typeof value !== 'string') {
+    return null
+  }
+  if (options.indexOf(value) !== -1) {
+    return value
+  }
+  const tr = q.tr || {}
+  for (const lang of Object.keys(tr)) {
+    const i = ((tr[lang] || {}).options || []).indexOf(value)
+    if (i !== -1 && i < options.length) {
+      return options[i]
+    }
+  }
+  return null
+}
+
 function cleanAnswers(app, answers) {
   const form = (siteConfig(app).config.rsvp || {}).form
   const questions = Array.isArray(form) ? form.filter((i) => i && i.kind === 'question' && i.id) : []
@@ -59,7 +82,8 @@ function cleanAnswers(app, answers) {
     if (q.type === 'yesno') {
       if (value === true || value === false) out[q.id] = value
     } else if (q.type === 'choice') {
-      if (typeof value === 'string' && (q.options || []).indexOf(value) !== -1) out[q.id] = value
+      const option = mainOption(q, value)
+      if (option !== null) out[q.id] = option
     } else if (typeof value === 'string' && value.trim()) {
       out[q.id] = value.slice(0, 500)
     }
@@ -99,11 +123,12 @@ function sendEditLink(app, record) {
   const link = settings.meta.appURL.replace(/\/$/, '') + '/#/reply/' + record.getString('token')
   const name = record.getString('firstName')
   const config = siteConfig(app).config
+  const lang = pickLang(config, record.getString('lang'))
   const mail = new MailerMessage({
-    from: { address: settings.meta.senderAddress, name: text(config, 'mail.sender') },
+    from: { address: settings.meta.senderAddress, name: text(config, 'mail.sender', lang) },
     to: [{ address: contact }],
-    subject: text(config, 'mail.subject'),
-    html: LANGS[langOf(config)].messages.mail(escapeHtml(name), link),
+    subject: text(config, 'mail.subject', lang),
+    html: LANGS[lang].messages.mail(escapeHtml(name), link),
   })
   try {
     app.newMailClient().send(mail)
