@@ -90,8 +90,8 @@
   })
 
   $effect(() => {
-    const config = { texts: draft(), layout: $state.snapshot(layout) }
-    if (ready) post({ type: 'preview:config', config, lang })
+    const preview = { texts: draft(), layout: $state.snapshot(layout) }
+    if (ready) post({ type: 'preview:config', config: preview, lang })
   })
 
   async function save() {
