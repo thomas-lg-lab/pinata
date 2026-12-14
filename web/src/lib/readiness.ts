@@ -46,7 +46,7 @@ export async function loadChecks(): Promise<Check[]> {
     check('eventDate', 'required', !!c.eventDate, 'party'),
     check('essentials', 'required', essentials.length === 0, 'party', { list: essentials.join(', ') }),
     check('testData', 'required', replies === 0 && scores === 0, 'replies', { replies, scores }),
-    ...(isShown(c, 'home', 'hero') ? [check('hero', 'recommended', !!siteImage('hero'), 'appearance')] : []),
+    check('hero', 'recommended', !!siteImage('hero'), 'appearance'),
     ...(usesFace ? [check('face', 'recommended', !!siteImage('face'), 'appearance')] : []),
     check('wink', 'recommended', !!siteImage('wink'), 'appearance'),
     ...(isShown(c, 'infos', 'goodToKnow') ? [check('extras', 'recommended', c.infoItems.some((i) => i.title.trim() || i.text.trim()), 'party')] : []),

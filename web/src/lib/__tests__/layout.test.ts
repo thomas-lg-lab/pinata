@@ -33,6 +33,7 @@ describe('blocks added since a layout was saved', () => {
     expect(isShown(saved([{ id: 'footer', show: true }]), 'home', 'warning')).toBe(true)
     expect(isShown(saved([{ id: 'footer', show: false }]), 'home', 'warning')).toBe(false)
     expect(isShown(saved([{ id: 'footer', show: true }], { headRain: true, warning: false }), 'home', 'warning')).toBe(false)
+    expect(isShown(saved([], { headRain: true, warning: false }), 'home', 'warning')).toBe(false)
   })
 
   it('shows every block of a page that was never saved', () => {

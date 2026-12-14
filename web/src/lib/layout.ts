@@ -11,10 +11,10 @@ export const LOCKED: Partial<Record<LayoutPage, string[]>> = { home: ['intro'] }
 
 /**
  * Whether a block missing from the saved layout starts shown. The warning used to be part of the footer
- * and had its own switch in Games: a layout saved before it became a block keeps what guests saw.
+ * and had its own switch in Games: after the upgrade, guests keep seeing what they saw before.
  */
 function shownWhenNew(config: SiteConfig | null | undefined, page: LayoutPage, id: string, saved: LayoutBlock[]): boolean {
-  if (page === 'home' && id === 'warning' && saved.length) {
+  if (page === 'home' && id === 'warning') {
     const footer = saved.find((b) => b.id === 'footer')
     return (footer?.show ?? true) && config?.jokes?.warning !== false
   }
