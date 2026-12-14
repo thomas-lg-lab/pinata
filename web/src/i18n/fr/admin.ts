@@ -377,7 +377,7 @@ export const admin = {
   'form.needOptions': 'Une question à choix a besoin d’au moins deux choix.',
   'contents.quotesShared': 'Partagées par Tape la tête et Attrape.',
   'contents.memoryHint': 'Utilise les photos publiées de la galerie (3 au minimum).',
-  'contents.habilleHint': 'Utilise la tête détourée des images clés.',
+  'contents.dressUpHint': 'Utilise la tête détourée des images clés.',
   'contents.jokes': 'Blagues',
   'contents.headRain': 'Pluie de têtes (5 clics sur « {prenom} » à l’accueil)',
   'contents.hostRecord': 'Record de {prenom} à {game}',

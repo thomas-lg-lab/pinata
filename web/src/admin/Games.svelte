@@ -70,7 +70,7 @@
           {:else if game === 'memory'}
             <p class="muted">{a('contents.memoryHint')}</p>
           {:else if game === 'dressUp'}
-            <p class="muted">{a('contents.habilleHint')}</p>
+            <p class="muted">{a('contents.dressUpHint')}</p>
           {:else if game === 'quiz'}
             {#if draft.quiz.length}<p class="muted">{a('contents.correctHint')}</p>{/if}
             {#each draft.quiz as q, qi}

@@ -379,7 +379,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'form.needOptions': 'A pick-from-a-list question needs at least two choices.',
   'contents.quotesShared': 'Shared by Bonk the head and Catch.',
   'contents.memoryHint': 'Uses the published gallery photos (at least 3).',
-  'contents.habilleHint': 'Uses the cut-out head from the key images.',
+  'contents.dressUpHint': 'Uses the cut-out head from the key images.',
   'contents.jokes': 'Jokes',
   'contents.headRain': 'Raining heads (5 clicks on “{name}” on the home page)',
   'contents.hostRecord': '{name}’s record at {game}',
