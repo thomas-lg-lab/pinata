@@ -14,7 +14,9 @@
   const COLORS = ['var(--sun)', 'var(--pink)', 'var(--ink)', 'var(--lilac-3)', 'var(--white)', 'var(--plum)']
 
   let code = $state('')
-  let error = $state('')
+  let error = $state<{ text: string; lang: string } | null>(null)
+  // The server wrote the error in the language of the attempt: after a switch it would read in the wrong one.
+  const shownError = $derived(error?.lang === guestLang() ? error.text : '')
   let busy = $state(false)
   let shake = $state(false)
   let denyTimer: ReturnType<typeof setTimeout> | undefined
@@ -42,7 +44,7 @@
     e.preventDefault()
     if (!code.trim() || opening || preview) return
     busy = true
-    error = ''
+    error = null
     try {
       await enterCode(code)
       const site = loadSite()
@@ -55,7 +57,7 @@
       await Promise.all([site, new Promise((r) => setTimeout(r, 1600))])
       openSite()
     } catch (err) {
-      error = errorMessage(err)
+      error = { text: errorMessage(err), lang: guestLang() }
       shake = false
       clearTimeout(denyTimer)
       requestAnimationFrame(() => (shake = true))
@@ -73,9 +75,9 @@
     <h1>{title}</h1>
     <p>{text}</p>
     <label class="field">{g('gate.code')}
-      <input type="text" bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'gate-error' : undefined} />
+      <input type="text" bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={shownError ? 'true' : undefined} aria-describedby={shownError ? 'gate-error' : undefined} />
     </label>
-    {#if error}<p class="error" id="gate-error" role="alert">{error}</p>{/if}
+    {#if shownError}<p class="error" id="gate-error" role="alert">{shownError}</p>{/if}
     <button class="btn cta" type="submit" disabled={busy}>{opening ? g('gate.opening') : busy ? g('gate.checking') : g('gate.enter')}</button>
   </form>
   {#if opening}
