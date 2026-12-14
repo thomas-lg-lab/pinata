@@ -222,7 +222,7 @@
   <button class="btn small" type="button" onclick={() => draft.contacts.push({ name: '', phone: '', note: '' })}>{a('contents.addContact')}</button>
 </section>
 </div>
-<PhonePreview layout={draft.layout} pages={draft.pages} go={previewGo} />
+<PhonePreview config={info} go={previewGo} />
 </div>
 
 <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>

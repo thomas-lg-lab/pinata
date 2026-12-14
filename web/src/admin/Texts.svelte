@@ -78,7 +78,7 @@
       if (e.origin !== location.origin || e.source !== frame?.contentWindow) return
       if ((e.data as { type?: string })?.type !== 'preview:ready') return
       ready = true
-      post({ type: 'preview:texts', texts: draft(), layout: $state.snapshot(layout) })
+      post({ type: 'preview:config', config: { texts: draft(), layout: $state.snapshot(layout) } })
       if (active) show(active)
     }
     window.addEventListener('message', onMessage)
@@ -86,8 +86,8 @@
   })
 
   $effect(() => {
-    const current = { texts: draft(), layout: $state.snapshot(layout) }
-    if (ready) post({ type: 'preview:texts', ...current })
+    const config = { texts: draft(), layout: $state.snapshot(layout) }
+    if (ready) post({ type: 'preview:config', config })
   })
 
   async function save() {
