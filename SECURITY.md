@@ -19,3 +19,24 @@ Do not open a public issue. You should get an answer within a week.
 
 What it does not protect: the site's JavaScript, which holds the default texts, is public. The
 "sealed until" date on guests' messages is a courtesy, not a lock.
+
+## Known vulnerabilities in what the image ships
+
+The image is scanned when it is built and every Monday (`image-scan.yml`); the alerts are under
+**Security › Code scanning**. An alert is fixed by a new PocketBase or Alpine version, which Renovate
+proposes, or triaged here with the reason it is accepted.
+
+As of 2026-12-15, every open alert is in the PocketBase 0.40.6 binary, the latest release, built
+with Go 1.27.3, `golang.org/x/net` 0.61.0 and `golang.org/x/crypto` 0.58.0. No PocketBase release
+carries the fixes yet.
+
+| Alert | Where | Why it is accepted for now |
+|---|---|---|
+| CVE-2026-78661 (high), CVE-2026-97045 | `x/net/html` | PocketBase parses HTML only to turn a mail into plain text. Pinata's mails are its own templates, with guest values escaped and length-capped. Nothing is rendered from the parse, so the XSS does not apply. |
+| CVE-2026-97048, CVE-2026-97049 | Go `mime`, multipart parsing | Reachable through photo uploads, behind the access code when one is set, and bounded by the request size limit. The risk is memory pressure, not data access. |
+| CVE-2026-97054 | Go `net/http` | Needs a handler that reads the body while writing the response; PocketBase reads first. |
+| CVE-2026-97044, -97047, -97050, -97053 | Go `net/http` client, IDNA | The server is a client only to the OIDC provider and the SMTP server, both chosen by the organizer. |
+| GO-2026-5932 | `x/crypto/openpgp` | Not linked into the binary: the module is a dependency, the package is not used. |
+
+If one of these becomes reachable, the way out is to build PocketBase in the Dockerfile with a fixed
+Go toolchain instead of downloading the release.
