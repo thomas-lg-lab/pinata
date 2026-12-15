@@ -260,7 +260,7 @@
   .kpi span { font-size: 13px; font-weight: 700; }
   .kpi b { font-family: var(--display); font-size: 34px; }
   .kpi small { font-size: 12px; }
-  .kpi.night { background: var(--ink); color: var(--white); }
+  .kpi.night { --focus: var(--sun); background: var(--ink); color: var(--white); }
   .kpi.night span, .kpi.night small { color: var(--on-night); }
   .kpi.dashed { border-style: dashed; }
   .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }

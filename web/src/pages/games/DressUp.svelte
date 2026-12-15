@@ -68,6 +68,11 @@
     }
   }
 
+  function shift(dx: number, dy: number) {
+    if (!current) return
+    current.x = Math.min(STAGE, Math.max(0, current.x + dx))
+    current.y = Math.min(STAGE, Math.max(0, current.y + dy))
+  }
   function resize(delta: number) {
     if (current) current.size = Math.min(220, Math.max(28, current.size + delta))
   }
@@ -182,6 +187,10 @@
         <button class="btn small" type="button" onclick={() => resize(12)}>{g('dressUp.bigger')}</button>
         <button class="btn small" type="button" onclick={rotate}>{g('dressUp.rotate')}</button>
         <button class="btn small" type="button" onclick={remove}>{g('dressUp.remove')}</button>
+        <button class="btn small" type="button" aria-label={g('dressUp.moveLeft')} title={g('dressUp.moveLeft')} onclick={() => shift(-10, 0)}>←</button>
+        <button class="btn small" type="button" aria-label={g('dressUp.moveUp')} title={g('dressUp.moveUp')} onclick={() => shift(0, -10)}>↑</button>
+        <button class="btn small" type="button" aria-label={g('dressUp.moveDown')} title={g('dressUp.moveDown')} onclick={() => shift(0, 10)}>↓</button>
+        <button class="btn small" type="button" aria-label={g('dressUp.moveRight')} title={g('dressUp.moveRight')} onclick={() => shift(10, 0)}>→</button>
       </div>
     {:else}
       <p class="hint">{fill(g('dressUp.hint'))}</p>
@@ -214,8 +223,8 @@
   .intro { display: flex; flex-direction: column; gap: 8px; }
   h1 { font-size: 44px; }
   h2 { font-size: 19px; }
-  .board { background: var(--ink); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .stage { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--lilac); border-radius: 18px; overflow: hidden; touch-action: none; container-type: inline-size; }
+  .board { --focus: var(--sun); background: var(--ink); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .stage { --focus: var(--plum); position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--lilac); border-radius: 18px; overflow: hidden; touch-action: none; container-type: inline-size; }
   .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .face :global(img), .face :global(.placeholder) { width: 73.3cqw !important; height: 73.3cqw !important; }
   .item { position: absolute; display: flex; align-items: center; justify-content: center; background: none; border: 2px dashed transparent; border-radius: 12px; padding: 0; cursor: grab; line-height: 1; touch-action: none; }

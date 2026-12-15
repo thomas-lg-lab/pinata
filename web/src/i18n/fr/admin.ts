@@ -2,6 +2,10 @@ const s = (n: string | number) => (Number(n) > 1 ? 's' : '')
 
 export const admin = {
   'theme.ground': 'Fond',
+  'theme.white': 'Blanc',
+  'theme.inkSoft': 'Texte secondaire (déduit)',
+  'theme.onNight': 'Texte sur fond sombre (déduit)',
+  'theme.night2': 'Fond sombre secondaire (déduit)',
   'theme.ink': 'Texte et contours',
   'theme.pink': 'Accent principal',
   'theme.sun': 'Accent secondaire',
@@ -413,6 +417,9 @@ export const admin = {
   'identity.colors': 'Couleurs',
   'identity.colorsHelp': 'L’aperçu s’applique tout de suite dans les coulisses. Les teintes claires et foncées en sont déduites.',
   'identity.resetColors': 'Revenir aux couleurs de base',
+  'identity.contrastWarn': 'Certains textes seront difficiles à lire avec ces couleurs :',
+  'identity.contrastPair': '« {text} » sur « {on} » : contraste de {ratio}:1, il faut au moins 4,5:1',
+  'identity.contrastFocus': 'Contour de sélection « {text} » sur « {on} » : contraste de {ratio}:1, il faut au moins 3:1',
 
   'texts.intro': (v: Record<string, string | number>) => `Un champ vide garde le texte du modèle de base, affiché en gris. ${v.n} texte${s(v.n)} personnalisé${s(v.n)}.`,
   'texts.search': 'Chercher un texte',

@@ -38,7 +38,6 @@
   }
   function onKey(e: KeyboardEvent) {
     if (current === null) return
-    if (e.key === 'Escape') current = null
     if (e.key === 'ArrowRight') step(1)
     if (e.key === 'ArrowLeft') step(-1)
   }
@@ -221,8 +220,9 @@
 
 {#if current !== null && ordered[current]}
   {@const p = ordered[current]}
-  <div class="lightbox" role="dialog" aria-modal="true" tabindex="-1" aria-label={g('gallery.lightbox')} ontouchstart={touchStart} ontouchend={touchEnd}>
-    <button class="close icon-btn" type="button" aria-label={g('gallery.close')} {@attach (el) => el.focus()} onclick={() => (current = null)}>✕</button>
+  <!-- showModal() makes the rest of the page inert and closes on Escape; it focuses the first button, the close one. -->
+  <dialog class="lightbox" aria-label={g('gallery.lightbox')} {@attach (el) => { el.showModal(); return () => el.close() }} onclose={() => (current = null)} ontouchstart={touchStart} ontouchend={touchEnd}>
+    <button class="close icon-btn" type="button" aria-label={g('gallery.close')} onclick={() => (current = null)}>✕</button>
     <img src={fileUrl(p, p.image, '1200x0')} alt={p.caption || fill(g('common.personName'))} />
     <p>{#if p.year}<strong>{p.year}</strong>{p.caption ? ' · ' : ''}{/if}{p.caption}</p>
     {#if ordered.length > 1}
@@ -231,7 +231,7 @@
         <button class="btn small" type="button" onclick={() => step(1)}>{g('gallery.next')}</button>
       </div>
     {/if}
-  </div>
+  </dialog>
 {/if}
 
 <style>
@@ -275,7 +275,8 @@
     .stack img, .stamp, .celebrate-text, .burst i { animation: none; }
     .burst { display: none; }
   }
-  .lightbox { position: fixed; inset: 0; z-index: 40; background: rgba(27, 16, 51, 0.95); color: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+  .lightbox { --focus: var(--sun); position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; z-index: 40; background: rgba(27, 16, 51, 0.95); color: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+  .lightbox::backdrop { background: transparent; }
   .lightbox img { max-width: 100%; max-height: 72vh; border-radius: 16px; border: 3px solid var(--white); }
   .lightbox p { text-align: center; }
   .close { position: absolute; top: 16px; right: 16px; }
