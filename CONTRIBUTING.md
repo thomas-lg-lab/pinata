@@ -14,7 +14,7 @@ cd web && npm ci && npm run check && npm test && npm run build
 ```
 
 ```bash
-node --test tests/api.test.mjs
+node --test 'tests/*.test.mjs'
 ```
 
 ```bash
