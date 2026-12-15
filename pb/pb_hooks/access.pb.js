@@ -51,7 +51,12 @@ routerAdd('POST', '/api/party/access', (e) => {
   const expected = normalizeCode(record.getString('code'))
   const given = normalizeCode(e.requestInfo().body.code)
   if (given === '' || !$security.equal(given, expected)) {
-    store.set('pinata.gateFailures', (store.get('pinata.gateFailures') || 0) + 1)
+    const failures = (store.get('pinata.gateFailures') || 0) + 1
+    store.set('pinata.gateFailures', failures)
+    if (failures === max) {
+      const log = require(`${__hooks}/lib/log.js`)
+      log.warn(e.app, 'Too many wrong access codes: new attempts wait until the 10-minute window ends. Guests who already entered the code are not affected.', { failures: failures, limit: max })
+    }
     throw new BadRequestError(message(e.app, 'wrongCode', e), { code: new ValidationError('invalid', message(e.app, 'wrongCode', e)) })
   }
   grantAccess(e, record)
@@ -60,16 +65,19 @@ routerAdd('POST', '/api/party/access', (e) => {
 
 // Shorter codes fall to guessing even under the rate limits. A code already saved keeps working; the check only runs
 // for organizers here, so a guest's attempt is still refused by the collection rule rather than told the length.
-onRecordUpdateRequest((e) => {
+function refuseShortCode(e) {
   const { normalizeCode, isTrusted } = require(`${__hooks}/lib/access.js`)
   const code = normalizeCode(e.record.getString('code'))
-  if (isTrusted(e) && code !== '' && code !== normalizeCode(e.record.original().getString('code')) && code.length < 6) {
+  const before = e.record.isNew() ? '' : normalizeCode(e.record.original().getString('code'))
+  if (isTrusted(e) && code !== '' && code !== before && code.length < 6) {
     const { message } = require(`${__hooks}/lib/texts.js`)
     const text = message(e.app, 'codeTooShort', e)
     throw new BadRequestError(text, { code: new ValidationError('code_too_short', text) })
   }
   e.next()
-}, 'access')
+}
+onRecordCreateRequest(refuseShortCode, 'access')
+onRecordUpdateRequest(refuseShortCode, 'access')
 
 // The access cookie is signed from the code and the salt: a new salt with every new code means that putting an old
 // code back does not revive the cookies given out for it.

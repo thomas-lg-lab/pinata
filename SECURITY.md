@@ -11,7 +11,8 @@ Do not open a public issue. You should get an answer within a week.
   scores) until it is entered. The server then sets an `HttpOnly` cookie signed from the code;
   changing the code revokes every access, and putting an old code back does not revive its cookies.
   A code needs at least 6 characters. Attempts are limited per address, and past 300 wrong codes
-  in 10 minutes from anywhere, every new attempt waits.
+  in 10 minutes from anywhere (`PARTY_GATE_MAX_FAILURES`), every new attempt waits; the container
+  log says when.
 - **Replies** can only be read or changed with their random 32-character link.
 - **Organizers** log in through OIDC, restricted to `ORGANIZER_EMAILS`, or with a password when
   `PARTY_PASSWORD_LOGIN=1`. No one can sign up.

@@ -524,6 +524,9 @@ describe('access code', () => {
     assert.match(short.json.data.code.message, /au moins 6 caractères/)
     assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code: 'ab cdef' } })).status, 200)
     await setAccessCode('Confetti 42')
+    const created = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: 'abc', salt: 's'.repeat(40) } })
+    assert.equal(created.status, 400, created.text)
+    assert.equal(created.json.data.code.code, 'code_too_short')
   })
 
   it('answers /healthz without the code', async () => {
@@ -661,7 +664,7 @@ describe('cross-origin requests', () => {
     try {
       const res = await api('GET', '/api/health', { headers: { Origin: 'https://elsewhere.example' } })
       assert.equal(res.headers.get('access-control-allow-origin'), 'https://party.example')
-      assert.match(res.headers.get('vary') ?? '', /Origin/)
+      assert.equal((res.headers.get('vary') ?? '').split(',').filter((v) => v.trim() === 'Origin').length, 1)
     } finally {
       await setAppUrlSetting('http://localhost:8090')
     }

@@ -20,7 +20,9 @@ routerUse((e) => {
   const origin = appUrl().replace(/^(https?:\/\/[^/]+).*$/, '$1')
   if (origin && headers.get('Access-Control-Allow-Origin')) {
     headers.set('Access-Control-Allow-Origin', origin)
-    headers.add('Vary', 'Origin')
+    if (headers.values('Vary').join(',').indexOf('Origin') === -1) {
+      headers.add('Vary', 'Origin')
+    }
   }
   headers.set('X-Frame-Options', 'SAMEORIGIN')
   headers.set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")

@@ -134,6 +134,7 @@ export const admin = {
   'access.help': 'Demandé à l’entrée du site, une seule fois par appareil. Majuscules et espaces ne comptent pas. Le changer oblige tout le monde à saisir le nouveau.',
   'access.code': 'Code',
   'access.placeholder': 'ex. confettis-42',
+  'access.rule': 'Au moins 6 caractères, espaces non comptés.',
   'access.removeConfirm': 'Sans code, le site sera ouvert à toute personne qui a le lien. Continuer ?',
   'access.saved': 'Nouveau code enregistré. Les invités devront le saisir.',
   'access.unavailable': 'Impossible de lire le code d’accès actuel : recharge la page avant de le changer.',
