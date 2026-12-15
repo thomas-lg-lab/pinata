@@ -74,7 +74,7 @@
   <BackHome to="games" label={g('games.corner')} />
   <section class="board">
     <div class="top"><h1>{t('game.bonk.title')}</h1><span class="pill">{DURATION} s</span></div>
-    <div class="stats" aria-live="polite">
+    <div class="stats">
       <span>{g('bonk.score')} <b>{score}</b></span>
       <span>{g('bonk.time')} <b>0:{String(left).padStart(2, '0')}</b></span>
     </div>
@@ -89,18 +89,19 @@
     {#if phase === 'playing'}
       <button class="btn cta" type="button" onclick={stop}>{g('games.stop')}</button>
     {:else if phase === 'over'}
-      <p class="end">{t('game.bonk.end', { score })}</p>
+      <p class="end" aria-hidden="true">{t('game.bonk.end', { score })}</p>
       <ScoreSubmit game="bonk" {score} onsaved={() => refresh++} />
       <button class="btn cta" type="button" onclick={start}>{g('games.replay')}</button>
     {:else}
       <button class="btn cta" type="button" onclick={start}>{g('games.start')}</button>
     {/if}
+    <p class="sr-only" role="status">{phase === 'over' ? t('game.bonk.end', { score }) : ''}</p>
   </section>
   <Leaderboard game="bonk" {refresh} />
 </div>
 
 <style>
-  .board { background: var(--ink); color: var(--white); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .board { --focus: var(--sun); background: var(--ink); color: var(--white); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
   .top { display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 28px; }
   .pill { background: var(--sun); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 13px; }

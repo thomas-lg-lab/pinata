@@ -35,7 +35,11 @@ body {
 a { color: var(--ink); }
 a:hover { color: var(--plum); }
 
-:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus, var(--plum)); outline-offset: 2px; }
+/* The plum ring nearly vanishes on the dark surfaces (1.8:1 on ink): they switch it to the light accent. */
+.card.night, .spotlight-toast { --focus: var(--sun); }
+/* A heading focused by a page change is a reading position, not a control. */
+[tabindex='-1']:focus { outline: none; }
 
 h1, h2, h3 { font-family: var(--display); font-weight: 800; margin: 0; }
 h1 { font-size: clamp(40px, 11vw, 58px); line-height: 0.98; letter-spacing: -1px; }

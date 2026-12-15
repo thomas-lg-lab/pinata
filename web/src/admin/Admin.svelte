@@ -165,7 +165,7 @@
 
 <style>
   .shell { max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; gap: 24px; align-items: flex-start; }
-  .side { flex: none; width: 248px; box-sizing: border-box; position: sticky; top: 24px; min-height: calc(100dvh - 48px); background: var(--ink); color: var(--white); border-radius: 24px; padding: 18px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .side { --focus: var(--sun); flex: none; width: 248px; box-sizing: border-box; position: sticky; top: 24px; min-height: calc(100dvh - 48px); background: var(--ink); color: var(--white); border-radius: 24px; padding: 18px 14px; display: flex; flex-direction: column; gap: 2px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
   .badge { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--pink); border: 2px solid var(--white); color: var(--ink); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; font-size: 14px; }
   .brand-text { display: flex; flex-direction: column; }
@@ -191,16 +191,16 @@
     .shell { padding: 0 16px 104px; gap: 16px; flex-wrap: wrap; }
     main { flex: 1 1 100%; }
     .side { display: none; }
-    .mtop { display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: 12px 16px; background: var(--ink); color: var(--white); flex: 1 1 100%; position: sticky; top: 0; z-index: 5; }
+    .mtop { --focus: var(--sun); display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: 12px 16px; background: var(--ink); color: var(--white); flex: 1 1 100%; position: sticky; top: 0; z-index: 5; }
     .mtop .title { flex: 1; }
     .square { width: 44px; height: 44px; border-radius: 12px; background: var(--night-2); color: var(--white); display: flex; align-items: center; justify-content: center; }
-    .mbar { display: flex; gap: 2px; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 20; background: var(--ink); border-radius: 22px; padding: 6px; box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 15%, transparent); }
+    .mbar { --focus: var(--sun); display: flex; gap: 2px; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 20; background: var(--ink); border-radius: 22px; padding: 6px; box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 15%, transparent); }
     .mtab { position: relative; flex: 1; min-width: 0; min-height: 56px; border: 0; border-radius: 14px; background: none; color: var(--on-night); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
     .mtab[aria-current='page'], .mtab.on { background: var(--sun); color: var(--ink); }
     .mtab[aria-expanded='true'] { background: var(--night-2); color: var(--white); }
     .dot { position: absolute; top: 2px; right: calc(50% - 22px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--pink); color: var(--ink); font-size: 11px; display: flex; align-items: center; justify-content: center; }
     .scrim { display: block; position: fixed; inset: 0; z-index: 18; border: 0; background: color-mix(in srgb, var(--ink) 55%, transparent); cursor: pointer; }
-    .sheet { display: flex; flex-direction: column; gap: 2px; position: fixed; left: 10px; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 19; background: var(--ink); color: var(--white); border-radius: 22px; padding: 10px 10px 12px; }
+    .sheet { --focus: var(--sun); display: flex; flex-direction: column; gap: 2px; position: fixed; left: 10px; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 19; background: var(--ink); color: var(--white); border-radius: 22px; padding: 10px 10px 12px; }
     .sheet .group { margin-top: 4px; }
     .me.top { margin: 0 0 4px; padding: 4px 6px 12px; border-top: 0; border-bottom: 1px solid var(--night-2); }
     .out-text { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: var(--night-2); color: var(--white); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }

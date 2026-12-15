@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { GAME_PATHS, PAGES } from './lib/routes'
   import { tabShown } from './lib/layout'
   import { withPlaceholders } from './lib/placeholders'
@@ -45,6 +46,25 @@
     if (!c) return
     const timer = setTimeout(spotlight, 500)
     return () => clearTimeout(timer)
+  })
+
+  // A hash change keeps focus where it was and the same tab title everywhere: screen-reader and keyboard users would
+  // not know the page changed. The first view keeps the browser's own start position.
+  let shownRoute: string | null = null
+  $effect(() => {
+    const key = route.parts.join('/')
+    if (!c) return
+    void tick().then(() => {
+      const heading = document.querySelector<HTMLElement>('h1') ?? document.querySelector<HTMLElement>('h2')
+      const base = t('share.title')
+      const name = heading?.textContent?.trim()
+      document.title = name && key ? `${name} · ${base}` : base
+      if (shownRoute !== null && shownRoute !== key && heading) {
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }
+      shownRoute = key
+    })
   })
 </script>
 

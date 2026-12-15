@@ -6,8 +6,9 @@
   import { shrinkImage } from '../lib/image'
   import AccessCode from './AccessCode.svelte'
   import { pronouns, themeFields, DEFAULT_THEME, fill, defaultText, themeOf, applyTheme, brandLogo, brandName } from '../lib/person.svelte'
-  import { a, LOCALES, LOCALE_IDS, type Locale } from '../i18n/index.svelte'
-  import type { SiteConfig } from '../lib/types'
+  import { a, uiLang, LOCALES, LOCALE_IDS, type Locale } from '../i18n/index.svelte'
+  import { contrastIssues } from '../lib/contrast'
+  import type { SiteConfig, Theme } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { swapDefaultLang } from '../lib/translate'
 
@@ -26,6 +27,9 @@
   let person = $state({ ...start.person })
   let brand = $state({ ...start.brand })
   let theme = $state(themeOf(start))
+  const issues = $derived(contrastIssues(theme))
+  const colorName = (key: keyof Theme | 'white') => a(`theme.${key}`)
+  const ratio = (n: number) => new Intl.NumberFormat(uiLang(), { maximumFractionDigits: 1 }).format(n)
   let saving = $state(false)
   let error = $state('')
 
@@ -177,6 +181,12 @@
       <label class="color"><input type="color" bind:value={theme[f.key]} /> <span>{f.label}<small>{theme[f.key]}</small></span></label>
     {/each}
   </div>
+  <div class="contrast" role="status">
+    {#if issues.length}
+      <p class="warn">{a('identity.contrastWarn')}</p>
+      <ul>{#each issues as i}<li>{a('identity.contrastPair', { text: colorName(i.text), on: colorName(i.on), ratio: ratio(i.ratio) })}</li>{/each}</ul>
+    {/if}
+  </div>
   <button class="btn small" type="button" onclick={() => (theme = { ...DEFAULT_THEME })}>{a('identity.resetColors')}</button>
 </section>
 
@@ -195,6 +205,8 @@
   .color { display: flex; align-items: center; gap: 10px; font-weight: 700; }
   .color input { width: 48px; height: 40px; padding: 0; border: 2px solid var(--ink); border-radius: 10px; background: none; cursor: pointer; }
   .color span { display: flex; flex-direction: column; }
+  .contrast ul { margin: 6px 0 0; padding-left: 20px; }
+  .contrast .warn { font-weight: 700; }
   .color small { font-weight: 400; color: var(--ink-soft); font-family: ui-monospace, monospace; }
   .imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
   .img { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

@@ -85,7 +85,7 @@
 <div class="page">
   <BackHome to="games" label={g('games.corner')} />
   <section class="board">
-    <div class="top"><h1>{t('game.catch.title')}</h1><span class="stats" aria-live="polite">{score} · 0:{String(left).padStart(2, '0')}</span></div>
+    <div class="top"><h1>{t('game.catch.title')}</h1><span class="stats">{score} · 0:{String(left).padStart(2, '0')}</span></div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="arena" class:miss={missed} bind:this={arena} onpointerdown={miss}>
       <button type="button" class="ball" style:transform="translate({x}px, {y}px)" aria-label={fill(g('catch.catch'))} onpointerdown={hit} onclick={(e) => { if (e.detail === 0) hit() }}>
@@ -96,18 +96,19 @@
     {#if phase === 'playing'}
       <button class="btn cta" type="button" onclick={stop}>{g('games.stop')}</button>
     {:else if phase === 'over'}
-      <p class="end">{t('game.catch.end', { score })}</p>
+      <p class="end" aria-hidden="true">{t('game.catch.end', { score })}</p>
       <ScoreSubmit game="catch" {score} onsaved={() => refresh++} />
       <button class="btn cta" type="button" onclick={start}>{g('games.replay')}</button>
     {:else}
       <button class="btn cta" type="button" onclick={start}>{g('games.start')}</button>
     {/if}
+    <p class="sr-only" role="status">{phase === 'over' ? t('game.catch.end', { score }) : ''}</p>
   </section>
   <Leaderboard game="catch" {refresh} />
 </div>
 
 <style>
-  .board { background: var(--ink); color: var(--white); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .board { --focus: var(--sun); background: var(--ink); color: var(--white); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
   .top { display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 28px; }
   .stats { font-weight: 700; color: var(--sun); font-size: 18px; }
