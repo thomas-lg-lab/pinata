@@ -10,14 +10,15 @@ function logArgs(details) {
   return args
 }
 
-function warn(app, message, details) {
+/** `options.privateDetails`: the details may hold personal data, so they stay in the internal log only. */
+function warn(app, message, details, options) {
   app.logger().warn(message, ...logArgs(details))
-  print('WARNING', message, details)
+  print('WARNING', message, options && options.privateDetails ? {} : details)
 }
 
-function error(app, message, details) {
+function error(app, message, details, options) {
   app.logger().error(message, ...logArgs(details))
-  print('ERROR', message, details)
+  print('ERROR', message, options && options.privateDetails ? {} : details)
 }
 
 module.exports = { warn, error }

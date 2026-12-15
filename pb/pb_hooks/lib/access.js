@@ -8,16 +8,10 @@ function normalizeCode(code) {
   return String(code || '').toLowerCase().replace(/\s+/g, '')
 }
 
-/** Throws on anything but a missing record, so a failed read never opens the gate. */
+/** Null when the record is missing; a failed read throws, so it never opens the gate. */
 function accessRecord(app) {
-  try {
-    return app.findFirstRecordByFilter('access', '')
-  } catch (err) {
-    if (String(err).indexOf('no rows in result set') !== -1) {
-      return null
-    }
-    throw err
-  }
+  const found = app.findRecordsByFilter('access', '', '', 1, 0)
+  return found.length ? found[0] : null
 }
 
 /** A missing record counts as a code: it only happens when someone deleted it, until the next start recreates it. */

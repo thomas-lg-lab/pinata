@@ -75,6 +75,28 @@ async function patchConfig(patch) {
   assert.equal(res.status, 200, res.text)
 }
 
+async function setAppUrlSetting(appURL) {
+  const res = await api('PATCH', '/api/settings', { token: adminToken, body: { meta: { appURL } } })
+  assert.equal(res.status, 200, res.text)
+}
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
+/** Runs `check` with a hero image and the given Application URL, then puts both back. */
+async function withShareImage(appURL, check) {
+  const site = await siteRecord()
+  const form = new FormData()
+  form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
+  assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).status, 200)
+  await setAppUrlSetting(appURL)
+  try {
+    await check()
+  } finally {
+    await setAppUrlSetting('http://localhost:8090')
+    assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null } })).status, 200)
+  }
+}
+
 async function setAccessCode(code) {
   const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
   const res = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code } })
@@ -271,7 +293,6 @@ describe('replies', () => {
 })
 
 describe('guest uploads', () => {
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
   const photo = (status) => {
     const form = new FormData()
     form.append('image', new Blob([png], { type: 'image/png' }), 'p.png')
@@ -489,10 +510,24 @@ describe('access code', () => {
 
   it('hides the party details from the share preview', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
     await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'she' } })
-    const page = await api('GET', '/')
-    assert.equal(page.status, 200)
-    assert.doesNotMatch(page.text, /Mia/)
-    assert.doesNotMatch(page.text, /og:image/)
+    // With a hero and a public address, the gate is the only reason left for the image to be missing.
+    await withShareImage('https://party.example.test', async () => {
+      const page = await api('GET', '/')
+      assert.equal(page.status, 200)
+      assert.doesNotMatch(page.text, /Mia/)
+      assert.doesNotMatch(page.text, /og:image/)
+    })
+  })
+
+  it('marks the access cookie Secure when the site address is https', async () => {
+    await setAppUrlSetting('https://party.example.test')
+    try {
+      const ok = await api('POST', '/api/party/access', { body: { code: 'Confetti 42' } })
+      assert.equal(ok.status, 200, ok.text)
+      assert.match(ok.headers.get('set-cookie') ?? '', /;\s*Secure/i)
+    } finally {
+      await setAppUrlSetting('http://localhost:8090')
+    }
   })
 })
 
@@ -515,7 +550,9 @@ describe('access record missing', () => {
     const state = await api('GET', '/api/party/access')
     assert.equal(state.json.required, true)
     assert.equal(state.json.granted, false)
-    assert.equal((await api('POST', '/api/party/access', { body: { code: '' } })).status, 403)
+    const refused = await api('POST', '/api/party/access', { body: { code: 'anything' } })
+    assert.equal(refused.status, 403)
+    assert.equal(refused.json.data.code.code, 'access_unavailable')
   })
 
   it('still lets organizers in', async () => {
@@ -526,7 +563,9 @@ describe('access record missing', () => {
 describe('site config', () => {
   it('refuses a config that would stop the site from loading, and keeps the saved one', async () => {
     const site = await siteRecord()
-    for (const config of [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]) {
+    const broken = [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]
+    const brokenInside = [{ langs: [42] }, { quotes: [{}] }, { program: ['10:00'] }, { rsvp: { form: [null] } }, { eras: ['early'] }, { person: { name: 5 } }]
+    for (const config of [...broken, ...brokenInside.map((patch) => ({ ...site.config, ...patch }))]) {
       const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config } })
       assert.equal(res.status, 400, `${JSON.stringify(config)}: ${res.text}`)
       assert.equal(res.json.data.config.message, 'Ces réglages sont invalides : rien n’a été enregistré.')
@@ -545,6 +584,7 @@ describe('site config', () => {
 describe('container log', () => {
   it('prints the start-up warnings, not only the internal log', () => {
     assert.match(serverOutput, /WARNING APP_URL is not set/)
+
   })
 })
 
@@ -556,15 +596,19 @@ describe('share page and calendar', () => {
     assert.match(page.text, /<html lang="en">/)
   })
 
-  it('adds no share image while APP_URL is unset, rather than one pointing at localhost', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
-    const form = new FormData()
-    form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
-    const site = await siteRecord()
-    assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).status, 200)
-    const page = await api('GET', '/')
-    assert.equal(page.status, 200)
-    assert.doesNotMatch(page.text, /og:image/)
+  it('builds the share image on the Application URL of the settings when APP_URL is unset', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    await withShareImage('https://party.example.test/', async () => {
+      const page = await api('GET', '/')
+      assert.match(page.text, /<meta property="og:image" content="https:\/\/party\.example\.test\/api\/files\/[^"]+\?thumb=800x0">/)
+    })
+  })
+
+  it('adds no share image while only PocketBase\'s localhost default is set', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    await withShareImage('http://localhost:8090', async () => {
+      const page = await api('GET', '/')
+      assert.equal(page.status, 200)
+      assert.doesNotMatch(page.text, /og:image/)
+    })
   })
 
   it('serves an escaped calendar file once the date is set', async () => {
