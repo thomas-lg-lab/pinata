@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saveFrom } from '../lib/save'
   import { notify, notice } from '../lib/notify.svelte'
   import { placeholder } from '../lib/placeholders'
   import { autoValue, whenEmpty } from '../lib/infoFields'
@@ -10,6 +11,7 @@
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
+  import { deviceZone, fromZonedInput, sameZone, toZonedInput, validZone } from '../lib/zonedTime'
   import GuestView from './GuestView.svelte'
   import PhonePreview from './PhonePreview.svelte'
   import { layoutsOf } from '../lib/layout'
@@ -45,13 +47,6 @@
     return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages }, tr: c.tr }
   }
 
-  function toLocal(iso: string): string {
-    if (!iso) return ''
-    const d = new Date(iso)
-    if (Number.isNaN(d.getTime())) return ''
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-  }
 
   let draft = $state<Draft>(read())
   const main = defaultLang()
@@ -67,10 +62,12 @@
   }
   const suggestions = $derived(ex('infos.suggestions').split('|').filter((s) => !draft.infoItems.some((i) => i.title.trim().toLowerCase() === s.toLowerCase())))
   const infoBlockLink = '#/info?show=guest.infos.goodToKnow'
-  let eventLocal = $state(toLocal(config()!.eventDate))
+  // The party keeps the zone its date was first typed in: an organizer saving from another zone must not move it.
+  const zone = validZone(config()!.timeZone) ?? deviceZone()
+  let eventLocal = $state(toZonedInput(config()!.eventDate, zone))
   let saving = $state(false)
   let previewGo = $state({ path: '' })
-  const when = () => ({ eventDate: eventLocal ? new Date(eventLocal).toISOString() : '', timeZone: eventLocal ? Intl.DateTimeFormat().resolvedOptions().timeZone : '' })
+  const when = () => ({ eventDate: eventLocal ? fromZonedInput(eventLocal, zone) : '', timeZone: eventLocal ? zone : '' })
   const info = $derived({ ...draft, ...when() })
   const preview = $derived({ ...info, rsvp: { ...info.rsvp, form: previewForm(info.rsvp.form ?? []) } })
   const EMPTY_NOTE = { auto: 'contents.autoFilled', example: 'contents.exampleShown', hidden: 'contents.hiddenEmpty' } as const
@@ -103,8 +100,7 @@
     draft.rsvp.form = form
     try {
       const mine = { ...$state.snapshot(draft), ...when() }
-      await saveConfig((fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) }))
-      baseline = snapshot()
+      baseline = await saveFrom(snapshot(), () => saveConfig((fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) })))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)
@@ -131,7 +127,7 @@
   {#each groups as group, gi}
   <h3 class="group">{a(group.title)}</h3>
   {#if gi === 0}
-    <label class="field">{a('contents.eventDate')} <span class="hint">{a('contents.eventDateHint')}</span><input type="datetime-local" bind:value={eventLocal} /></label>
+    <label class="field">{a('contents.eventDate')} <span class="hint">{a('contents.eventDateHint')}</span><input type="datetime-local" bind:value={eventLocal} />{#if !sameZone(zone, deviceZone())}<span class="hint">{a('contents.eventZone', { zone })}</span>{/if}</label>
   {/if}
   <div class="cols" class:translated={others.length > 0}>
     {#each group.fields as key}

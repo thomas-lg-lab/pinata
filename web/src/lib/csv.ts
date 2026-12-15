@@ -1,7 +1,9 @@
 export function csvCell(v: string | number | boolean): string {
   const s = String(v ?? '')
-  // Phone numbers like +33… and plain dashes stay as typed; only what a spreadsheet would run as a formula is neutralised.
-  const safe = /^[=@\t\r]|^[+-](?![\d\s(]|$)/.test(s) ? "'" + s : s
+  // A cell made only of digits, spaces, brackets and dots stays as typed (+33 6…, -, -3): a spreadsheet can only do
+  // arithmetic with it. Anything else starting like a formula, leading spaces included, is neutralised.
+  const plain = /^[+-]?[\d\s().]*$/.test(s)
+  const safe = !plain && /^\s*[=+\-@\t\r]/.test(s) ? "'" + s : s
   return /[";\r\n,]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe
 }
 
