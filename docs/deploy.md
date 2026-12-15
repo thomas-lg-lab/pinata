@@ -55,6 +55,7 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password, next to the SSO button if SSO is set |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying |
 | `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups (e.g. `0 3 * * *` and `7`), see [Backups](#backups) |
+| `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET` (or `_FILE`), `BACKUP_S3_FORCE_PATH_STYLE=1` | Send the automatic backups to an S3-compatible bucket instead of the volume, see [Backups](#backups) |
 | `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) |
 | `TZ` | Time zone of the container (default `Europe/Paris`) |
 
@@ -161,19 +162,39 @@ Login attempts are limited to 10 a minute per IP.
 
 ## Backups
 
-Everything is in the `/data` volume. Two ways to keep a copy:
+Everything is in the `/data` volume. A backup on that same volume is lost with the disk, so keep one
+somewhere else:
 
-- **Built-in**: with `BACKUP_CRON=0 3 * * *` and `BACKUP_KEEP=7`, PocketBase writes a zip of the
-  database and uploads every night to `/data/backups`, keeping the last 7. These sit on the same
-  volume: copy them elsewhere too (`docker cp pinata:/data/backups ./backups`).
+- **Built-in, off-site**: with `BACKUP_CRON=0 3 * * *`, `BACKUP_KEEP=7` and the `BACKUP_S3_*`
+  variables, PocketBase writes a zip of the database and uploads every night to the bucket, keeping
+  the last 7. Any S3-compatible store works (a MinIO or Garage on another machine, Backblaze B2,
+  Scaleway); `BACKUP_S3_FORCE_PATH_STYLE=1` is needed by most self-hosted ones. Without a bucket the
+  zips go to `/data/backups`: copy them elsewhere (`docker cp pinata:/data/backups ./backups`).
 - **From the host**: stop the container, copy the volume, start it again.
 
-To restore a built-in backup, use the PocketBase admin (Settings › Backups), or stop the container
-and unzip the archive into an empty volume.
+The zip also holds the settings, so the SMTP password and the OIDC client secret: keep the bucket
+private.
+
+### Restoring
+
+1. Stop the container.
+2. Unzip the archive into an empty volume (or an empty folder bound to `/data`).
+3. Start the container on it.
+
+`tests/backup.test.mjs` runs exactly this on every change. The PocketBase admin (Settings › Backups)
+can also restore in place, but it replaces the running data at once: prefer the steps above, which
+keep the old volume until the restored one works.
+
+### Rolling back an upgrade
+
+Migrations only move forward. To go back to the previous version, restore the backup taken before
+the upgrade into an empty volume and start the previous image tag on it. Starting an older image on
+data a newer one has migrated is not supported.
 
 ## Upgrades
 
-Back up first, then pull the new image and restart:
+Back up first (Settings › Backups › New backup, or wait for the nightly one), then pull the new image
+and restart:
 
 ```bash
 docker compose pull

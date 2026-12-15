@@ -47,6 +47,17 @@ onBootstrap((e) => {
   }
   settings.backups.cron = env('BACKUP_CRON', '')
   settings.backups.cronMaxKeep = parseInt(env('BACKUP_KEEP', '7'), 10) || 7
+  // Left alone without the variable, so a bucket typed in the PocketBase admin keeps working.
+  const bucket = env('BACKUP_S3_BUCKET', '')
+  if (bucket) {
+    settings.backups.s3.enabled = true
+    settings.backups.s3.bucket = bucket
+    settings.backups.s3.region = env('BACKUP_S3_REGION', '')
+    settings.backups.s3.endpoint = env('BACKUP_S3_ENDPOINT', '')
+    settings.backups.s3.accessKey = env('BACKUP_S3_ACCESS_KEY', '')
+    settings.backups.s3.secret = readSecret('BACKUP_S3_SECRET')
+    settings.backups.s3.forcePathStyle = env('BACKUP_S3_FORCE_PATH_STYLE', '') === '1'
+  }
   e.app.save(settings)
 
   if (!appURL) {
