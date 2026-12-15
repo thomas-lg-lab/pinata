@@ -134,6 +134,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'access.help': 'Asked when entering the site, once per device. Capitals and spaces don’t matter. Changing it makes everyone enter the new one.',
   'access.code': 'Code',
   'access.placeholder': 'e.g. confetti-42',
+  'access.rule': 'At least 6 characters, not counting spaces.',
   'access.removeConfirm': 'Without a code, anyone with the link can open the site. Continue?',
   'access.saved': 'New code saved. Guests will have to enter it.',
   'access.unavailable': 'Couldn’t read the current access code: reload the page before changing it.',

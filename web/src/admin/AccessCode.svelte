@@ -12,6 +12,7 @@
     <p class="muted">{a('access.help')}</p>
   {/if}
   <label class="field">{a('access.code')}<input type="text" maxlength="60" autocomplete="off" spellcheck="false" bind:value={code} placeholder={a('access.placeholder')} /></label>
+  <p class="muted">{a('access.rule')}</p>
 </section>
 
 <style>

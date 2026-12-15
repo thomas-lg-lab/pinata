@@ -6,11 +6,23 @@ routerUse((e) => {
   headers.set('X-Robots-Tag', 'noindex, nofollow')
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('Referrer-Policy', 'same-origin')
+  const adminClosed = $os.getenv('PARTY_DISABLE_ADMIN_UI') === '1'
+  // Hiding the admin pages alone left their API open to password guessing; the CLI still manages superusers.
+  if (adminClosed && (path.indexOf('/_/') === 0 || path.indexOf('/api/collections/_superusers/') === 0)) {
+    throw new NotFoundError()
+  }
   if (path.indexOf('/_/') === 0) {
-    if ($os.getenv('PARTY_DISABLE_ADMIN_UI') === '1') {
-      throw new NotFoundError()
-    }
     return e.next()
+  }
+  // PocketBase answers CORS with * whatever the site's address. The site calls its own origin only, so another
+  // origin gets no permission to read the answers. Preflight requests are answered before this hook and keep *.
+  const { appUrl } = require(`${__hooks}/lib/env.js`)
+  const origin = appUrl().replace(/^(https?:\/\/[^/]+).*$/, '$1')
+  if (origin && headers.get('Access-Control-Allow-Origin')) {
+    headers.set('Access-Control-Allow-Origin', origin)
+    if (headers.values('Vary').join(',').indexOf('Origin') === -1) {
+      headers.add('Vary', 'Origin')
+    }
   }
   headers.set('X-Frame-Options', 'SAMEORIGIN')
   headers.set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
