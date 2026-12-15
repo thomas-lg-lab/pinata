@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build && vite build --config vite.hooks.config.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "lint": "eslint --max-warnings 0 src",
     "test": "vitest run"
   },
   "dependencies": {
@@ -21,9 +22,12 @@
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tsconfig/svelte": "5.0.9",
     "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
     "svelte": "5.60.2",
     "svelte-check": "4.8.0",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
     "vite": "8.4.2",
     "vitest": "5.1.2"
   }

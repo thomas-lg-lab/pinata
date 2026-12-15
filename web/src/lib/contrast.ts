@@ -62,7 +62,7 @@ const PAIRS: { use: 'text' | 'focus'; fg: Shade; on: Shade }[] = [
 export type ContrastIssue = { use: 'text' | 'focus'; fg: Shade; on: Shade; ratio: number; min: number }
 
 export function contrastIssues(theme: Theme): ContrastIssue[] {
-  if (!Object.values(theme).every((c) => /^#[0-9a-fA-F]{6}$/.test(c))) return []
+  if (!(Object.values(theme) as string[]).every((c) => /^#[0-9a-fA-F]{6}$/.test(c))) return []
   const color = shades(theme)
   return PAIRS.map((p) => ({ ...p, min: p.use === 'text' ? 4.5 : 3, ratio: contrast(color[p.fg], color[p.on]) })).filter((p) => p.ratio < p.min)
 }

@@ -33,6 +33,7 @@
 </script>
 
 {#snippet icon(name: string, size: number)}
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- ICONS is a constant of this file, never user input -->
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{@html ICONS[name]}</svg>
 {/snippet}
 

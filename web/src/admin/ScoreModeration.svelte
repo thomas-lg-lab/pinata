@@ -18,7 +18,7 @@
   }
   $effect(() => {
     void game
-    load()
+    void load()
   })
 
   async function toggle(s: Score) {
@@ -27,7 +27,7 @@
     } catch (err) {
       notify(errorMessage(err), 'error')
     }
-    load()
+    await load()
   }
   async function remove(s: Score) {
     if (!confirm(a('leaderboard.deleteConfirm', { name: s.name }))) return
@@ -36,7 +36,7 @@
     } catch (err) {
       notify(errorMessage(err), 'error')
     }
-    load()
+    await load()
   }
 </script>
 

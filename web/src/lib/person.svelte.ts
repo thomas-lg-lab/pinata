@@ -59,7 +59,7 @@ export function fill(template: string, extra: Record<string, string | number> = 
     })
   }
   const vars: Record<string, string> = {
-    ...Object.assign({}, ...LOCALE_IDS.filter((l) => l !== lang).map(varsIn)),
+    ...Object.fromEntries(LOCALE_IDS.filter((l) => l !== lang).flatMap((l) => Object.entries(varsIn(l)))),
     ...varsIn(lang),
     ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])),
   }

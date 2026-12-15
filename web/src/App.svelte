@@ -35,7 +35,7 @@
       initPreview()
     }
   }
-  start()
+  void start()
 
   const page = $derived(route.parts[0] ?? '')
   const arg = $derived(route.parts[1] ?? '')

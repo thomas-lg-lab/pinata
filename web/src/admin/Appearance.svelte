@@ -13,7 +13,7 @@
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { swapDefaultLang } from '../lib/translate'
 
-  const start = $state.snapshot(config()!) as SiteConfig
+  const start: SiteConfig = $state.snapshot(config()!)
   let lang = $state<Locale>(start.lang)
   /** Every offered language, the default one included, so changing the default keeps the previous one offered. */
   let offered = $state<Locale[]>([...start.langs])

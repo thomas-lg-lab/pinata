@@ -14,7 +14,7 @@
   import { mergeTr } from '../lib/translate'
 
   type Draft = Pick<SiteConfig, 'games' | 'hostRecord' | 'quiz' | 'jokes'>
-  const start = $state.snapshot(config()!) as SiteConfig
+  const start: SiteConfig = $state.snapshot(config()!)
   let draft = $state<Draft>({ games: start.games, hostRecord: start.hostRecord, quiz: start.quiz, jokes: start.jokes })
   let quotesText = $state(start.quotes.join('\n'))
   const others = $derived(config()!.langs.filter((l) => l !== config()!.lang))

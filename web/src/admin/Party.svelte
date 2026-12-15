@@ -44,7 +44,7 @@
   type Draft = Pick<SiteConfig, TextField | 'program' | 'contacts' | 'rsvp' | 'infoItems' | 'pages' | 'tr'> & { layout: Record<LayoutPage, LayoutBlock[]> }
 
   function read(): Draft {
-    const c = $state.snapshot(config()!) as SiteConfig
+    const c: SiteConfig = $state.snapshot(config()!)
     return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages }, tr: c.tr }
   }
 
@@ -140,7 +140,7 @@
           <label for="info-{key}">{a(`contents.${key}`)}</label>
           {#if link}<a class="peek" href={infoLink(key)} target="_blank" rel="noopener" aria-label={a('texts.viewFieldOnSite', { field: a(`contents.${key}`) })} title={a('texts.viewFieldOnSite', { field: a(`contents.${key}`) })}>↗</a>{/if}
         </div>
-        <input id="info-{key}" type="text" class:auto={mode === 'auto'} placeholder={!link ? 'https://…' : mode === 'auto' ? auto : mode === 'example' ? placeholder(key, main) : ''} bind:value={draft[key] as string} />
+        <input id="info-{key}" type="text" class:auto={mode === 'auto'} placeholder={!link ? 'https://…' : mode === 'auto' ? auto : mode === 'example' ? placeholder(key, main) : ''} bind:value={draft[key]} />
         <p class="example-note">{#if mode === 'example'}<span class="dot" aria-hidden="true"></span>{/if}{#if mode}{a(link || mode !== 'auto' ? EMPTY_NOTE[mode] : 'contents.autoLink')}{/if}</p>
         {#if others.length}<div class="tr-slot">{#if translatable(key)}{#each others as l}<TrField owner={draft} {key} lang={l} main={trPlaceholder(key, l)} label={a(`contents.${key}`)} />{/each}{/if}</div>{/if}
       </div>

@@ -1,3 +1,4 @@
+import { ClientResponseError } from 'pocketbase'
 import { playableQuiz } from './quiz'
 import { isShown } from './layout'
 import { missingInfo } from './infoFields'
@@ -15,14 +16,24 @@ function check(id: string, level: Level, ok: boolean, tab: string, vars: Record<
 }
 
 async function count(collection: string, filter = ''): Promise<number> {
-  return pb.collection(collection).getList(1, 1, { filter, fields: 'id' }).then((r) => r.totalItems).catch(() => 0)
+  return pb.collection(collection).getList(1, 1, { filter, fields: 'id' }).then((r) => r.totalItems)
+}
+
+/** The code guests need, or '' when there is none. Any other failure is thrown: a check must not pass or fail on a guess. */
+export async function accessCode(): Promise<string> {
+  try {
+    return (await pb.collection('access').getFirstListItem<{ code: string }>('')).code.trim()
+  } catch (err) {
+    if (err instanceof ClientResponseError && err.status === 404) return ''
+    throw err
+  }
 }
 
 export async function loadChecks(): Promise<Check[]> {
   const c = config()
   if (!c) return []
   const [access, published, replies, scores] = await Promise.all([
-    pb.collection('access').getFirstListItem<{ code: string }>('').then((r) => r.code.trim()).catch(() => ''),
+    accessCode(),
     count('photos', 'status = "approved"'),
     count('rsvps'),
     count('scores'),

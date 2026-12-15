@@ -46,7 +46,7 @@
       error = errorMessage(err)
     }
   }
-  load()
+  void load()
 
   const shown = $derived(photos.filter((p) => p.status === view))
   /** The gallery shows published photos era by era, so that is where their order means something. */
@@ -65,7 +65,7 @@
     const order = [...items]
     ;[order[i], order[i + by]] = [order[i + by], order[i]]
     try {
-      await Promise.all(order.map((p, n) => ((n + 1) * 10 !== p.sort ? save(p, { sort: (n + 1) * 10 }) : null)))
+      await Promise.all(order.flatMap((p, n) => ((n + 1) * 10 !== p.sort ? [save(p, { sort: (n + 1) * 10 })] : [])))
     } finally {
       await load()
       moving = false
@@ -93,7 +93,7 @@
       }
     }
     view = 'approved'
-    load()
+    await load()
   }
 
   async function save(p: Photo, patch: Partial<Photo>) {
@@ -127,7 +127,7 @@
     } catch (err) {
       notify(errorMessage(err), 'error')
     }
-    load()
+    await load()
   }
 </script>
 
