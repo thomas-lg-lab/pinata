@@ -1,5 +1,20 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+// The site's pages are #/ routes and the server answers 404 for a missing file. A page typed without its hash
+// (party.example/backstage) is sent to the route it names rather than to a bare 404; a path with an extension is
+// a file and keeps its 404.
+routerUse((e) => {
+  const path = e.request.url.path
+  if (e.request.method !== 'GET' || path === '/' || path === '/healthz' || path.indexOf('/api/') === 0 || path.indexOf('/_/') === 0) {
+    return e.next()
+  }
+  const last = path.split('/').pop()
+  if (last.indexOf('.') !== -1) {
+    return e.next()
+  }
+  return e.redirect(302, '/#' + path.replace(/\/+$/, ''))
+})
+
 // Link previews (WhatsApp, Messenger…) never run the app's JavaScript,
 // so the page title and share tags are written into the HTML on the server.
 routerAdd('GET', '/{$}', (e) => {

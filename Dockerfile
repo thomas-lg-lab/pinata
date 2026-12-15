@@ -40,4 +40,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
 # --automigrate=false: otherwise a collection edited in the admin UI makes PocketBase write a migration file into
 # the image, which fails on a read-only filesystem and is lost with the container anyway.
-CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false"]
+# --indexFallback=false: every route of the site is a #/ hash, so a missing path is a real 404. With the fallback, a
+# build file removed by a redeploy came back as the page's HTML with a 200, which browsers may cache as that file.
+CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false", "--indexFallback=false"]

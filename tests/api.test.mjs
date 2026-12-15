@@ -116,7 +116,7 @@ before(async () => {
   // PINATA_TEST_LOG=<file> keeps the server's detailed log, for debugging a failing test.
   const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : null
   const debug = process.env.PINATA_TEST_LOG ? ['--dev'] : []
-  server = spawn(bin, ['serve', '--http', `127.0.0.1:${port}`, '--publicDir', join(root, 'pb', 'pb_public'), '--hooksWatch=false', '--automigrate=false', ...debug, ...dirs], { env, stdio: ['ignore', 'pipe', 'pipe'] })
+  server = spawn(bin, ['serve', '--http', `127.0.0.1:${port}`, '--publicDir', join(root, 'pb', 'pb_public'), '--hooksWatch=false', '--automigrate=false', '--indexFallback=false', ...debug, ...dirs], { env, stdio: ['ignore', 'pipe', 'pipe'] })
   for (const stream of [server.stdout, server.stderr]) {
     stream.on('data', (chunk) => {
       serverOutput += chunk
@@ -626,6 +626,31 @@ describe('container log', () => {
   it('prints the start-up warnings, not only the internal log', () => {
     assert.match(serverOutput, /WARNING APP_URL is not set/)
 
+  })
+})
+
+describe('static files', () => {
+  it('answers 404 for a missing build file instead of the page', async () => {
+    const missing = await fetch(base + '/assets/index-gone.js')
+    assert.equal(missing.status, 404)
+    assert.doesNotMatch(missing.headers.get('content-type') ?? '', /text\/html/)
+  })
+
+  it('sends a page typed without its hash to that route', async () => {
+    for (const [typed, route] of [['/backstage', '/#/backstage'], ['/reply/abc/', '/#/reply/abc']]) {
+      const res = await fetch(base + typed, { redirect: 'manual' })
+      assert.equal(res.status, 302, typed)
+      assert.equal(res.headers.get('location'), route)
+    }
+    assert.equal((await fetch(base + '/api/nothing-here')).status, 404)
+    assert.equal((await fetch(base + '/healthz', { redirect: 'manual' })).status, 200)
+  })
+
+  it('still serves the page and the real files', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    assert.equal((await fetch(base + '/favicon.svg')).status, 200)
+    const page = await fetch(base + '/')
+    assert.equal(page.status, 200)
+    assert.match(page.headers.get('content-type') ?? '', /text\/html/)
   })
 })
 
