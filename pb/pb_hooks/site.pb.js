@@ -12,5 +12,21 @@ function rejectBadConfig(e) {
   e.next()
 }
 
+/**
+ * The backstage sends the version it merged its change into: if another save landed since, this one would erase it.
+ * A request without the header (the PocketBase admin, a script) is not checked.
+ */
+function rejectStaleSave(e) {
+  // requestInfo() lowercases header names and turns dashes into underscores.
+  const expected = e.requestInfo().headers['x_site_version']
+  if (expected && expected !== e.record.original().getString('updated')) {
+    const { message } = require(`${__hooks}/lib/texts.js`)
+    const text = message(e.app, 'siteChanged', e)
+    throw new ApiError(409, text, { config: new ValidationError('site_changed', text) })
+  }
+  e.next()
+}
+
 onRecordCreateRequest(rejectBadConfig, 'site')
 onRecordUpdateRequest(rejectBadConfig, 'site')
+onRecordUpdateRequest(rejectStaleSave, 'site')

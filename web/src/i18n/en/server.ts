@@ -8,6 +8,7 @@ export const server: typeof fr = {
   maybeClosed: '“Maybe” is no longer offered: please choose yes or no.',
   photosClosed: 'Sending photos is closed.',
   invalidConfig: 'These settings are not valid: nothing was saved.',
+  siteChanged: 'Another organizer just changed these settings: reload the page to see their version, then redo your changes.',
   mail: (name, link) =>
     `<p>Thanks ${name}!</p>` +
     `<p>To change your reply later, keep this link: <a href="${link}">${link}</a></p>` +

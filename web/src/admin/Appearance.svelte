@@ -66,7 +66,7 @@
         notify(error, 'error')
         return
       }
-      baseline = await saveFrom(snapshot(), () => saveConfig((fresh) => ({
+      baseline = await saveFrom(snapshot(), () => saveConfig(['lang', 'langs', 'person', 'brand', 'theme'], (fresh) => ({
           ...swapDefaultLang(fresh, lang),
           lang,
           langs,
