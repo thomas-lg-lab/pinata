@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saveFrom } from '../lib/save'
   import { notify, notice } from '../lib/notify.svelte'
   import { t, fill } from '../lib/person.svelte'
   import ScoreModeration from './ScoreModeration.svelte'
@@ -40,9 +41,7 @@
       draft.quiz = mine.quiz
       quotesText = quotes.join('\n')
       quotesTr.tr = trQuotes
-      const saved = snapshot()
-      await saveConfig((fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) }))
-      baseline = saved
+      baseline = await saveFrom(snapshot(), () => saveConfig((fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) })))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)

@@ -1,6 +1,7 @@
 import PocketBase from 'pocketbase'
 import { gIn, guestLang, uiLang } from '../i18n/index.svelte'
 import { route } from './router.svelte'
+import { validationKey } from './validation'
 
 export const pb = new PocketBase('/')
 pb.autoCancellation(false)
@@ -20,14 +21,12 @@ export function isOrganizer(): boolean {
   return pb.authStore.isValid && pb.authStore.record?.collectionName === 'organizers'
 }
 
-/**
- * The first field error, when the server wrote it for this reader. PocketBase's own field errors (codes starting with
- * `validation_`) are in English whatever the language, so they get the translated generic message instead.
- */
+/** The first field error: the server's own text when it wrote it for this reader, a translated one otherwise. */
 export function errorMessage(err: unknown): string {
   const body = (err as { response?: { data?: Record<string, { code?: string; message?: string }> } })?.response
   const first = body?.data ? Object.values(body.data)[0] : undefined
-  if (first?.message && !first.code?.startsWith('validation_')) return first.message
   const lang = route.parts[0] === 'backstage' ? uiLang() : guestLang()
+  if (first?.code?.startsWith('validation_')) return gIn(lang, validationKey(first.code))
+  if (first?.message) return first.message
   return gIn(lang, (err as { status?: number })?.status === 429 ? 'error.tooMany' : 'error.generic')
 }

@@ -8,6 +8,12 @@ export function validZone(zone: string | undefined): string | undefined {
   }
 }
 
+/** Whether two zones are the same, aliases included (Asia/Calcutta and Asia/Kolkata, UTC and Etc/UTC). */
+export function sameZone(a: string, b: string): boolean {
+  const canonical = (zone: string) => new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone
+  return canonical(a) === canonical(b)
+}
+
 export function deviceZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }

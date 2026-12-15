@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromZonedInput, toZonedInput, validZone } from '../zonedTime'
+import { fromZonedInput, sameZone, toZonedInput, validZone } from '../zonedTime'
 
 describe('zoned date input', () => {
   it('reads the instant in the party\'s zone, whatever the device\'s', () => {
@@ -35,5 +35,11 @@ describe('zoned date input', () => {
     expect(validZone('Europe/Paris')).toBe('Europe/Paris')
     expect(validZone('Mars/Olympus')).toBeUndefined()
     expect(validZone('')).toBeUndefined()
+  })
+
+  it('treats aliases of a zone as the same zone', () => {
+    expect(sameZone('Asia/Calcutta', 'Asia/Kolkata')).toBe(true)
+    expect(sameZone('UTC', 'Etc/UTC')).toBe(true)
+    expect(sameZone('Europe/Paris', 'Europe/Berlin')).toBe(false)
   })
 })

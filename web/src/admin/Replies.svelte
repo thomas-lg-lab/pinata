@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackSubscription } from '../lib/subscription'
   import { copyText } from '../lib/clipboard'
   import { brandName } from '../lib/person.svelte'
   import { onDestroy } from 'svelte'
@@ -28,20 +29,9 @@
     }
   }
   load()
-  let unsubscribe: (() => void) | undefined
-  let destroyed = false
-  // The subscription can resolve after the tab was left; it is closed then, or it would reload a dead list on every reply.
-  pb.collection('rsvps')
-    .subscribe('*', load)
-    .then((u) => {
-      if (destroyed) void u()
-      else unsubscribe = u
-    })
-    .catch(() => {})
-  onDestroy(() => {
-    destroyed = true
-    unsubscribe?.()
-  })
+  let liveOff = $state(false)
+  const live = trackSubscription(pb.collection('rsvps').subscribe('*', load), () => (liveOff = true))
+  onDestroy(live.close)
 
   const has: Record<FormBlockId, (r: RsvpRecord) => boolean> = {
     guests: (r) => r.guests > 0 || !!r.guestNames,
@@ -166,6 +156,7 @@
 </div>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if liveOff}<p class="muted" role="status">{a('replies.liveOff')}</p>{/if}
 
 <div class="kpis">
   <div class="kpi night"><span>{a('replies.expected')}</span><b>{expected}</b><small>{showMaybe ? a('replies.expectedSub', { n: maybe }) : a('replies.expectedSubPlain')}</small></div>

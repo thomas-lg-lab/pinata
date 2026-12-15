@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { frameStep } from '../../lib/frame'
   import { t, fill } from '../../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import BackHome from '../../components/BackHome.svelte'
@@ -35,12 +36,12 @@
     missTimer = setTimeout(() => (missed = false), 350)
   }
 
-  // vx and vy are in pixels per 60 Hz frame; scaling by the time elapsed keeps the speed the same on a 120 Hz screen.
+  // vx and vy are in pixels per 60 Hz frame.
   function loop(now: number) {
     if (!arena) return
     const w = arena.clientWidth - SIZE
     const h = arena.clientHeight - SIZE
-    const step = last ? Math.min((now - last) / (1000 / 60), 4) : 1
+    const step = frameStep(now, last)
     last = now
     x += vx * step
     y += vy * step

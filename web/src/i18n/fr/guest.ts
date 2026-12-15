@@ -13,6 +13,10 @@ export const guest = {
 
   'error.generic': 'Oups, ça n\'a pas marché. Réessaie dans un instant.',
   'error.tooMany': 'Doucement ! Réessaie dans quelques minutes.',
+  'error.required': 'Un champ obligatoire est vide.',
+  'error.tooLong': 'Un champ est trop long, ou un fichier trop lourd.',
+  'error.fileType': 'Ce type de fichier n’est pas accepté.',
+  'error.invalid': 'Une valeur n’est pas valide : vérifie le formulaire.',
 
   'app.down': 'Le site fait la sieste. Réessaie dans quelques minutes.',
   'app.lost': 'Perdu ?',

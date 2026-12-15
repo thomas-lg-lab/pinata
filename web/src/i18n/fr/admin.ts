@@ -12,7 +12,8 @@ export const admin = {
   'common.saving': 'Enregistrement…',
   'common.saved': 'Enregistré. Le site est à jour.',
   'common.savedShort': 'Enregistré ✓',
-  'common.copyFailed': 'Copie impossible : le navigateur ne l’autorise que sur une adresse en https.',
+  'common.copyFailed': 'Le navigateur a refusé la copie : réessaie depuis cette page.',
+  'common.copyNeedsHttps': 'Copie impossible : le navigateur ne l’autorise que sur une adresse en https.',
   'common.unsavedLeave': 'Tu as des modifications non enregistrées. Quitter quand même ? Elles seront perdues.',
   'common.delete': 'Supprimer',
   'common.colon': ' : ',
@@ -134,6 +135,7 @@ export const admin = {
 
   'replies.deadline': 'Date limite : {date}',
   'replies.copied': 'Copié',
+  'replies.liveOff': 'Les nouvelles réponses n’arrivent plus en direct : recharge la page pour les voir.',
   'replies.copyMaybe': 'Copier les contacts des « peut-être »',
   'replies.exportCsv': 'Exporter en CSV',
   'replies.yes': 'Oui',

@@ -14,7 +14,8 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'common.save': 'Save',
   'common.saving': 'Saving…',
   'common.saved': 'Saved. The site is up to date.',
-  'common.copyFailed': 'Could not copy: the browser only allows it on an https address.',
+  'common.copyFailed': 'The browser refused to copy: try again from this page.',
+  'common.copyNeedsHttps': 'Could not copy: the browser only allows it on an https address.',
   'common.savedShort': 'Saved ✓',
   'common.unsavedLeave': 'You have unsaved changes. Leave anyway? They will be lost.',
   'common.delete': 'Delete',
@@ -135,6 +136,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'access.removed': 'Code removed: the site is open.',
 
   'replies.deadline': 'Deadline: {date}',
+  'replies.liveOff': 'New replies no longer arrive live: reload the page to see them.',
   'replies.copied': 'Copied',
   'replies.copyMaybe': 'Copy the “maybe” contacts',
   'replies.exportCsv': 'Export as CSV',
