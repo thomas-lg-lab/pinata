@@ -23,6 +23,7 @@
   let quote = $state(t('game.catch.intro'))
   let refresh = $state(0)
   let frame = 0
+  let last = 0
   let tick: ReturnType<typeof setInterval> | undefined
   let missed = $state(false)
   let missTimer: ReturnType<typeof setTimeout> | undefined
@@ -34,12 +35,15 @@
     missTimer = setTimeout(() => (missed = false), 350)
   }
 
-  function loop() {
+  // vx and vy are in pixels per 60 Hz frame; scaling by the time elapsed keeps the speed the same on a 120 Hz screen.
+  function loop(now: number) {
     if (!arena) return
     const w = arena.clientWidth - SIZE
     const h = arena.clientHeight - SIZE
-    x += vx
-    y += vy
+    const step = last ? Math.min((now - last) / (1000 / 60), 4) : 1
+    last = now
+    x += vx * step
+    y += vy * step
     if (x < 0 || x > w) { vx = -vx; x = Math.min(Math.max(x, 0), w) }
     if (y < 0 || y > h) { vy = -vy; y = Math.min(Math.max(y, 0), h) }
     frame = requestAnimationFrame(loop)
@@ -52,6 +56,7 @@
     vy = 1.7
     phase = 'playing'
     cancelAnimationFrame(frame)
+    last = 0
     frame = requestAnimationFrame(loop)
     tick = setInterval(() => {
       left -= 1

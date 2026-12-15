@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '../lib/clipboard'
   import { loadChecks, blocking, type Check } from '../lib/readiness'
   import { config } from '../lib/site.svelte'
   import { pb } from '../lib/pb'
@@ -33,7 +34,7 @@
   const total = $derived(checks?.length ?? 0)
 
   async function copy() {
-    await navigator.clipboard.writeText(message)
+    if (!(await copyText(message))) return
     copied = true
     setTimeout(() => (copied = false), 2500)
   }

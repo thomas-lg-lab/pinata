@@ -60,7 +60,12 @@
     saving = true
     error = ''
     try {
-      if (!accessId && code.trim() !== savedCode) throw new Error(a('access.unavailable'))
+      if (!accessId && newCode !== savedCode) {
+        error = a('access.unavailable')
+        notify(error, 'error')
+        return
+      }
+      const saved = snapshot()
       await saveConfig((fresh) => ({
           ...swapDefaultLang(fresh, lang),
           lang,
@@ -69,7 +74,7 @@
           brand: { name: brand.name.trim(), logo: brand.logo.trim() },
           theme: $state.snapshot(theme),
       }))
-      baseline = snapshot()
+      baseline = saved
       notify(a('common.saved'))
       if (accessId && newCode !== savedCode) {
         const r = await pb.collection('access').update<{ code: string }>(accessId, { code: newCode })

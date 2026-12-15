@@ -17,6 +17,15 @@ describe('csvCell', () => {
     expect(csvCell('-cmd')).toBe("'-cmd")
   })
 
+  it('neutralises formulas that start with a digit, a bracket or spaces', () => {
+    expect(csvCell("-2+3+cmd|' /C calc'!A0")).toBe("'-2+3+cmd|' /C calc'!A0")
+    expect(csvCell('+1+HYPERLINK("https://x.example","ok")')).toBe('"\'+1+HYPERLINK(""https://x.example"",""ok"")"')
+    expect(csvCell('-(1+1)')).toBe("'-(1+1)")
+    expect(csvCell(' =1+1')).toBe("' =1+1")
+    expect(csvCell('\t=1')).toBe("'\t=1")
+    expect(csvCell('+(33) 6 12 34 56 78')).toBe('+(33) 6 12 34 56 78')
+  })
+
   it('quotes separators, quotes and line breaks', () => {
     expect(csvCell('a;b')).toBe('"a;b"')
     expect(csvCell('say "hi"')).toBe('"say ""hi"""')
