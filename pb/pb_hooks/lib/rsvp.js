@@ -2,6 +2,8 @@
 
 const { LANGS, siteConfig, pickLang, text } = require(`${__hooks}/lib/texts.js`)
 const { escapeHtml } = require(`${__hooks}/lib/html.js`)
+const { appUrl } = require(`${__hooks}/lib/env.js`)
+const log = require(`${__hooks}/lib/log.js`)
 
 const RSVP_FIELDS = ['firstName', 'lastName', 'contact', 'presence', 'guests', 'guestNames', 'diet', 'lodging', 'carpoolOffer', 'carpoolNeed', 'song', 'artist', 'message']
 
@@ -10,7 +12,8 @@ function applyRsvp(app, record, body) {
   const lang = pickLang(config, body.lang || record.getString('lang'))
   const previous = record.getString('presence')
   if (body.presence === 'maybe' && previous !== 'maybe' && (config.rsvp || {}).maybe === false) {
-    throw new BadRequestError(LANGS[lang].messages.maybeClosed)
+    const text = LANGS[lang].messages.maybeClosed
+    throw new BadRequestError(text, { presence: new ValidationError('maybe_closed', text) })
   }
   record.set('lang', lang)
   for (const key of RSVP_FIELDS) {
@@ -117,10 +120,11 @@ function sendEditLink(app, record) {
     return
   }
   const settings = app.settings()
-  if (!settings.smtp.enabled || !settings.meta.appURL || !mailAllowed(app, contact)) {
+  const appURL = appUrl()
+  if (!settings.smtp.enabled || !appURL || !mailAllowed(app, contact)) {
     return
   }
-  const link = settings.meta.appURL.replace(/\/$/, '') + '/#/reply/' + record.getString('token')
+  const link = appURL + '/#/reply/' + record.getString('token')
   const name = record.getString('firstName')
   const config = siteConfig(app).config
   const lang = pickLang(config, record.getString('lang'))
@@ -133,7 +137,8 @@ function sendEditLink(app, record) {
   try {
     app.newMailClient().send(mail)
   } catch (err) {
-    app.logger().error('rsvp mail failed', 'error', String(err))
+    // SMTP errors usually quote the recipient: the guest's address stays out of the container log.
+    log.error(app, 'Reply link email failed (details in the PocketBase logs)', { error: err }, { privateDetails: true })
   }
 }
 

@@ -3,10 +3,10 @@
 // Link previews (WhatsApp, Messenger…) never run the app's JavaScript,
 // so the page title and share tags are written into the HTML on the server.
 routerAdd('GET', '/{$}', (e) => {
-  const { normalizeCode, accessRecord } = require(`${__hooks}/lib/access.js`)
+  const { accessRecord, codeRequired } = require(`${__hooks}/lib/access.js`)
   const { siteConfig, langOf, text } = require(`${__hooks}/lib/texts.js`)
   const { escapeHtml } = require(`${__hooks}/lib/html.js`)
-  const { calendarFile } = require(`${__hooks}/lib/calendar.js`)
+  const { appUrl } = require(`${__hooks}/lib/env.js`)
   const site = siteConfig(e.app)
   const config = site.config
   const theme = config.theme || {}
@@ -17,8 +17,7 @@ routerAdd('GET', '/{$}', (e) => {
     description: escapeHtml(text(config, 'share.description')),
     themeColor: /^#[0-9a-fA-F]{6}$/.test(theme.ink || '') ? theme.ink : '#1B1033',
   }
-  const access = accessRecord(e.app)
-  const gated = !!access && normalizeCode(access.getString('code')) !== ''
+  const gated = codeRequired(accessRecord(e.app))
   if (gated) {
     meta.title = escapeHtml(text(config, 'gate.title'))
     meta.ogTitle = meta.title
@@ -30,9 +29,9 @@ routerAdd('GET', '/{$}', (e) => {
     .replace(/(<meta property="og:description" content=")[^"]*(")/, (_, a, b) => a + meta.description + b)
     .replace(/(<meta name="theme-color" content=")[^"]*(")/, (_, a, b) => a + meta.themeColor + b)
     .replace(/<html lang="[^"]*">/, () => '<html lang="' + langOf(config) + '">')
-  const appURL = e.app.settings().meta.appURL
+  const appURL = appUrl()
   if (!gated && site.record && site.record.getString('hero') && appURL) {
-    const image = appURL.replace(/\/$/, '') + '/api/files/' + site.record.collection().id + '/' + site.record.id + '/' + site.record.getString('hero') + '?thumb=800x0'
+    const image = appURL + '/api/files/' + site.record.collection().id + '/' + site.record.id + '/' + site.record.getString('hero') + '?thumb=800x0'
     html = html.replace('</head>', '  <meta property="og:image" content="' + escapeHtml(image) + '">\n</head>')
   }
   e.response.header().set('Cache-Control', 'no-cache')
