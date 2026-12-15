@@ -4,6 +4,8 @@ export const server: typeof fr = {
   notOrganizer: 'This account is not an organizer.',
   accessRequired: 'Access code required.',
   wrongCode: 'That’s not the right code.',
+  tooManyAttempts: 'Too many attempts right now. Try again in a few minutes.',
+  codeTooShort: 'The code needs at least 6 characters, not counting spaces.',
   unknownLink: 'Unknown link.',
   maybeClosed: '“Maybe” is no longer offered: please choose yes or no.',
   photosClosed: 'Sending photos is closed.',

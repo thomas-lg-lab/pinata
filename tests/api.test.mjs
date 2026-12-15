@@ -513,6 +513,17 @@ describe('access code', () => {
     await setAccessCode('another one')
     assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 403)
     await setAccessCode('Confetti 42')
+    assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 403, 'putting the old code back must not revive its cookies')
+  })
+
+  it('refuses a new code shorter than 6 characters, spaces not counted', async () => {
+    const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
+    const short = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code: 'ab c d' } })
+    assert.equal(short.status, 400, short.text)
+    assert.equal(short.json.data.code.code, 'code_too_short')
+    assert.match(short.json.data.code.message, /au moins 6 caractères/)
+    assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code: 'ab cdef' } })).status, 200)
+    await setAccessCode('Confetti 42')
   })
 
   it('answers /healthz without the code', async () => {
@@ -626,6 +637,34 @@ describe('container log', () => {
   it('prints the start-up warnings, not only the internal log', () => {
     assert.match(serverOutput, /WARNING APP_URL is not set/)
 
+  })
+})
+
+describe('rate limits', () => {
+  it('keeps image files out of the general API quota of 150 requests in 10 s', async () => {
+    const site = await siteRecord()
+    const form = new FormData()
+    form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
+    const hero = (await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).json.hero
+    try {
+      const statuses = await Promise.all(Array.from({ length: 160 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))
+      assert.deepEqual([...new Set(statuses)], [200])
+    } finally {
+      assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null } })).status, 200)
+    }
+  })
+})
+
+describe('cross-origin requests', () => {
+  it('allows only the site\'s own origin once its address is known', async () => {
+    await setAppUrlSetting('https://party.example/some/path')
+    try {
+      const res = await api('GET', '/api/health', { headers: { Origin: 'https://elsewhere.example' } })
+      assert.equal(res.headers.get('access-control-allow-origin'), 'https://party.example')
+      assert.match(res.headers.get('vary') ?? '', /Origin/)
+    } finally {
+      await setAppUrlSetting('http://localhost:8090')
+    }
   })
 })
 
