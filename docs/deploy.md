@@ -55,7 +55,7 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password, next to the SSO button if SSO is set |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying |
 | `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups (e.g. `0 3 * * *` and `7`), see [Backups](#backups) |
-| `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET` (or `_FILE`), `BACKUP_S3_FORCE_PATH_STYLE=1` | Send the automatic backups to an S3-compatible bucket instead of the volume, see [Backups](#backups) |
+| `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET` (or `_FILE`), `BACKUP_S3_FORCE_PATH_STYLE=1` | Send the automatic backups to an S3-compatible bucket instead of the volume, see [Backups](#backups). `BACKUP_S3_BUCKET=off` turns it off; without the variable, the bucket set in the PocketBase admin, if any, is kept |
 | `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) |
 | `TZ` | Time zone of the container (default `Europe/Paris`) |
 
@@ -175,11 +175,18 @@ somewhere else:
 The zip also holds the settings, so the SMTP password and the OIDC client secret: keep the bucket
 private.
 
+A failed backup is logged by PocketBase in its own logs (admin › Logs), not in `docker logs`. After
+setting up a bucket, check that a zip appears in it the next morning. A bucket missing one of its variables (or an
+unreadable secret file) is reported in `docker logs` at start, and the backups then stay in
+`/data/backups`.
+
 ### Restoring
 
-1. Stop the container.
-2. Unzip the archive into an empty volume (or an empty folder bound to `/data`).
-3. Start the container on it.
+1. Get the zip: from the bucket, or from the PocketBase admin (Settings › Backups › download), or
+   from `/data/backups` when no bucket is set.
+2. Stop the container.
+3. Unzip the archive into an empty volume (or an empty folder bound to `/data`).
+4. Start the container on it.
 
 `tests/backup.test.mjs` runs exactly this on every change. The PocketBase admin (Settings › Backups)
 can also restore in place, but it replaces the running data at once: prefer the steps above, which
