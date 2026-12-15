@@ -13,6 +13,7 @@ export const grammar: Grammar = {
     const f = FORMS[p.pronoun] ?? FORMS.she
     return {
       prenom: p.name,
+      de: /^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(p.name) ? 'd’' : 'de ',
       age: String(p.age),
       naissance: p.birth,
       annee: p.year,
@@ -24,5 +25,5 @@ export const grammar: Grammar = {
     }
   },
   time: (h, m) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
-  help: 'Variables : {prenom} {age} {naissance} {annee}. Accords : {elle} {Elle} {lui} (elle, lui, iel) {la} (la, le, lae) et {e} (surprise, surpris, surpris·e). Pour un mot qui change davantage, {fière|fier|fier·e} donne la forme elle, il ou iel.',
+  help: 'Variables : {prenom} {de}{prenom} (de Paul, d’Alice) {age} {naissance} {annee}. Accords : {elle} {Elle} {lui} (elle, lui, iel) {la} (la, le, lae) et {e} (surprise, surpris, surpris·e). Pour un mot qui change davantage, {fière|fier|fier·e} donne la forme elle, il ou iel.',
 }
