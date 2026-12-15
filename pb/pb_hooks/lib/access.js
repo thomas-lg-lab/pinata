@@ -1,6 +1,6 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
-const { appUrl } = require(`${__hooks}/lib/env.js`)
+const { appUrl, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
 
 const ACCESS_COOKIE = 'party_access'
 
@@ -23,8 +23,9 @@ function accessToken(record) {
   return $security.hs256(normalizeCode(record.getString('code')), record.getString('salt'))
 }
 
+/** An organizer taken off the list keeps a valid token until it expires: the list is checked on every request. */
 function isTrusted(e) {
-  return !!e.auth && (e.hasSuperuserAuth() || e.auth.collection().name === 'organizers')
+  return !!e.auth && (e.hasSuperuserAuth() || (e.auth.collection().name === 'organizers' && isAllowedOrganizer(e.auth.email())))
 }
 
 function hasAccess(e) {

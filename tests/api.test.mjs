@@ -60,6 +60,11 @@ async function api(method, path, { body, token, cookie, form, lang } = {}) {
   return { status: res.status, json, text, headers: res.headers }
 }
 
+function ssoLogin(email) {
+  nextUserInfo = { sub: email, email, email_verified: true, name: 'Orga' }
+  return api('POST', '/api/collections/organizers/auth-with-oauth2', { body: { provider: 'oidc', code: 'test-code', codeVerifier: 'v'.repeat(43), redirectURL: 'http://127.0.0.1/redirect' } })
+}
+
 async function siteRecord() {
   return (await api('GET', '/api/collections/site/records', { token: adminToken })).json.items[0]
 }
@@ -169,11 +174,6 @@ describe('accounts', () => {
     assert.match(methods.json.oauth2.providers[0].authURL, /\/authorize\?/)
   })
 
-  const ssoLogin = (email) => {
-    nextUserInfo = { sub: email, email, email_verified: true, name: 'Orga' }
-    return api('POST', '/api/collections/organizers/auth-with-oauth2', { body: { provider: 'oidc', code: 'test-code', codeVerifier: 'v'.repeat(43), redirectURL: 'http://127.0.0.1/redirect' } })
-  }
-
   it('lets a listed organizer in through SSO, creating their account', async () => {
     const res = await ssoLogin(organizerEmail)
     assert.equal(res.status, 200, res.text)
@@ -274,6 +274,9 @@ describe('replies', () => {
     await patchConfig({ rsvp: { maybe: false } })
     const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe' } })
     assert.equal(res.status, 400)
+    // The front shows a field error only: a bare message would give the guest a generic "it did not work".
+    assert.equal(res.json.data.presence.code, 'maybe_closed')
+    assert.equal(res.json.data.presence.message, res.json.message)
     await patchConfig({ rsvp: { maybe: true } })
   })
 
@@ -315,6 +318,7 @@ describe('guest uploads', () => {
         await patchConfig({ pages })
         const res = await api('POST', '/api/collections/photos/records', { form: photo('pending') })
         assert.equal(res.status, 403, res.text)
+        assert.equal(res.json.data.image.code, 'photos_closed')
         const own = await api('POST', '/api/collections/photos/records', { form: photo('approved'), token: adminToken })
         assert.equal(own.status, 200, own.text)
       }
@@ -324,10 +328,135 @@ describe('guest uploads', () => {
     assert.equal((await api('POST', '/api/collections/photos/records', { form: photo('pending') })).status, 200)
   })
 
+  it('serves the file of a photo guests cannot see only to organizers holding a file token', async () => {
+    const pending = (await api('POST', '/api/collections/photos/records', { form: photo('pending') })).json
+    const approved = (await api('POST', '/api/collections/photos/records', { form: photo('approved'), token: adminToken })).json
+    const file = (p, query = '') => api('GET', `/api/files/photos/${p.id}/${p.image}${query}`)
+    assert.equal((await file(approved)).status, 200)
+    assert.equal((await file(approved)).headers.get('cache-control'), 'no-cache', 'an unpublished photo must not stay in browser caches')
+    assert.equal((await file(pending)).status, 404)
+    assert.equal((await file(pending, '?thumb=480x0')).status, 404)
+    assert.equal((await file(pending, `?token=${adminToken}`)).status, 404, 'an auth token is not a file token')
+    const fileToken = (await api('POST', '/api/files/token', { token: adminToken })).json.token
+    assert.equal((await file(pending, `?token=${fileToken}`)).status, 200)
+    assert.equal((await file(pending, `?thumb=480x0&token=${fileToken}`)).status, 200)
+    const rejected = await api('PATCH', `/api/collections/photos/records/${pending.id}`, { token: adminToken, body: { status: 'rejected' } })
+    assert.equal(rejected.status, 200, rejected.text)
+    assert.equal((await file(pending)).status, 404)
+  })
+
   it('caps scores server-side', async () => {
     assert.equal((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Ok', score: 12 } })).status, 200)
     assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Cheat', score: 9999 } })).status >= 400)
     assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Hide', score: 1, hidden: false } })).status >= 400)
+  })
+})
+
+// Superusers skip every rule, so the matrix acts as a guest and as an organizer signed in through SSO.
+describe('collection rules', () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+  const photoForm = (status) => {
+    const form = new FormData()
+    form.append('image', new Blob([png], { type: 'image/png' }), 'p.png')
+    form.append('status', status)
+    return form
+  }
+  // A failed create rule answers 400 with no field error; a 400 with one is a validation error, not a refusal.
+  const refused = (res, what) =>
+    assert.ok(res.status === 403 || res.status === 404 || (res.status === 400 && Object.keys(res.json?.data ?? {}).length === 0), `${what}: ${res.status} ${res.text}`)
+  const invalid = (res, what) => assert.ok(res.status === 400 && Object.keys(res.json?.data ?? {}).length > 0, `${what}: ${res.status} ${res.text}`)
+  const ids = (res) => res.json.items.map((i) => i.id).sort()
+  let orga = ''
+  let reply
+  let pending
+  let approved
+  let hidden
+  let shown
+
+  before(async () => {
+    const login = await ssoLogin(organizerEmail)
+    assert.equal(login.status, 200, login.text)
+    orga = login.json.token
+    const created = await api('POST', '/api/party/rsvp', { body: { firstName: 'Matrix', presence: 'yes' } })
+    reply = (await api('GET', `/api/collections/rsvps/records?filter=${encodeURIComponent(`firstName = "Matrix"`)}`, { token: adminToken })).json.items[0]
+    assert.ok(created.json.token && reply)
+    pending = (await api('POST', '/api/collections/photos/records', { form: photoForm('pending') })).json
+    approved = (await api('POST', '/api/collections/photos/records', { form: photoForm('approved'), token: adminToken })).json
+    shown = (await api('POST', '/api/collections/scores/records', { body: { game: 'catch', name: 'Shown', score: 3 } })).json
+    hidden = (await api('POST', '/api/collections/scores/records', { token: adminToken, body: { game: 'catch', name: 'Hidden', score: 4, hidden: true } })).json
+  })
+
+  it('lets a guest read only the public records', async () => {
+    assert.equal((await api('GET', '/api/collections/site/records')).json.items.length, 1)
+    const photos = ids(await api('GET', '/api/collections/photos/records'))
+    assert.ok(photos.includes(approved.id) && !photos.includes(pending.id))
+    refused(await api('GET', `/api/collections/photos/records/${pending.id}`), 'view a pending photo')
+    const scores = ids(await api('GET', '/api/collections/scores/records?perPage=500'))
+    assert.ok(scores.includes(shown.id) && !scores.includes(hidden.id))
+    refused(await api('GET', `/api/collections/scores/records/${hidden.id}`), 'view a hidden score')
+    for (const collection of ['rsvps', 'access', 'organizers', 'users']) {
+      const res = await api('GET', `/api/collections/${collection}/records`)
+      assert.ok(res.status === 403 || res.json?.items?.length === 0, `list ${collection}: ${res.text}`)
+    }
+    refused(await api('GET', `/api/collections/rsvps/records/${reply.id}`), 'view a reply')
+  })
+
+  it('refuses every guest write but proposing a photo and posting a score', async () => {
+    const site = await siteRecord()
+    refused(await api('PATCH', `/api/collections/site/records/${site.id}`, { body: { config: site.config } }), 'edit the site')
+    refused(await api('POST', '/api/collections/rsvps/records', { body: { firstName: 'Direct', presence: 'yes' } }), 'reply around the hook')
+    refused(await api('PATCH', `/api/collections/rsvps/records/${reply.id}`, { body: { firstName: 'Changed' } }), 'edit a reply by id')
+    refused(await api('DELETE', `/api/collections/rsvps/records/${reply.id}`), 'delete a reply')
+    refused(await api('PATCH', `/api/collections/photos/records/${pending.id}`, { body: { status: 'approved' } }), 'approve a photo')
+    refused(await api('DELETE', `/api/collections/photos/records/${approved.id}`), 'delete a photo')
+    refused(await api('PATCH', `/api/collections/scores/records/${hidden.id}`, { body: { hidden: false } }), 'unhide a score')
+    refused(await api('DELETE', `/api/collections/scores/records/${shown.id}`), 'delete a score')
+    const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
+    refused(await api('PATCH', `/api/collections/access/records/${access.id}`, { body: { code: 'mine' } }), 'change the access code')
+    refused(await api('POST', '/api/collections/organizers/records', { body: { email: 'me@example.test', password: 'pw-pw-pw-pw', passwordConfirm: 'pw-pw-pw-pw' } }), 'create an organizer')
+    assert.equal((await api('GET', `/api/collections/rsvps/records/${reply.id}`, { token: adminToken })).json.firstName, 'Matrix')
+    assert.equal((await api('GET', `/api/collections/photos/records/${pending.id}`, { token: adminToken })).json.status, 'pending')
+    assert.equal((await api('GET', `/api/collections/scores/records/${hidden.id}`, { token: adminToken })).json.hidden, true)
+  })
+
+  it('caps each game\'s score and refuses other games', async () => {
+    const post = (game, score) => api('POST', '/api/collections/scores/records', { body: { game, name: 'Cap', score } })
+    assert.equal((await post('bonk', 150)).status, 200)
+    refused(await post('bonk', 151), 'bonk over 150')
+    assert.equal((await post('catch', 400)).status, 200)
+    refused(await post('catch', 401), 'catch over 400')
+    invalid(await post('catch', -1), 'a negative score')
+    refused(await post('dressUp', 1), 'a game without scores')
+  })
+
+  it('stops trusting an organizer taken off the list, before their token expires', async () => {
+    const fileToken = (await api('POST', '/api/files/token', { token: orga })).json.token
+    const pendingFile = () => api('GET', `/api/files/photos/${pending.id}/${pending.image}?token=${fileToken}`)
+    assert.equal((await pendingFile()).status, 200)
+    writeFileSync(emailsFile, 'someone-else@example.test\n')
+    try {
+      assert.equal((await pendingFile()).status, 404)
+    } finally {
+      writeFileSync(emailsFile, `${organizerEmail}\n`)
+    }
+  })
+
+  it('lets an organizer manage everything but the site and access records\' existence', async () => {
+    const site = await siteRecord()
+    assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: orga, body: { config: site.config } })).status, 200)
+    refused(await api('DELETE', `/api/collections/site/records/${site.id}`, { token: orga }), 'delete the site')
+    assert.ok(ids(await api('GET', '/api/collections/rsvps/records?perPage=500', { token: orga })).includes(reply.id))
+    assert.equal((await api('PATCH', `/api/collections/rsvps/records/${reply.id}`, { token: orga, body: { lastName: 'Checked' } })).status, 200)
+    assert.ok(ids(await api('GET', '/api/collections/photos/records?perPage=500', { token: orga })).includes(pending.id))
+    assert.equal((await api('PATCH', `/api/collections/photos/records/${pending.id}`, { token: orga, body: { status: 'rejected' } })).status, 200)
+    assert.ok(ids(await api('GET', '/api/collections/scores/records?perPage=500', { token: orga })).includes(hidden.id))
+    assert.equal((await api('DELETE', `/api/collections/scores/records/${hidden.id}`, { token: orga })).status, 204)
+    const access = await api('GET', '/api/collections/access/records', { token: orga })
+    assert.equal(access.json.items.length, 1)
+    refused(await api('DELETE', `/api/collections/access/records/${access.json.items[0].id}`, { token: orga }), 'delete the access record')
+    const organizers = await api('GET', '/api/collections/organizers/records', { token: orga })
+    assert.deepEqual(organizers.json.items.map((o) => o.email), [organizerEmail])
+    refused(await api('POST', '/api/collections/organizers/records', { token: orga, body: { email: 'friend@example.test', password: 'pw-pw-pw-pw', passwordConfirm: 'pw-pw-pw-pw' } }), 'add an organizer')
   })
 })
 
@@ -343,6 +472,28 @@ describe('access code', () => {
     assert.equal(state.json.required, true)
     assert.equal(state.json.granted, false)
     assert.equal((await api('POST', '/api/party/rsvp', { body: { firstName: 'X', presence: 'yes' } })).status, 403)
+  })
+
+  it('closes every collection, file and party route, and only those', async () => {
+    const photo = (await api('GET', '/api/collections/photos/records?perPage=1', { token: adminToken })).json.items[0]
+    const site = await siteRecord()
+    const closed = [
+      ...['site', 'photos', 'scores', 'rsvps', 'access', 'organizers', 'users'].map((c) => ['GET', `/api/collections/${c}/records`]),
+      ['GET', `/api/files/${photo.collectionId}/${photo.id}/${photo.image}`],
+      ['GET', `/api/collections/site/records/${site.id}`],
+      ['POST', '/api/collections/scores/records'],
+      ['POST', '/api/collections/photos/records'],
+      ['GET', `/api/party/rsvp/${'x'.repeat(32)}`],
+      ['GET', '/api/party/calendar.ics'],
+      ['GET', '/api/collections'],
+    ]
+    for (const [method, path] of closed) {
+      const res = await api(method, path, method === 'POST' ? { body: {} } : {})
+      assert.equal(res.status, 403, `${method} ${path}: ${res.text}`)
+    }
+    for (const path of ['/api/health', '/api/party/access', '/api/collections/organizers/auth-methods']) {
+      assert.equal((await api('GET', path)).status, 200, path)
+    }
   })
 
   it('rejects a wrong code and accepts the right one whatever the case and spaces', async () => {
@@ -367,6 +518,17 @@ describe('access code', () => {
   it('answers /healthz without the code', async () => {
     const res = await api('GET', '/healthz')
     assert.equal(res.status, 200, res.text)
+  })
+
+  it('closes the gate to an organizer taken off the list', async () => {
+    const { token } = (await ssoLogin(organizerEmail)).json
+    assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 200)
+    writeFileSync(emailsFile, 'someone-else@example.test\n')
+    try {
+      assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 403)
+    } finally {
+      writeFileSync(emailsFile, `${organizerEmail}\n`)
+    }
   })
 
   it('lets organizers through without the code', async () => {
