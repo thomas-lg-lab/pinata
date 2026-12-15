@@ -12,6 +12,7 @@
   async function load() {
     try {
       rows = await pb.collection('scores').getList<Score>(1, 50, { filter: pb.filter('game = {:game}', { game }), sort: '-score,created' }).then((r) => r.items)
+      error = ''
     } catch (err) {
       error = errorMessage(err)
     }

@@ -2,7 +2,7 @@
   import { copyText } from '../lib/clipboard'
   import { accessCode, loadChecks, blocking, type Check } from '../lib/readiness'
   import { config } from '../lib/site.svelte'
-  import { errorMessage } from '../lib/pb'
+  import { errorMessage, isOrganizer } from '../lib/pb'
   import { href } from '../lib/router.svelte'
   import { a, gIn, defaultLang } from '../i18n/index.svelte'
 
@@ -29,7 +29,8 @@
         message = gIn(defaultLang(), 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
       }
     } catch (err) {
-      error = errorMessage(err)
+      checks = null
+      error = isOrganizer() ? errorMessage(err) : a('ready.signedOut')
     }
   }
   void refresh()

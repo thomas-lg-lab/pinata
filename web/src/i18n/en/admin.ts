@@ -60,6 +60,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'ready.groupRecommended': 'Recommended',
   'ready.groupDone': 'Ready',
   'ready.fix': 'Fix',
+  'ready.signedOut': 'Your session has expired: reload the page to log in again.',
   'ready.refresh': 'Check again',
   'ready.access': 'Access code',
   'ready.access.ok': 'Guests will have to enter “{code}”.',

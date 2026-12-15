@@ -4,7 +4,7 @@ import { isShown } from './layout'
 import { missingInfo } from './infoFields'
 import { untranslated } from './translate'
 import { config, siteImage } from './site.svelte'
-import { pb } from './pb'
+import { isOrganizer, pb } from './pb'
 import { a, type AdminKey } from '../i18n/index.svelte'
 
 export type Level = 'required' | 'recommended'
@@ -32,6 +32,8 @@ export async function accessCode(): Promise<string> {
 export async function loadChecks(): Promise<Check[]> {
   const c = config()
   if (!c) return []
+  // Once the session has expired, the server answers these lists empty instead of refusing them: zero replies would pass.
+  if (!isOrganizer()) throw new Error('signed out')
   const [access, published, replies, scores] = await Promise.all([
     accessCode(),
     count('photos', 'status = "approved"'),

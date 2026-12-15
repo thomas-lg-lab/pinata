@@ -59,6 +59,7 @@ export const admin = {
   'ready.groupRecommended': 'Recommandé',
   'ready.groupDone': 'Prêt',
   'ready.fix': 'Régler',
+  'ready.signedOut': 'Ta session a expiré : recharge la page pour te reconnecter.',
   'ready.refresh': 'Revérifier',
   'ready.access': 'Code d’accès',
   'ready.access.ok': 'Les invités devront saisir « {code} ».',

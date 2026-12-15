@@ -1,6 +1,7 @@
 <script lang="ts">
   import { trackSubscription } from '../lib/subscription'
   import { copyText } from '../lib/clipboard'
+  import { notify } from '../lib/notify.svelte'
   import { brandName } from '../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
@@ -137,7 +138,7 @@
     try {
       await pb.collection('rsvps').delete(r.id)
     } catch (err) {
-      error = errorMessage(err)
+      notify(errorMessage(err), 'error')
     }
     await load()
   }

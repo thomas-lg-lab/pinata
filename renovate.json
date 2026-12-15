@@ -31,7 +31,7 @@
       "groupName": "npm-minor-patch"
     },
     {
-      "description": "svelte-check accepts TypeScript by peer range (^5, ^6 or ^7.1 for svelte-check 4.8), so a TypeScript major or minor can break npm ci until svelte-check follows. Listed in the Dependency Dashboard (Pending Approval); tick it to get the PR.",
+      "description": "svelte-check and typescript-eslint accept TypeScript by peer range (^5, ^6 or ^7.1 for svelte-check 4.8, below 6.1 for typescript-eslint 8.75), so a TypeScript major or minor can break npm ci until both follow. Listed in the Dependency Dashboard (Pending Approval); tick it to get the PR.",
       "matchManagers": ["npm"],
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major", "minor"],

@@ -1,9 +1,10 @@
 import { ClientResponseError } from 'pocketbase'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const server = vi.hoisted(() => ({ rsvps: 0, failing: '', accessStatus: 0 }))
+const server = vi.hoisted(() => ({ rsvps: 0, failing: '', accessStatus: 0, signedIn: true }))
 
 vi.mock('../pb', () => ({
+  isOrganizer: () => server.signedIn,
   fileUrl: () => '',
   pb: {
     collection: (name: string) => ({
@@ -29,7 +30,12 @@ const { loadChecks } = await import('../readiness')
 const ok = async (id: string) => (await loadChecks()).find((x) => x.id === id)?.ok
 
 describe('loadChecks', () => {
-  beforeEach(() => Object.assign(server, { rsvps: 0, failing: '', accessStatus: 0 }))
+  beforeEach(() => Object.assign(server, { rsvps: 0, failing: '', accessStatus: 0, signedIn: true }))
+
+  it('refuses to check once the session has expired, when the server answers empty lists', async () => {
+    server.signedIn = false
+    await expect(loadChecks()).rejects.toThrow()
+  })
 
   it('passes the test-data check only when the replies were really counted', async () => {
     expect(await ok('testData')).toBe(true)

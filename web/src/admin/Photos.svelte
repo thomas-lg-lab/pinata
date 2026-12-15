@@ -10,6 +10,7 @@
   let { onpending }: { onpending?: (count: number) => void } = $props()
   let photos = $state<Photo[]>([])
   let error = $state('')
+  let loadError = $state('')
   let uploading = $state(0)
   let era = $state<string>(eras(undefined, defaultLang())[0]?.id ?? '')
   let view = $state<Photo['status']>('approved')
@@ -42,8 +43,9 @@
       onpending?.(pendingNow)
       if (firstLoad && pendingNow > 0) view = 'pending'
       firstLoad = false
+      loadError = ''
     } catch (err) {
-      error = errorMessage(err)
+      loadError = errorMessage(err)
     }
   }
   void load()
@@ -133,6 +135,7 @@
 
 <h1>{a('nav.photos')}</h1>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if loadError}<p class="error" role="alert">{loadError}</p>{/if}
 
 <section class="card">
   <h2>{a('photos.add')}</h2>
