@@ -60,6 +60,10 @@ Copy `.env.example` to `.env` and fill it in. Every variable is optional:
 
 ## 3. Run
 
+Both commands below run the container with a read-only root filesystem, no Linux capability and no privilege
+escalation: PocketBase only writes to `/data` and to a 256 MB `/tmp` in memory. Drop an option only if your host
+refuses it (for example `pids_limit` on rootless podman with cgroup v1).
+
 With compose (Docker or podman):
 
 ```bash
@@ -70,12 +74,12 @@ Or directly:
 
 ```bash
 docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data \
-  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 \
+  --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 \
   ghcr.io/thomas-lg-lab/pinata:latest
 ```
 
-Both run the container with a read-only root filesystem, no Linux capability and no privilege escalation:
-PocketBase only writes to `/data` and `/tmp`. Drop these options only if your host refuses one of them.
+On Unraid, the Docker template has no field for these: paste them into **Extra Parameters** (advanced view):
+`--read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256`.
 
 The container listens on port 8080 and answers `/healthz`, without the access code. Docker uses it as
 a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
