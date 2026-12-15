@@ -24,9 +24,19 @@ function readSecret(name) {
   }
 }
 
-/** PocketBase's own appURL is never empty (it defaults to localhost), so the guests' address is read from APP_URL. */
+/**
+ * APP_URL, else the Application URL typed in the PocketBase admin (Settings), but never PocketBase's own default:
+ * that setting cannot be empty and defaults to localhost, which no guest can reach.
+ */
 function appUrl() {
-  return env('APP_URL', '').trim().replace(/\/+$/, '')
+  const fromEnv = env('APP_URL', '').trim()
+  const url = (fromEnv || String($app.settings().meta.appURL || '').trim())
+    .replace(/\/+$/, '')
+    .replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase())
+  if (!fromEnv && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)) {
+    return ''
+  }
+  return url
 }
 
 function organizerEmailsConfigured() {

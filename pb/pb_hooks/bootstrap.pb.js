@@ -51,17 +51,25 @@ onBootstrap((e) => {
 
   if (!appURL) {
     log.warn(e.app, 'APP_URL is not set: guests get no edit link by email, shared links show no image, and the access cookie is not marked Secure.')
-  } else if (appURL.indexOf('https://') !== 0) {
-    log.warn(e.app, 'APP_URL does not start with https://: the access cookie is not marked Secure.')
+  } else if (env('APP_URL', '') === '') {
+    log.warn(e.app, 'APP_URL is not set: using the Application URL of the PocketBase settings.', { url: appURL })
+  }
+  if (appURL && appURL.indexOf('https://') !== 0) {
+    log.warn(e.app, 'The site address does not start with https://: the access cookie is not marked Secure.')
   }
 
-  // The access gate stays closed while this row is missing, and organizers set the code on it.
-  if (!accessRecord(e.app)) {
-    const access = new Record(e.app.findCollectionByNameOrId('access'))
-    access.set('code', '')
-    access.set('salt', $security.randomString(40))
-    e.app.save(access)
-    log.warn(e.app, 'The access code record was missing and has been recreated, without a code.')
+  // The access gate stays closed while this row is missing, and organizers set the code on it. A failed check must
+  // not stop the start: requests keep the gate closed on their own.
+  try {
+    if (!accessRecord(e.app)) {
+      const access = new Record(e.app.findCollectionByNameOrId('access'))
+      access.set('code', '')
+      access.set('salt', $security.randomString(40))
+      e.app.save(access)
+      log.warn(e.app, 'The access code record was missing and has been recreated, without a code.')
+    }
+  } catch (err) {
+    log.error(e.app, 'Could not check the access code record; the gate stays closed to guests.', { error: err })
   }
 
   // Removing someone from ORGANIZER_EMAILS must end the sessions they already have.
