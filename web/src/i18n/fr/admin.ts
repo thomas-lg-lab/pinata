@@ -1,3 +1,5 @@
+import { deFr } from './grammar'
+
 const s = (n: string | number) => (Number(n) > 1 ? 's' : '')
 
 export const admin = {
@@ -159,8 +161,8 @@ export const admin = {
   'replies.colLogistics': 'Logistique',
   'replies.colSong': 'Chanson',
   'replies.colActions': 'Actions',
-  'replies.deleteLabel': 'Supprimer la réponse de {name}',
-  'replies.deleteConfirm': 'Supprimer définitivement la réponse de {name} ?',
+  'replies.deleteLabel': (v: Record<string, string | number>) => `Supprimer la réponse ${deFr(String(v.name))}${v.name}`,
+  'replies.deleteConfirm': (v: Record<string, string | number>) => `Supprimer définitivement la réponse ${deFr(String(v.name))}${v.name} ?`,
   'replies.empty': 'Aucune réponse pour l\'instant.',
   'replies.diets': 'Allergies et régimes',
   'replies.nothing': 'Rien à signaler.',
@@ -282,7 +284,7 @@ export const admin = {
   'leaderboard.game': 'Jeu',
   'leaderboard.show': 'Afficher',
   'leaderboard.hide': 'Masquer',
-  'leaderboard.deleteConfirm': 'Supprimer le score de {name} ?',
+  'leaderboard.deleteConfirm': (v: Record<string, string | number>) => `Supprimer le score ${deFr(String(v.name))}${v.name} ?`,
   'leaderboard.empty': 'Aucun score.',
 
   'contents.dateLabel': 'Date affichée',

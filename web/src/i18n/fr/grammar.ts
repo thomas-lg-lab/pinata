@@ -1,5 +1,10 @@
 import type { Grammar } from '../locales'
 
+/** « de » or « d’ » before a name: elided before a vowel or an h, not before y, a consonant there (de Yasmine). */
+export function deFr(name: string): string {
+  return /^[aeiouhàâäéèêëîïôöùûüœæ]/i.test(name) ? 'd’' : 'de '
+}
+
 const FORMS = {
   she: { elle: 'elle', lui: 'elle', la: 'la', e: 'e' },
   he: { elle: 'il', lui: 'lui', la: 'le', e: '' },
@@ -13,7 +18,7 @@ export const grammar: Grammar = {
     const f = FORMS[p.pronoun] ?? FORMS.she
     return {
       prenom: p.name,
-      de: /^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(p.name) ? 'd’' : 'de ',
+      de: deFr(p.name),
       age: String(p.age),
       naissance: p.birth,
       annee: p.year,
