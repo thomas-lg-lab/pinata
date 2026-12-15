@@ -1,5 +1,7 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
+const { appUrl } = require(`${__hooks}/lib/env.js`)
+
 const ACCESS_COOKIE = 'party_access'
 
 function normalizeCode(code) {
@@ -46,7 +48,7 @@ function grantAccess(e, record) {
     path: '/',
     maxAge: 60 * 60 * 24 * 180,
     httpOnly: true,
-    secure: (e.app.settings().meta.appURL || '').indexOf('https://') === 0,
+    secure: appUrl().indexOf('https://') === 0,
     sameSite: 2,
   }))
 }

@@ -68,6 +68,28 @@ async function patchConfig(patch) {
   assert.equal(res.status, 200, res.text)
 }
 
+async function setAppUrlSetting(appURL) {
+  const res = await api('PATCH', '/api/settings', { token: adminToken, body: { meta: { appURL } } })
+  assert.equal(res.status, 200, res.text)
+}
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
+/** Runs `check` with a hero image and the given Application URL, then puts both back. */
+async function withShareImage(appURL, check) {
+  const site = await siteRecord()
+  const form = new FormData()
+  form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
+  assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).status, 200)
+  await setAppUrlSetting(appURL)
+  try {
+    await check()
+  } finally {
+    await setAppUrlSetting('http://localhost:8090')
+    assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null } })).status, 200)
+  }
+}
+
 async function setAccessCode(code) {
   const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
   const res = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code } })
@@ -84,7 +106,7 @@ before(async () => {
   const issuer = startIdp(await freePort())
   const emailsFile = join(dataDir, 'organizer-emails')
   writeFileSync(emailsFile, `${organizerEmail}\n`)
-  const env = { ...process.env, PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
+  const env = { ...process.env, APP_URL: '', PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
   // PINATA_TEST_LOG=<file> keeps the server's detailed log, for debugging a failing test.
   const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : 'ignore'
   const debug = process.env.PINATA_TEST_LOG ? ['--dev'] : []
@@ -214,7 +236,6 @@ describe('replies', () => {
 })
 
 describe('guest uploads', () => {
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
   const photo = (status) => {
     const form = new FormData()
     form.append('image', new Blob([png], { type: 'image/png' }), 'p.png')
@@ -300,10 +321,24 @@ describe('access code', () => {
 
   it('hides the party details from the share preview', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
     await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'she' } })
-    const page = await api('GET', '/')
-    assert.equal(page.status, 200)
-    assert.doesNotMatch(page.text, /Mia/)
-    assert.doesNotMatch(page.text, /og:image/)
+    // With a hero and a public address, the gate is the only reason left for the image to be missing.
+    await withShareImage('https://party.example.test', async () => {
+      const page = await api('GET', '/')
+      assert.equal(page.status, 200)
+      assert.doesNotMatch(page.text, /Mia/)
+      assert.doesNotMatch(page.text, /og:image/)
+    })
+  })
+
+  it('marks the access cookie Secure when the site address is https', async () => {
+    await setAppUrlSetting('https://party.example.test')
+    try {
+      const ok = await api('POST', '/api/party/access', { body: { code: 'Confetti 42' } })
+      assert.equal(ok.status, 200, ok.text)
+      assert.match(ok.headers.get('set-cookie') ?? '', /;\s*Secure/i)
+    } finally {
+      await setAppUrlSetting('http://localhost:8090')
+    }
   })
 })
 
@@ -313,6 +348,21 @@ describe('share page and calendar', () => {
     const page = await api('GET', '/')
     assert.match(page.text, /<title>&lt;b&gt;Mia\$&amp;&lt;\/b&gt; is turning 30<\/title>/)
     assert.match(page.text, /<html lang="en">/)
+  })
+
+  it('builds the share image on the Application URL of the settings when APP_URL is unset', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    await withShareImage('https://party.example.test/', async () => {
+      const page = await api('GET', '/')
+      assert.match(page.text, /<meta property="og:image" content="https:\/\/party\.example\.test\/api\/files\/[^"]+\?thumb=800x0">/)
+    })
+  })
+
+  it('adds no share image while only PocketBase\'s localhost default is set', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    await withShareImage('http://localhost:8090', async () => {
+      const page = await api('GET', '/')
+      assert.equal(page.status, 200)
+      assert.doesNotMatch(page.text, /og:image/)
+    })
   })
 
   it('serves an escaped calendar file once the date is set', async () => {

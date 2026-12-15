@@ -6,7 +6,7 @@ routerAdd('GET', '/{$}', (e) => {
   const { normalizeCode, accessRecord } = require(`${__hooks}/lib/access.js`)
   const { siteConfig, langOf, text } = require(`${__hooks}/lib/texts.js`)
   const { escapeHtml } = require(`${__hooks}/lib/html.js`)
-  const { calendarFile } = require(`${__hooks}/lib/calendar.js`)
+  const { appUrl } = require(`${__hooks}/lib/env.js`)
   const site = siteConfig(e.app)
   const config = site.config
   const theme = config.theme || {}
@@ -30,9 +30,9 @@ routerAdd('GET', '/{$}', (e) => {
     .replace(/(<meta property="og:description" content=")[^"]*(")/, (_, a, b) => a + meta.description + b)
     .replace(/(<meta name="theme-color" content=")[^"]*(")/, (_, a, b) => a + meta.themeColor + b)
     .replace(/<html lang="[^"]*">/, () => '<html lang="' + langOf(config) + '">')
-  const appURL = e.app.settings().meta.appURL
+  const appURL = appUrl()
   if (!gated && site.record && site.record.getString('hero') && appURL) {
-    const image = appURL.replace(/\/$/, '') + '/api/files/' + site.record.collection().id + '/' + site.record.id + '/' + site.record.getString('hero') + '?thumb=800x0'
+    const image = appURL + '/api/files/' + site.record.collection().id + '/' + site.record.id + '/' + site.record.getString('hero') + '?thumb=800x0'
     html = html.replace('</head>', '  <meta property="og:image" content="' + escapeHtml(image) + '">\n</head>')
   }
   e.response.header().set('Cache-Control', 'no-cache')
