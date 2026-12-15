@@ -1,5 +1,7 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
+const log = require(`${__hooks}/lib/log.js`)
+
 function env(name, fallback) {
   const value = $os.getenv(name)
   return value === '' ? fallback : value
@@ -17,9 +19,24 @@ function readSecret(name) {
   try {
     return toString($os.readFile(file)).trim()
   } catch (err) {
-    $app.logger().warn('Secret file not readable, treated as empty', 'variable', name + '_FILE', 'error', String(err))
+    log.warn($app, 'Secret file not readable, treated as empty', { variable: name + '_FILE', error: err })
     return ''
   }
+}
+
+/**
+ * APP_URL, else the Application URL typed in the PocketBase admin (Settings), but never PocketBase's own default:
+ * that setting cannot be empty and defaults to localhost, which no guest can reach.
+ */
+function appUrl() {
+  const fromEnv = env('APP_URL', '').trim()
+  const url = (fromEnv || String($app.settings().meta.appURL || '').trim())
+    .replace(/\/+$/, '')
+    .replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase())
+  if (!fromEnv && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)) {
+    return ''
+  }
+  return url
 }
 
 function organizerEmailsConfigured() {
@@ -41,4 +58,4 @@ function isAllowedOrganizer(email) {
   return organizerEmails().indexOf((email || '').toLowerCase()) !== -1
 }
 
-module.exports = { env, readSecret, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer }
+module.exports = { env, readSecret, appUrl, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer }

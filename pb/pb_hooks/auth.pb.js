@@ -1,9 +1,10 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-onRecordAuthRefreshRequest((e) => {
+// Runs after the credentials were checked and before any token is sent: password, OAuth2 and refresh all pass here.
+onRecordAuthRequest((e) => {
   const { isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
-  if (!isAllowedOrganizer(e.record.email())) {
+  if (!e.record || !isAllowedOrganizer(e.record.email())) {
     throw new ForbiddenError(message(e.app, 'notOrganizer', e))
   }
   e.next()

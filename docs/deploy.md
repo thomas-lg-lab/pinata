@@ -41,11 +41,11 @@ non-root user `99:100` (`nobody:users`, the Unraid default); see [Volumes and pe
 
 ## 2. Configure
 
-Copy `.env.example` to `.env` and fill it in. Every variable is optional:
+Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variable is optional:
 
 | Variable | Purpose |
 | --- | --- |
-| `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag |
+| `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag. Without it, guests get no edit link by email, shared links show no image and the cookie is not `Secure`; the container log warns about it at start |
 | `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, rate limits see every guest as the proxy |
 | `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage, through SSO or a password. Removing an address ends that person's sessions at the next restart |
 | `OIDC_ISSUER` | Your identity provider. With `OIDC_CLIENT_ID`, enables the SSO button. Endpoints are read from `<issuer>/.well-known/openid-configuration` |

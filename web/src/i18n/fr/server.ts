@@ -5,6 +5,7 @@ export const server = {
   unknownLink: 'Lien inconnu.',
   maybeClosed: 'La réponse « peut-être » n’est plus proposée : choisis oui ou non.',
   photosClosed: 'L’envoi de photos est fermé.',
+  invalidConfig: 'Ces réglages sont invalides : rien n’a été enregistré.',
   /** `name` arrives HTML-escaped. */
   mail: (name: string, link: string) =>
     `<p>Merci ${name} !</p>` +

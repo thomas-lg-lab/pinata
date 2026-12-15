@@ -9,13 +9,17 @@ RUN npm run build
 FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS pocketbase
 # renovate: datasource=github-releases depName=pocketbase/pocketbase extractVersion=^v(?<version>.+)$
 ARG PB_VERSION=0.40.6
-ARG TARGETARCH=amd64
+# No default: BuildKit sets it for each platform, and a default declared here would win over it. The binary is
+# still checked against the platform this stage runs on, the one the image is for.
+ARG TARGETARCH
 WORKDIR /tmp/pb
-RUN apk add --no-cache unzip wget \
+RUN apk add --no-cache file unzip wget \
+ && case "$(uname -m)" in x86_64) machine='x86-64' ;; aarch64) machine='aarch64' ;; *) echo "Unsupported platform $(uname -m)" >&2; exit 1 ;; esac \
  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" \
  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/checksums.txt" \
  && grep " pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip$" checksums.txt | sha256sum -c - \
- && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase
+ && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase \
+ && { file pocketbase | grep -q "$machine" || { echo "pocketbase does not match this platform ($machine): check TARGETARCH" >&2; exit 1; }; }
 
 FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk add --no-cache ca-certificates tzdata wget \
