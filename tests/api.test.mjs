@@ -333,6 +333,7 @@ describe('guest uploads', () => {
     const approved = (await api('POST', '/api/collections/photos/records', { form: photo('approved'), token: adminToken })).json
     const file = (p, query = '') => api('GET', `/api/files/photos/${p.id}/${p.image}${query}`)
     assert.equal((await file(approved)).status, 200)
+    assert.equal((await file(approved)).headers.get('cache-control'), 'no-cache', 'an unpublished photo must not stay in browser caches')
     assert.equal((await file(pending)).status, 404)
     assert.equal((await file(pending, '?thumb=480x0')).status, 404)
     assert.equal((await file(pending, `?token=${adminToken}`)).status, 404, 'an auth token is not a file token')
@@ -360,7 +361,10 @@ describe('collection rules', () => {
     form.append('status', status)
     return form
   }
-  const refused = (res, what) => assert.ok(res.status === 403 || res.status === 404 || res.status === 400, `${what}: ${res.status} ${res.text}`)
+  // A failed create rule answers 400 with no field error; a 400 with one is a validation error, not a refusal.
+  const refused = (res, what) =>
+    assert.ok(res.status === 403 || res.status === 404 || (res.status === 400 && Object.keys(res.json?.data ?? {}).length === 0), `${what}: ${res.status} ${res.text}`)
+  const invalid = (res, what) => assert.ok(res.status === 400 && Object.keys(res.json?.data ?? {}).length > 0, `${what}: ${res.status} ${res.text}`)
   const ids = (res) => res.json.items.map((i) => i.id).sort()
   let orga = ''
   let reply
@@ -421,8 +425,20 @@ describe('collection rules', () => {
     refused(await post('bonk', 151), 'bonk over 150')
     assert.equal((await post('catch', 400)).status, 200)
     refused(await post('catch', 401), 'catch over 400')
-    refused(await post('catch', -1), 'a negative score')
+    invalid(await post('catch', -1), 'a negative score')
     refused(await post('dressUp', 1), 'a game without scores')
+  })
+
+  it('stops trusting an organizer taken off the list, before their token expires', async () => {
+    const fileToken = (await api('POST', '/api/files/token', { token: orga })).json.token
+    const pendingFile = () => api('GET', `/api/files/photos/${pending.id}/${pending.image}?token=${fileToken}`)
+    assert.equal((await pendingFile()).status, 200)
+    writeFileSync(emailsFile, 'someone-else@example.test\n')
+    try {
+      assert.equal((await pendingFile()).status, 404)
+    } finally {
+      writeFileSync(emailsFile, `${organizerEmail}\n`)
+    }
   })
 
   it('lets an organizer manage everything but the site and access records\' existence', async () => {
@@ -502,6 +518,17 @@ describe('access code', () => {
   it('answers /healthz without the code', async () => {
     const res = await api('GET', '/healthz')
     assert.equal(res.status, 200, res.text)
+  })
+
+  it('closes the gate to an organizer taken off the list', async () => {
+    const { token } = (await ssoLogin(organizerEmail)).json
+    assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 200)
+    writeFileSync(emailsFile, 'someone-else@example.test\n')
+    try {
+      assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 403)
+    } finally {
+      writeFileSync(emailsFile, `${organizerEmail}\n`)
+    }
   })
 
   it('lets organizers through without the code', async () => {

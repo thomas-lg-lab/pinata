@@ -1,6 +1,5 @@
 <script lang="ts">
   import { notify } from '../lib/notify.svelte'
-  import { onDestroy } from 'svelte'
   import { pb, fileUrl, errorMessage } from '../lib/pb'
   import { shrinkImage } from '../lib/image'
   import { eras, eraForYear, PARTY_ERA } from '../lib/person.svelte'
@@ -15,19 +14,29 @@
   let era = $state<string>(eras(undefined, defaultLang())[0]?.id ?? '')
   let view = $state<Photo['status']>('approved')
   let firstLoad = true
-  // The server serves the files of photos guests cannot see only with a file token, which PocketBase lets live a few
-  // minutes: it is renewed well before, so a thumbnail that loads late still gets a valid one.
+  // The server serves the files of photos guests cannot see only with a file token, which PocketBase lets live three
+  // minutes. A new token changes every such URL, so it is renewed only when needed: images already shown stay as they
+  // are, and only a load, an image that failed or a download asks for a fresh one.
   let fileToken = $state('')
-  const renewToken = () => pb.files.getToken().then((t) => (fileToken = t)).catch(() => {})
-  const firstToken = renewToken()
-  const renewal = setInterval(renewToken, 100_000)
-  onDestroy(() => clearInterval(renewal))
+  let tokenAt = 0
+  async function freshToken(maxAge: number): Promise<void> {
+    if (fileToken && Date.now() - tokenAt < maxAge) return
+    try {
+      fileToken = await pb.files.getToken()
+      tokenAt = Date.now()
+    } catch (err) {
+      error = errorMessage(err)
+    }
+  }
   const imageUrl = (p: Photo, thumb?: string, download = false) =>
     fileUrl(p, p.image, thumb, { ...(p.status === 'approved' ? {} : { token: fileToken }), ...(download ? { download: true } : {}) })
+  function retryImage(p: Photo) {
+    if (p.status !== 'approved') void freshToken(5_000)
+  }
 
   async function load() {
     try {
-      await firstToken
+      await freshToken(120_000)
       photos = await pb.collection('photos').getFullList<Photo>({ sort: 'sort,year,created' })
       const pendingNow = photos.filter((p) => p.status === 'pending').length
       onpending?.(pendingNow)
@@ -95,17 +104,18 @@
     }
   }
 
-  function downloadUrl(p: Photo): string {
-    return imageUrl(p, undefined, true)
+  async function download(p: Photo) {
+    await freshToken(60_000)
+    const link = document.createElement('a')
+    link.href = imageUrl(p, undefined, true)
+    link.download = ''
+    link.click()
   }
 
   /** One anchor click per file, spaced out: browsers drop rapid programmatic downloads after the first. */
   async function downloadAll() {
     for (const p of shown) {
-      const link = document.createElement('a')
-      link.href = downloadUrl(p)
-      link.download = ''
-      link.click()
+      await download(p)
       await new Promise((resolve) => setTimeout(resolve, 400))
     }
   }
@@ -151,7 +161,7 @@
     {@const suggested = p.era ? '' : eraForYear(p.year)}
     <article class="card photo">
       <div class="pic">
-        <img src={imageUrl(p, '480x0')} alt={p.caption} loading="lazy" />
+        <img src={imageUrl(p, '480x0')} alt={p.caption} loading="lazy" onerror={() => retryImage(p)} />
         {#if view === 'approved' && group.items.length > 1}
           <div class="order">
             <button type="button" class="icon-btn" aria-label={a('photos.moveEarlier')} title={a('photos.moveEarlier')} disabled={moving || i === 0} onclick={() => move(group.items, i, -1)}>←</button>
@@ -169,7 +179,7 @@
         {#if p.status !== 'rejected'}<button class="btn small" type="button" onclick={() => save(p, { status: 'rejected' }).then(load)}>{p.status === 'approved' ? a('photos.unpublish') : a('photos.reject')}</button>{/if}
       </div>
       <div class="acts secondary">
-        <a class="btn small" href={downloadUrl(p)} download>{a('photos.download')}</a>
+        <button class="btn small" type="button" onclick={() => download(p)}>{a('photos.download')}</button>
         <button class="btn small danger" type="button" onclick={() => remove(p)}>{a('common.delete')}</button>
       </div>
     </article>

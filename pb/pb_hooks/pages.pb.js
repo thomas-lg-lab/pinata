@@ -21,6 +21,8 @@ onRecordCreateRequest((e) => {
 // stayed reachable by anyone holding its link. An <img> request carries no Authorization header, so the backstage
 // adds a short-lived file token (?token=) for the photos guests cannot see.
 onFileDownloadRequest((e) => {
+  // PocketBase lets browsers keep files for 30 days: an unpublished photo must stop showing, so each view asks again.
+  e.requestEvent.response.header().set('Cache-Control', 'no-cache')
   if (!e.record || e.record.getString('status') === 'approved') {
     return e.next()
   }
@@ -29,7 +31,8 @@ onFileDownloadRequest((e) => {
   try {
     viewer = token ? e.app.findAuthRecordByToken(token, 'file') : null
   } catch (_) {}
-  const trusted = !!viewer && (viewer.isSuperuser() || viewer.collection().name === 'organizers')
+  const { isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
+  const trusted = !!viewer && (viewer.isSuperuser() || (viewer.collection().name === 'organizers' && isAllowedOrganizer(viewer.email())))
   if (!trusted) {
     throw new NotFoundError()
   }
