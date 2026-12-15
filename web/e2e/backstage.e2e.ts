@@ -1,0 +1,90 @@
+import { expect, test } from './fixtures'
+
+test.describe('logging in', () => {
+  test.use({ as: 'stranger' })
+
+  test('refuses a wrong password, then opens the backstage', async ({ page, party }) => {
+    await page.goto('/#/backstage')
+    await page.getByLabel('Email').fill(party.organizer.email)
+    await page.getByLabel('Password', { exact: true }).fill('not-the-password')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+
+    await page.getByLabel('Password', { exact: true }).fill(party.organizer.password)
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('heading', { name: 'Replies', level: 1 })).toBeVisible()
+  })
+})
+
+test.describe('as an organizer', () => {
+  test.use({ as: 'organizer' })
+
+  test('sees a reply arrive without reloading, then deletes it', async ({ page, party }) => {
+    const subscribed = page.waitForResponse((r) => r.url().endsWith('/api/realtime') && !!r.request().postData()?.includes('rsvps'))
+    await page.goto('/#/backstage/replies')
+    await expect(page.getByText('No replies yet.')).toBeVisible()
+    await subscribed
+    await party.addReply({ firstName: 'Noah', presence: 'yes', guests: 2 })
+    const remove = page.getByRole('button', { name: 'Delete Noah’s reply' })
+    await expect(remove).toBeVisible()
+
+    page.on('dialog', (dialog) => void dialog.accept())
+    await remove.click()
+    await expect(page.getByText('No replies yet.')).toBeVisible()
+    expect(await party.list('rsvps')).toEqual([])
+  })
+
+  test('publishes a photo a guest sent, which then shows in the gallery', async ({ page, party, browser }) => {
+    await party.addPhoto({ caption: 'On stage', status: 'pending', year: '2010' })
+    await page.goto('/#/backstage/photos')
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    await expect(page.getByText('Nothing here.')).toBeVisible()
+
+    const guest = await browser.newContext({ baseURL: party.url, storageState: party.guest, locale: 'en-US' })
+    const gallery = await guest.newPage()
+    await gallery.goto('/#/gallery')
+    const photo = gallery.getByRole('button', { name: 'Enlarge: On stage' })
+    await photo.click()
+    await expect(gallery.getByRole('dialog', { name: 'Enlarged photo' })).toBeVisible()
+    await gallery.keyboard.press('Escape')
+    await expect(gallery.getByRole('dialog')).toHaveCount(0)
+    await expect(photo).toBeFocused()
+    await guest.close()
+  })
+
+  test('changes the venue, which guests then read', async ({ page, party, browser }) => {
+    await page.goto('/#/backstage/party')
+    await page.getByLabel('Venue name', { exact: true }).fill('The New Mill')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByText('Saved. The site is up to date.')).toBeVisible()
+
+    const guest = await browser.newContext({ baseURL: party.url, storageState: party.guest, locale: 'en-US' })
+    const info = await guest.newPage()
+    await info.goto('/#/info')
+    await expect(info.getByText('The New Mill')).toBeVisible()
+    await guest.close()
+  })
+
+  test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
+    await page.goto('/#/backstage/party')
+    await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')
+
+    const other = await browser.newContext({ baseURL: party.url, storageState: party.backstage, locale: 'en-US' })
+    const second = await other.newPage()
+    await second.goto('/#/backstage/party')
+    await second.getByLabel('Postcode and city', { exact: true }).fill('Ogdenville')
+    await second.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(second.getByText('Saved. The site is up to date.')).toBeVisible()
+    await other.close()
+
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByRole('alert').first()).toContainText('Another organizer')
+    const [site] = await party.list('site')
+    expect(site.config).toMatchObject({ city: 'Ogdenville' })
+  })
+})
+
+test('asks a guest to log in', async ({ page }) => {
+  await page.goto('/#/backstage/replies')
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
+})

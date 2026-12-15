@@ -75,7 +75,7 @@
           {#if card.open || card.done}
             <img src={fileUrl(card.photo, card.photo.image, '480x0')} alt="" />
           {:else}
-            <span aria-hidden="true">{brandLogo()}</span>
+            <span class="back" data-logo={brandLogo()}></span>
           {/if}
         </button>
       {/each}
@@ -88,6 +88,8 @@
   h1 { font-size: 44px; }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .tile { aspect-ratio: 3 / 4; border-radius: 14px; border: 2px solid var(--ink); background: var(--pink); cursor: pointer; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--ink); }
+  /* Safari before 17.4 drops the silent form, so it keeps the first one. */
+  .back::before { content: attr(data-logo); content: attr(data-logo) / ''; }
   .tile.open { background: var(--white); }
   .tile img { width: 100%; height: 100%; object-fit: cover; }
 </style>

@@ -1,0 +1,90 @@
+import { expect, PHONE, PHOTO, test } from './fixtures'
+
+test.use({ viewport: PHONE })
+
+test.describe('the access code', () => {
+  test.use({ as: 'stranger' })
+
+  test('refuses a wrong code, lets the right one in and remembers it', async ({ page, party }) => {
+    await page.goto('/')
+    await page.getByLabel('Access code').fill('wrong guess')
+    await page.getByRole('button', { name: 'Let me in' }).click()
+    await expect(page.getByRole('alert')).toHaveText('That’s not the right code.')
+
+    await page.getByLabel('Access code').fill(party.code)
+    await page.getByRole('button', { name: 'Let me in' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Mia')
+
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Mia')
+  })
+})
+
+test('replies, then changes the reply with its link', async ({ page, party }) => {
+  await page.goto('/#/reply')
+  await page.getByRole('button', { name: 'Send my reply' }).click()
+  await expect(page.getByText('We need at least your first name.')).toBeVisible()
+  await expect(page.getByLabel(/^First name/)).toBeFocused()
+
+  await page.getByLabel(/^First name/).fill('Zoé')
+  await page.getByText('Obviously').click()
+  await page.getByRole('button', { name: 'Add a plus-one' }).click()
+  await page.getByLabel('Dietary needs or allergies').fill('No nuts')
+  await page.getByRole('button', { name: 'Send my reply' }).click()
+  await expect(page.getByRole('heading', { name: 'Got it, Zoé!' })).toBeVisible()
+  const link = await page.locator('code').innerText()
+
+  await page.goto('/')
+  await page.goto(link)
+  await expect(page.getByLabel(/^First name/)).toHaveValue('Zoé')
+  await expect(page.getByLabel('Dietary needs or allergies')).toHaveValue('No nuts')
+  await page.getByText('I’ll regret it for the rest of my life').click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Got it, Zoé!' })).toBeVisible()
+
+  const replies = (await party.list('rsvps')).filter((r) => r.firstName === 'Zoé')
+  expect(replies).toHaveLength(1)
+  expect(replies[0]).toMatchObject({ presence: 'no' })
+})
+
+test('sends a photo, which waits for review', async ({ page, party }) => {
+  await page.goto('/#/gallery')
+  await page.getByRole('button', { name: 'Send in a photo' }).click()
+  await page.getByLabel(/Choose photos/).setInputFiles(PHOTO)
+  await page.getByLabel('Your first name').fill('Zoé')
+  await page.getByLabel('A caption').fill('At the beach')
+  await page.getByRole('button', { name: 'Send the photo' }).click()
+  await expect(page.getByText('Photo received!').first()).toBeVisible()
+
+  expect(await party.list('photos')).toEqual([expect.objectContaining({ caption: 'At the beach', status: 'pending', submittedBy: 'Zoé' })])
+  await page.reload()
+  await expect(page.getByText('Photos are coming soon.')).toBeVisible()
+  await expect(page.getByText('At the beach')).toHaveCount(0)
+})
+
+test('plays the quiz to the score', async ({ page }) => {
+  await page.goto('/#/games')
+  await page.getByRole('link', { name: 'Who knows Mia?' }).click()
+  await page.getByRole('button', { name: 'Lyon' }).click()
+  await expect(page.getByRole('status')).toHaveText('Spot on!')
+  await page.getByRole('button', { name: 'Next question' }).click()
+  await page.getByRole('button', { name: 'Chocolate' }).click()
+  await expect(page.getByRole('status')).toHaveText('Nope.')
+  await page.getByRole('button', { name: 'See my score' }).click()
+  await expect(page.getByText('1 / 2')).toBeVisible()
+})
+
+test('keeps the chosen language from page to page', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'FR – Français' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await page.getByRole('link', { name: 'Galerie' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Proposer une photo' })).toBeVisible()
+})
+
+test('shows a way home on an unknown page', async ({ page }) => {
+  await page.goto('/#/nowhere')
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Mia')
+})

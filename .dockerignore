@@ -1,4 +1,6 @@
 web/node_modules
+web/e2e
+web/test-results
 pb/pb_data
 pb/pb_public
 pb/pocketbase

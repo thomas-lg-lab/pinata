@@ -55,13 +55,23 @@ cd web && npm run check && npm run lint && npm test
 node --test 'tests/*.test.mjs'
 ```
 
+```bash
+cd web && npm run e2e
+```
+
 The API tests start PocketBase on a free port with a temporary data folder, a stand-in identity
 provider and no SMTP. They use `pb/pocketbase` (or `PB_BIN`) and, for the share-page tests, a built
 `web/`. Set `PINATA_TEST_LOG=/some/file` to keep the server's debug log. CI runs all of this, plus an
 image build, on every push.
 
-`npm run lint` (ESLint, `web/eslint.config.js`) covers `web/src`. It refuses a promise nobody waits for:
+`npm run lint` (ESLint, `web/eslint.config.js`) covers `web/src` and `web/e2e`. It refuses a promise nobody waits for:
 `await` it, or write `void load()` when the function handles its own errors.
+
+The browser tests (`web/e2e`, Playwright) play the main journeys of a guest and of an organizer against the
+built site, so run `npm run build` first. They also check every page with axe against WCAG 2.2 AA, which
+finds only part of the accessibility problems: keyboard use and screen readers still need a person. They use
+the Chrome already installed; `E2E_CHANNEL=msedge` picks Edge. Each spec file has its own project in
+`web/playwright.config.ts`: add one with a new file, or it does not run.
 
 ## Things that are easy to get wrong
 
