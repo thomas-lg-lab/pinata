@@ -12,7 +12,8 @@ function applyRsvp(app, record, body) {
   const lang = pickLang(config, body.lang || record.getString('lang'))
   const previous = record.getString('presence')
   if (body.presence === 'maybe' && previous !== 'maybe' && (config.rsvp || {}).maybe === false) {
-    throw new BadRequestError(LANGS[lang].messages.maybeClosed)
+    const text = LANGS[lang].messages.maybeClosed
+    throw new BadRequestError(text, { presence: new ValidationError('maybe_closed', text) })
   }
   record.set('lang', lang)
   for (const key of RSVP_FIELDS) {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { notify } from '../lib/notify.svelte'
+  import { onDestroy } from 'svelte'
   import { pb, fileUrl, errorMessage } from '../lib/pb'
   import { shrinkImage } from '../lib/image'
   import { eras, eraForYear, PARTY_ERA } from '../lib/person.svelte'
@@ -14,9 +15,19 @@
   let era = $state<string>(eras(undefined, defaultLang())[0]?.id ?? '')
   let view = $state<Photo['status']>('approved')
   let firstLoad = true
+  // The server serves the files of photos guests cannot see only with a file token, which PocketBase lets live a few
+  // minutes: it is renewed well before, so a thumbnail that loads late still gets a valid one.
+  let fileToken = $state('')
+  const renewToken = () => pb.files.getToken().then((t) => (fileToken = t)).catch(() => {})
+  const firstToken = renewToken()
+  const renewal = setInterval(renewToken, 100_000)
+  onDestroy(() => clearInterval(renewal))
+  const imageUrl = (p: Photo, thumb?: string, download = false) =>
+    fileUrl(p, p.image, thumb, { ...(p.status === 'approved' ? {} : { token: fileToken }), ...(download ? { download: true } : {}) })
 
   async function load() {
     try {
+      await firstToken
       photos = await pb.collection('photos').getFullList<Photo>({ sort: 'sort,year,created' })
       const pendingNow = photos.filter((p) => p.status === 'pending').length
       onpending?.(pendingNow)
@@ -85,7 +96,7 @@
   }
 
   function downloadUrl(p: Photo): string {
-    return `${fileUrl(p, p.image)}?download=1`
+    return imageUrl(p, undefined, true)
   }
 
   /** One anchor click per file, spaced out: browsers drop rapid programmatic downloads after the first. */
@@ -140,7 +151,7 @@
     {@const suggested = p.era ? '' : eraForYear(p.year)}
     <article class="card photo">
       <div class="pic">
-        <img src={fileUrl(p, p.image, '480x0')} alt={p.caption} loading="lazy" />
+        <img src={imageUrl(p, '480x0')} alt={p.caption} loading="lazy" />
         {#if view === 'approved' && group.items.length > 1}
           <div class="order">
             <button type="button" class="icon-btn" aria-label={a('photos.moveEarlier')} title={a('photos.moveEarlier')} disabled={moving || i === 0} onclick={() => move(group.items, i, -1)}>←</button>

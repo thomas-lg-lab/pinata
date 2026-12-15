@@ -11,9 +11,9 @@ pb.beforeSend = (url, options) => {
   return { url, options }
 }
 
-export function fileUrl(record: { id: string; collectionId: string }, filename: string, thumb?: string): string {
+export function fileUrl(record: { id: string; collectionId: string }, filename: string, thumb?: string, extra: { token?: string; download?: boolean } = {}): string {
   if (!filename) return ''
-  return pb.files.getURL(record, filename, thumb ? { thumb } : undefined)
+  return pb.files.getURL(record, filename, { ...(thumb ? { thumb } : {}), ...extra })
 }
 
 export function isOrganizer(): boolean {
