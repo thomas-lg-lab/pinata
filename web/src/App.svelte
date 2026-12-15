@@ -51,20 +51,42 @@
   // A hash change keeps focus where it was and the same tab title everywhere: screen-reader and keyboard users would
   // not know the page changed. The first view keeps the browser's own start position.
   let shownRoute: string | null = null
+  const pageHeading = () => document.querySelector<HTMLElement>('h1') ?? document.querySelector<HTMLElement>('h2')
+  function announce(key: string, heading: HTMLElement | null) {
+    const base = t('share.title')
+    const name = heading?.textContent?.trim()
+    document.title = name && key ? `${name} · ${base}` : base
+    if (shownRoute !== null && shownRoute !== key && heading) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
+    shownRoute = key
+  }
   $effect(() => {
     const key = route.parts.join('/')
     if (!c) return
+    let observer: MutationObserver | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
     void tick().then(() => {
-      const heading = document.querySelector<HTMLElement>('h1') ?? document.querySelector<HTMLElement>('h2')
-      const base = t('share.title')
-      const name = heading?.textContent?.trim()
-      document.title = name && key ? `${name} · ${base}` : base
-      if (shownRoute !== null && shownRoute !== key && heading) {
-        heading.tabIndex = -1
-        heading.focus({ preventScroll: true })
-      }
-      shownRoute = key
+      if (pageHeading()) return announce(key, pageHeading())
+      // A page that loads its data first (a backstage tab opened by link, the backstage right after login) draws its
+      // heading later: wait for it a little, then name the tab without it.
+      observer = new MutationObserver(() => {
+        if (!pageHeading()) return
+        observer?.disconnect()
+        clearTimeout(timer)
+        announce(key, pageHeading())
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+      timer = setTimeout(() => {
+        observer?.disconnect()
+        announce(key, null)
+      }, 3000)
     })
+    return () => {
+      observer?.disconnect()
+      clearTimeout(timer)
+    }
   })
 </script>
 

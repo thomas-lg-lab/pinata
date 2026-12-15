@@ -6,6 +6,9 @@ const plural = (n: string | number, one: string, many: string) => (Number(n) ===
 export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'theme.ground': 'Background',
   'theme.white': 'White',
+  'theme.inkSoft': 'Secondary text (derived)',
+  'theme.onNight': 'Text on dark (derived)',
+  'theme.night2': 'Second dark background (derived)',
   'theme.ink': 'Text and outlines',
   'theme.pink': 'Main accent',
   'theme.sun': 'Second accent',
@@ -418,6 +421,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'identity.resetColors': 'Back to the default colors',
   'identity.contrastWarn': 'Some text will be hard to read with these colors:',
   'identity.contrastPair': '“{text}” on “{on}”: contrast of {ratio}:1, it needs at least 4.5:1',
+  'identity.contrastFocus': 'Focus outline “{text}” on “{on}”: contrast of {ratio}:1, it needs at least 3:1',
 
   'texts.intro': (v) => `An empty field keeps the default text, shown in gray. ${v.n} custom ${plural(v.n, 'text', 'texts')}.`,
   'texts.search': 'Search for a text',

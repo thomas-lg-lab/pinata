@@ -4,6 +4,7 @@ import type { Era, EraDef, Person, Pronoun, SiteConfig, Theme } from './types'
 import { a, bundle, guestLang, uiLang, type Locale, type TextKey } from '../i18n/index.svelte'
 import { localizeEra } from './translate'
 import { PRONOUN_INDEX } from '../i18n/locales'
+import { DEFAULT_THEME } from './theme'
 
 export type { TextKey }
 
@@ -16,7 +17,7 @@ export function pronouns(lang: Locale = uiLang()): { id: Pronoun; label: string 
 
 export const DEFAULT_PERSON: Person = { name: '', pronoun: 'she', birthYear: null, age: 30 }
 
-export const DEFAULT_THEME: Theme = { ground: '#F3EEFF', ink: '#1B1033', pink: '#FF4F9A', sun: '#FFD23F', plum: '#5B2A86', lilac: '#E4D9FF' }
+export { DEFAULT_THEME }
 
 export const THEME_KEYS: (keyof Theme)[] = ['ground', 'ink', 'pink', 'sun', 'plum', 'lilac']
 

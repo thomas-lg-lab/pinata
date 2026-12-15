@@ -8,8 +8,8 @@
   import AccessCode from './AccessCode.svelte'
   import { pronouns, themeFields, DEFAULT_THEME, fill, defaultText, themeOf, applyTheme, brandLogo, brandName } from '../lib/person.svelte'
   import { a, uiLang, LOCALES, LOCALE_IDS, type Locale } from '../i18n/index.svelte'
-  import { contrastIssues } from '../lib/contrast'
-  import type { SiteConfig, Theme } from '../lib/types'
+  import { contrastIssues, type Shade } from '../lib/contrast'
+  import type { SiteConfig } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { swapDefaultLang } from '../lib/translate'
 
@@ -29,7 +29,7 @@
   let brand = $state({ ...start.brand })
   let theme = $state(themeOf(start))
   const issues = $derived(contrastIssues(theme))
-  const colorName = (key: keyof Theme | 'white') => a(`theme.${key}`)
+  const colorName = (key: Shade) => a(`theme.${key}`)
   const ratio = (n: number) => new Intl.NumberFormat(uiLang(), { maximumFractionDigits: 1 }).format(n)
   let saving = $state(false)
   let error = $state('')
@@ -188,7 +188,7 @@
   <div class="contrast" role="status">
     {#if issues.length}
       <p class="warn">{a('identity.contrastWarn')}</p>
-      <ul>{#each issues as i}<li>{a('identity.contrastPair', { text: colorName(i.text), on: colorName(i.on), ratio: ratio(i.ratio) })}</li>{/each}</ul>
+      <ul>{#each issues as i}<li>{a(i.use === 'text' ? 'identity.contrastPair' : 'identity.contrastFocus', { text: colorName(i.fg), on: colorName(i.on), ratio: ratio(i.ratio) })}</li>{/each}</ul>
     {/if}
   </div>
   <button class="btn small" type="button" onclick={() => (theme = { ...DEFAULT_THEME })}>{a('identity.resetColors')}</button>

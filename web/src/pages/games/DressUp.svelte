@@ -224,7 +224,7 @@
   h1 { font-size: 44px; }
   h2 { font-size: 19px; }
   .board { --focus: var(--sun); background: var(--ink); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .stage { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--lilac); border-radius: 18px; overflow: hidden; touch-action: none; container-type: inline-size; }
+  .stage { --focus: var(--plum); position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--lilac); border-radius: 18px; overflow: hidden; touch-action: none; container-type: inline-size; }
   .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .face :global(img), .face :global(.placeholder) { width: 73.3cqw !important; height: 73.3cqw !important; }
   .item { position: absolute; display: flex; align-items: center; justify-content: center; background: none; border: 2px dashed transparent; border-radius: 12px; padding: 0; cursor: grab; line-height: 1; touch-action: none; }
