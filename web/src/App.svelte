@@ -15,9 +15,10 @@
   import Memory from './pages/games/Memory.svelte'
   import Quiz from './pages/games/Quiz.svelte'
   import DressUp from './pages/games/DressUp.svelte'
+  import Login from './admin/Login.svelte'
+  import { loadOnce } from './lib/lazy'
   // Guests never open the backstage: its code loads only for organizers.
-  const loadAdmin = () => import('./admin/Admin.svelte')
-  const loadLogin = () => import('./admin/Login.svelte')
+  const loadAdmin = () => loadOnce(() => import('./admin/Admin.svelte'))
   import Gate from './pages/Gate.svelte'
   import { access, checkAccess } from './lib/access.svelte'
   import { spotlight } from './lib/spotlight'
@@ -96,7 +97,7 @@
 {:else if !access.info}
   <div class="page"><p class="muted">{g('common.loading')}</p></div>
 {:else if !access.info.granted && page === 'backstage'}
-  {#await loadLogin()}<div class="page"><p class="muted">{g('common.loading')}</p></div>{:then { default: Login }}<Login onlogin={start} />{:catch}<div class="page"><p class="card">{g('app.down')}</p></div>{/await}
+  <Login onlogin={start} />
 {:else if !access.info.granted}
   <Gate />
 {:else if !c}
