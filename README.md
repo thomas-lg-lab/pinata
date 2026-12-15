@@ -100,7 +100,7 @@ cd web && npm ci && npm run build
 ```
 
 ```bash
-cd pb && PARTY_PASSWORD_LOGIN=1 ./pocketbase serve --http 127.0.0.1:8090
+cd pb && PARTY_PASSWORD_LOGIN=1 ./pocketbase serve --http 127.0.0.1:8090 --indexFallback=false
 ```
 
 This needs Node 26 and the [PocketBase binary](https://github.com/pocketbase/pocketbase/releases) in

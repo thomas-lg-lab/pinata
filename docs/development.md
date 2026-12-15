@@ -24,7 +24,7 @@ cd web && npm ci && npm run build
 ```
 
 ```bash
-cd pb && PARTY_PASSWORD_LOGIN=1 ./pocketbase serve --http 127.0.0.1:8090
+cd pb && PARTY_PASSWORD_LOGIN=1 ./pocketbase serve --http 127.0.0.1:8090 --indexFallback=false
 ```
 
 The site is at http://127.0.0.1:8090, the backstage at http://127.0.0.1:8090/#/backstage. For hot
