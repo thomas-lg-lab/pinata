@@ -45,8 +45,8 @@ const freePort = () =>
     })
   })
 
-async function api(method, path, { body, token, cookie, form, lang } = {}) {
-  const headers = {}
+async function api(method, path, { body, token, cookie, form, lang, headers: extra } = {}) {
+  const headers = { ...extra }
   if (lang) headers['Accept-Language'] = lang
   if (token) headers.Authorization = token
   if (cookie) headers.Cookie = cookie
@@ -588,6 +588,20 @@ describe('access record missing', () => {
 })
 
 describe('site config', () => {
+  it('refuses a save merged into a version another save has replaced since', async () => {
+    const site = await siteRecord()
+    const save = (version, quotes) =>
+      api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, headers: { 'X-Site-Version': version }, body: { config: { ...site.config, quotes } } })
+    const first = await save(site.updated, ['first'])
+    assert.equal(first.status, 200, first.text)
+    const late = await save(site.updated, ['second'])
+    assert.equal(late.status, 409, late.text)
+    assert.equal(late.json.data.config.code, 'site_changed')
+    assert.match(late.json.data.config.message, /Un autre organisateur/)
+    assert.deepEqual((await siteRecord()).config.quotes, ['first'])
+    assert.equal((await save(first.json.updated, site.config.quotes ?? [])).status, 200)
+  })
+
   it('refuses a config that would stop the site from loading, and keeps the saved one', async () => {
     const site = await siteRecord()
     const broken = [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]

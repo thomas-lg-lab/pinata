@@ -10,6 +10,17 @@ services:
       - 127.0.0.1:8080:8080
     volumes:
       - pinata-data:/data
+    # PocketBase writes only to /data and /tmp, and needs no capability: the rest of the container stays read-only.
+    # /tmp lives in memory and holds uploads in transit: 256 MB is room for many 15 MB photos at once.
+    # A host that refuses one of these options (pids_limit on rootless podman with cgroup v1) can drop that line.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
 
 volumes:
   pinata-data:

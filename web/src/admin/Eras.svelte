@@ -61,7 +61,7 @@
     try {
       const kept = new Set(clean.map((e) => e.id))
       const orphans = photos.filter((p) => p.era && !kept.has(p.era))
-      await saveConfig(() => ({ eras: clean }))
+      await saveConfig(['eras'], () => ({ eras: clean }))
       for (const p of orphans) await pb.collection('photos').update(p.id, { era: '' })
       list = editable()
       notify(a('eras.saved'))

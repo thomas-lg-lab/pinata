@@ -5,7 +5,7 @@
 | Folder | Contents |
 | --- | --- |
 | `pb/pb_migrations/` | The schema: `organizers`, `site`, `access`, `rsvps`, `photos` and `scores` collections, access rules, rate limits and the initial content. Files are applied in name order, once |
-| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes), `pages` (closes guest photos when the organizers switch them off), `site` (refuses a site config with the wrong shape), `share` (share tags, calendar file), `health` (`/healthz`) |
+| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes), `pages` (closes guest photos when the organizers switch them off), `site` (refuses a site config with the wrong shape, and a save sent with an `X-Site-Version` that is no longer the stored `updated`: 409 `site_changed`), `share` (share tags, calendar file), `health` (`/healthz`) |
 | `pb/pb_hooks/lib/` | Helpers the hooks require: environment, OIDC, access code, replies, server-side texts, calendar, site config check, logging (`log.js` also prints to the container log) |
 | `web/src/pages/` | Guest screens: entry, home, info, reply, thanks, gallery, games |
 | `web/src/admin/` | The backstage, one component per tab |
@@ -74,6 +74,9 @@ image build, on every push.
   default language, and an optional `tr: { <lang>: {...} }` beside it (on the config for single
   fields, on each item for lists). Lists inside a translation (quiz answers, choice options,
   catchphrases) line up with the main list by index; a choice answer is stored as the main option.
+- **Backstage tabs save only what they own.** `saveConfig(owned, patch)` merges a tab's keys into the
+  config as it is on the server, and refuses the save when one of the owned keys changed there since the
+  tab showed it. A new tab names its keys; a key several tabs merge field by field (`tr`) is owned by none.
 - **Migrations are forever.** Never edit one that has shipped: add a new file with a later
   timestamp, with a `down` function that undoes it.
 - **Rules live in the schema.** Who may read or write a collection is set by its rules in the

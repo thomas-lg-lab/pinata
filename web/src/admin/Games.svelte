@@ -5,6 +5,7 @@
   import ScoreModeration from './ScoreModeration.svelte'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
+  import { ownedKeys } from '../lib/configMerge'
   import { cleanQuiz } from '../lib/quiz'
   import { errorMessage } from '../lib/pb'
   import type { SiteConfig } from '../lib/types'
@@ -41,7 +42,7 @@
       draft.quiz = mine.quiz
       quotesText = quotes.join('\n')
       quotesTr.tr = trQuotes
-      baseline = await saveFrom(snapshot(), () => saveConfig((fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) })))
+      baseline = await saveFrom(snapshot(), () => saveConfig([...ownedKeys(mine), 'quotes'], (fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) })))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)
