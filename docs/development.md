@@ -52,7 +52,7 @@ cd web && npm run check && npm test
 ```
 
 ```bash
-node --test tests/api.test.mjs
+node --test 'tests/*.test.mjs'
 ```
 
 The API tests start PocketBase on a free port with a temporary data folder, a stand-in identity
