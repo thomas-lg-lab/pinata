@@ -6,6 +6,7 @@ export const server = {
   maybeClosed: 'La réponse « peut-être » n’est plus proposée : choisis oui ou non.',
   photosClosed: 'L’envoi de photos est fermé.',
   invalidConfig: 'Ces réglages sont invalides : rien n’a été enregistré.',
+  siteChanged: 'Un autre organisateur vient de modifier ces réglages, rien n’a été enregistré. Note tes changements, recharge la page pour voir sa version, puis refais-les.',
   /** `name` arrives HTML-escaped. */
   mail: (name: string, link: string) =>
     `<p>Merci ${name} !</p>` +

@@ -99,7 +99,7 @@
     error = ''
     try {
       const mine = $state.snapshot(all)
-      await saveConfig((fresh) => ({ texts: { ...fresh.texts, ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) } }))
+      await saveConfig(['texts'], (fresh) => ({ texts: { ...fresh.texts, ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) } }))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)
