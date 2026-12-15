@@ -6,6 +6,7 @@
   import { infoLink } from '../lib/spotlight'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
+  import { ownedKeys } from '../lib/configMerge'
   import { errorMessage } from '../lib/pb'
   import { formOf, cleanFormQuestion, previewForm } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
@@ -100,7 +101,7 @@
     draft.rsvp.form = form
     try {
       const mine = { ...$state.snapshot(draft), ...when() }
-      baseline = await saveFrom(snapshot(), () => saveConfig((fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) })))
+      baseline = await saveFrom(snapshot(), () => saveConfig(ownedKeys(mine), (fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) })))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)

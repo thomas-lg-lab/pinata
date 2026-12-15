@@ -37,7 +37,7 @@
     error = ''
     try {
       const messagesRevealDate = revealLocal ? new Date(revealLocal + 'T00:00:00').toISOString() : ''
-      await saveConfig(() => ({ messagesRevealDate }))
+      await saveConfig(['messagesRevealDate'], () => ({ messagesRevealDate }))
       forced = false
       notify(a('common.saved'))
     } catch (err) {
