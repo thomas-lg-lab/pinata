@@ -4,6 +4,7 @@ import { isLocale, type Locale } from '../i18n/locales'
 import { server as frServer } from '../i18n/fr/server'
 import { server as enServer } from '../i18n/en/server'
 import { uiLang } from '../i18n/index.svelte'
+import { changedElsewhere } from './configMerge'
 
 interface SiteRecord {
   id: string
@@ -69,9 +70,14 @@ export function siteImage(kind: 'hero' | 'face' | 'wink', thumb?: string): strin
   return fileUrl(record, record[kind], thumb)
 }
 
+/**
+ * Only the images are taken from the answer: the config stays as the open tab shows it, or saveConfig would compare
+ * the tab's edits with a config the organizer never saw and miss a conflict.
+ */
 export async function saveSite(data: FormData): Promise<void> {
   if (!site.record) return
-  site.record = normalize(await pb.collection('site').update<SiteRecord>(site.record.id, data))
+  const saved = await pb.collection('site').update<SiteRecord>(site.record.id, data)
+  site.record = { ...site.record, hero: saved.hero, face: saved.face, wink: saved.wink }
 }
 
 /**
@@ -84,13 +90,9 @@ export async function saveConfig(owned: (keyof SiteConfig)[], patch: (fresh: Sit
   if (!site.record) return
   const shown = site.record.config
   const fresh = normalize(await pb.collection('site').getOne<SiteRecord>(site.record.id))
-  if (owned.some((key) => JSON.stringify(fresh.config[key]) !== JSON.stringify(shown[key]))) throw staleSave()
+  if (changedElsewhere(owned, shown, fresh.config).length) throw staleSave()
   const config = { ...fresh.config, ...patch(fresh.config) }
   site.record = normalize(await pb.collection('site').update<SiteRecord>(site.record.id, { config }, { headers: { 'X-Site-Version': fresh.updated } }))
-}
-
-export function ownedKeys(draft: Partial<SiteConfig>): (keyof SiteConfig)[] {
-  return (Object.keys(draft) as (keyof SiteConfig)[]).filter((key) => key !== 'tr')
 }
 
 /** Shaped like the server's own 409, so every tab shows it through errorMessage. */

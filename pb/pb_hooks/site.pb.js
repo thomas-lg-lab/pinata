@@ -14,7 +14,8 @@ function rejectBadConfig(e) {
 
 /**
  * The backstage sends the version it merged its change into: if another save landed since, this one would erase it.
- * A request without the header (the PocketBase admin, a script) is not checked.
+ * A request without the header (the PocketBase admin, a script) is not checked. Two saves sent within the same few
+ * milliseconds can both pass before either is written: the window is accepted, PocketBase gives a hook no row lock.
  */
 function rejectStaleSave(e) {
   // requestInfo() lowercases header names and turns dashes into underscores.
