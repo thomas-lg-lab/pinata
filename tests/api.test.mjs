@@ -716,4 +716,14 @@ describe('guest languages', () => {
     const fr = await api('GET', '/api/party/calendar.ics?lang=de')
     assert.ok(fr.text.includes('SUMMARY:Les 31 ans de Mia\r\n'), fr.text)
   })
+
+  it('elides "de" in the French server texts before a name starting with a vowel', async () => {
+    await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z', person: { name: 'Inès', age: 31, birthYear: 1996, pronoun: 'she' } })
+    try {
+      const fr = await api('GET', '/api/party/calendar.ics?lang=fr')
+      assert.ok(fr.text.includes('SUMMARY:Les 31 ans d’Inès\r\n'), fr.text)
+    } finally {
+      await patchConfig({ person: { name: 'Mia', age: 31, birthYear: 1996, pronoun: 'she' } })
+    }
+  })
 })
