@@ -415,7 +415,9 @@ describe('access record missing', () => {
     const state = await api('GET', '/api/party/access')
     assert.equal(state.json.required, true)
     assert.equal(state.json.granted, false)
-    assert.equal((await api('POST', '/api/party/access', { body: { code: '' } })).status, 403)
+    const refused = await api('POST', '/api/party/access', { body: { code: 'anything' } })
+    assert.equal(refused.status, 403)
+    assert.equal(refused.json.data.code.code, 'access_unavailable')
   })
 
   it('still lets organizers in', async () => {
@@ -426,7 +428,9 @@ describe('access record missing', () => {
 describe('site config', () => {
   it('refuses a config that would stop the site from loading, and keeps the saved one', async () => {
     const site = await siteRecord()
-    for (const config of [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]) {
+    const broken = [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]
+    const brokenInside = [{ langs: [42] }, { quotes: [{}] }, { program: ['10:00'] }, { rsvp: { form: [null] } }, { eras: ['early'] }, { person: { name: 5 } }]
+    for (const config of [...broken, ...brokenInside.map((patch) => ({ ...site.config, ...patch }))]) {
       const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config } })
       assert.equal(res.status, 400, `${JSON.stringify(config)}: ${res.text}`)
       assert.equal(res.json.data.config.message, 'Ces réglages sont invalides : rien n’a été enregistré.')
@@ -445,6 +449,7 @@ describe('site config', () => {
 describe('container log', () => {
   it('prints the start-up warnings, not only the internal log', () => {
     assert.match(serverOutput, /WARNING APP_URL is not set/)
+
   })
 })
 

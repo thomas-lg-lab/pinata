@@ -32,7 +32,8 @@ routerAdd('POST', '/api/party/access', (e) => {
     return e.json(200, { granted: true })
   }
   if (!record) {
-    throw new ForbiddenError(message(e.app, 'accessRequired', e))
+    const text = message(e.app, 'accessRequired', e)
+    throw new ForbiddenError(text, { code: new ValidationError('access_unavailable', text) })
   }
   const expected = normalizeCode(record.getString('code'))
   const given = normalizeCode(e.requestInfo().body.code)

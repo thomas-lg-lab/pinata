@@ -136,7 +136,8 @@ function sendEditLink(app, record) {
   try {
     app.newMailClient().send(mail)
   } catch (err) {
-    log.error(app, 'Reply link email failed', { error: err })
+    // SMTP errors usually quote the recipient: the guest's address stays out of the container log.
+    log.error(app, 'Reply link email failed (details in the PocketBase logs)', { error: err }, { privateDetails: true })
   }
 }
 

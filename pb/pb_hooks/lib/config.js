@@ -34,6 +34,21 @@ function configProblem(config) {
   if (form !== null && form !== undefined && !Array.isArray(form)) {
     return 'rsvp.form'
   }
+  // The values the site reads without a guard: a wrong type there breaks every page as surely as a top-level one.
+  const items = { langs: 'string', quotes: 'string', contacts: 'object', infoItems: 'object', program: 'object', quiz: 'object' }
+  for (const key of Object.keys(items)) {
+    const bad = (config[key] || []).some((item) => (items[key] === 'string' ? typeof item !== 'string' : !isObject(item)))
+    if (bad) return key
+  }
+  if (Array.isArray(form) && form.some((item) => !isObject(item))) {
+    return 'rsvp.form'
+  }
+  if (Array.isArray(config.eras) && config.eras.some((item) => !isObject(item))) {
+    return 'eras'
+  }
+  if (isObject(config.person) && Object.prototype.hasOwnProperty.call(config.person, 'name') && typeof config.person.name !== 'string') {
+    return 'person.name'
+  }
   return ''
 }
 
