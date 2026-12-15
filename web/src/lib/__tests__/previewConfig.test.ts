@@ -7,7 +7,7 @@ const saved = () => ({ venueName: 'Barn', pages: { gallery: true, photoUpload: t
 describe('mergePreviewConfig', () => {
   it('replaces the keys the backstage sends and keeps the others', () => {
     const config = saved()
-    mergePreviewConfig(config, { venueName: 'Garden', texts: { fr: { welcome: 'Salut' } } } as Partial<SiteConfig>)
+    mergePreviewConfig(config, { venueName: 'Garden', texts: { fr: { welcome: 'Salut' } } })
     expect(config.venueName).toBe('Garden')
     expect(config.texts).toEqual({ fr: { welcome: 'Salut' } })
     expect(config.pages).toEqual({ gallery: true, photoUpload: true })

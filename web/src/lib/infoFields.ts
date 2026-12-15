@@ -18,7 +18,7 @@ export type WhenEmpty = 'auto' | 'example' | 'hidden'
 
 const PLACE = ['venueName', 'address', 'city'] as const
 
-const filled = (value: unknown) => !!String(value ?? '').trim()
+const filled = (value: string | undefined) => !!value?.trim()
 
 function eventDateOf(c: InfoConfig): Date | null {
   if (!c.eventDate) return null

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { trackSubscription } from '../lib/subscription'
   import { copyText } from '../lib/clipboard'
+  import { notify } from '../lib/notify.svelte'
   import { brandName } from '../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
@@ -28,9 +29,9 @@
       error = errorMessage(err)
     }
   }
-  load()
+  void load()
   let liveOff = $state(false)
-  const live = trackSubscription(pb.collection('rsvps').subscribe('*', load), () => (liveOff = true))
+  const live = trackSubscription(pb.collection('rsvps').subscribe('*', () => void load()), () => (liveOff = true))
   onDestroy(live.close)
 
   const has: Record<FormBlockId, (r: RsvpRecord) => boolean> = {
@@ -137,9 +138,9 @@
     try {
       await pb.collection('rsvps').delete(r.id)
     } catch (err) {
-      error = errorMessage(err)
+      notify(errorMessage(err), 'error')
     }
-    load()
+    await load()
   }
   const showMaybe = $derived((config()?.rsvp.maybe ?? true) || count('maybe') > 0)
 </script>

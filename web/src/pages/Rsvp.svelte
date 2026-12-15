@@ -183,7 +183,7 @@
               <div class="pills">
                 {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : shown.choices as [value, label]}
                   <label class="pill" class:on={form.answers[item.id] === value}>
-                    <input type="radio" name={item.id} checked={form.answers[item.id] === value} onchange={() => (form.answers[item.id] = value as string | boolean)} />
+                    <input type="radio" name={item.id} checked={form.answers[item.id] === value} onchange={() => (form.answers[item.id] = value)} />
                     {label}
                   </label>
                 {/each}

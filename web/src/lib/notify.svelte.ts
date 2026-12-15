@@ -1,4 +1,4 @@
-export const notice = $state({ text: '', kind: 'ok' as 'ok' | 'error', n: 0, flash: false })
+export const notice = $state<{ text: string; kind: 'ok' | 'error'; n: number; flash: boolean }>({ text: '', kind: 'ok', n: 0, flash: false })
 
 /** Shown at the bottom of the screen, so a save is confirmed even when the page is scrolled far from its button. */
 export function notify(text: string, kind: 'ok' | 'error' = 'ok'): void {

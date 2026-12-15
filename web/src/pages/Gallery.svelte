@@ -139,7 +139,9 @@
     </nav>{/if}
   {/if}
 
-  {#if loaded && photos.length === 0}
+  {#if loadError}
+    <p class="card error" role="alert">{loadError}</p>
+  {:else if loaded && photos.length === 0}
     <p class="card">{t('gallery.empty')}</p>
   {/if}
 

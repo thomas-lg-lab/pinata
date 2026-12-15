@@ -89,7 +89,7 @@ function swapItem<T extends object, I extends Item<T> & T>(item: I, from: Locale
       back[key] = (main as string[]).map((m, i) => (filled(list[i]) ? m : '')) as unknown as T[typeof key]
     } else if (filled(translation)) {
       out[key] = translation as I[typeof key]
-      back[key] = main as unknown as T[typeof key]
+      back[key] = main
     }
   }
   const tr: Tr<T> = { ...item.tr, [from]: back }

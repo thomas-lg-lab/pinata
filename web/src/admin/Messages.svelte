@@ -4,7 +4,6 @@
   import { pb, errorMessage } from '../lib/pb'
   import { config, saveConfig } from '../lib/site.svelte'
   import { guardUnsaved } from '../lib/unsaved.svelte'
-  import type { SiteConfig } from '../lib/types'
   import type { RsvpRecord } from '../lib/types'
   import { a, formatDate, uiLang, type AdminKey } from '../i18n/index.svelte'
 

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { copyText } from '../lib/clipboard'
-  import { loadChecks, blocking, type Check } from '../lib/readiness'
+  import { accessCode, loadChecks, blocking, type Check } from '../lib/readiness'
   import { config } from '../lib/site.svelte'
-  import { pb } from '../lib/pb'
+  import { errorMessage, isOrganizer } from '../lib/pb'
   import { href } from '../lib/router.svelte'
   import { a, gIn, defaultLang } from '../i18n/index.svelte'
 
@@ -12,21 +12,28 @@
   let code = $state('')
   let message = $state('')
   let copied = $state(false)
+  let error = $state('')
 
   const url = `${location.origin}${location.pathname}`
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.hostname.endsWith('.localhost')
 
   async function refresh() {
-    const [list, access] = await Promise.all([loadChecks(), pb.collection('access').getFirstListItem<{ code: string }>('').then((r) => r.code.trim()).catch(() => '')])
-    checks = list
-    onblocking?.(blocking(list))
-    if (!message || access !== code) {
-      code = access
-      const c = config()
-      message = gIn(defaultLang(), 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
+    try {
+      const [list, access] = await Promise.all([loadChecks(), accessCode()])
+      checks = list
+      error = ''
+      onblocking?.(blocking(list))
+      if (!message || access !== code) {
+        code = access
+        const c = config()
+        message = gIn(defaultLang(), 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
+      }
+    } catch (err) {
+      checks = null
+      error = isOrganizer() ? errorMessage(err) : a('ready.signedOut')
     }
   }
-  refresh()
+  void refresh()
 
   const todo = $derived(checks?.filter((x) => !x.ok && x.level === 'required') ?? [])
   const advised = $derived(checks?.filter((x) => !x.ok && x.level === 'recommended') ?? [])
@@ -56,6 +63,7 @@
   <button class="btn small" type="button" onclick={refresh}>{a('ready.refresh')}</button>
 </div>
 <p class="muted">{a('ready.intro')}</p>
+{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if checks}
   <section class="card summary" class:good={todo.length === 0}>

@@ -3,7 +3,7 @@
   import { config, saveConfig } from '../lib/site.svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { eraDefs, autoEraOf, BUILTIN_ERA_IDS, PARTY_ERA } from '../lib/person.svelte'
-  import type { EraDef, Photo, SiteConfig } from '../lib/types'
+  import type { EraDef, Photo } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { a } from '../i18n/index.svelte'
   import TrField from './TrField.svelte'
@@ -12,7 +12,7 @@
 
   const others = $derived((config()?.langs ?? []).filter((l) => l !== config()?.lang))
   // A deep copy: a shallow one would share each era's `tr` with the live config, so typing a translation would edit the site before saving.
-  const editable = () => $state.snapshot(eraDefs()) as EraDef[]
+  const editable = (): EraDef[] => $state.snapshot(eraDefs())
   let list = $state<EraDef[]>(editable())
   let saving = $state(false)
   let error = $state('')

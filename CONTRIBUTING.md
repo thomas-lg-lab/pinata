@@ -10,7 +10,7 @@ CI runs the same commands, then builds, scans and (from `main`) publishes the co
 (version from `ARG PB_VERSION` in the `Dockerfile`) are needed.
 
 ```bash
-cd web && npm ci && npm run check && npm test && npm run build
+cd web && npm ci && npm run check && npm run lint && npm test && npm run build
 ```
 
 ```bash

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PAGES } from '../routes'
 
-const sources = import.meta.glob('../../**/*.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const sources = import.meta.glob<string>('../../**/*.svelte', { query: '?raw', import: 'default', eager: true })
 
 /** Paths written as literals in the components: `<BackHome to="...">`, `href('...')` and `go('...')`. */
 function literalPaths(source: string): string[] {

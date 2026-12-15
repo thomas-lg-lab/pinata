@@ -12,13 +12,14 @@
   async function load() {
     try {
       rows = await pb.collection('scores').getList<Score>(1, 50, { filter: pb.filter('game = {:game}', { game }), sort: '-score,created' }).then((r) => r.items)
+      error = ''
     } catch (err) {
       error = errorMessage(err)
     }
   }
   $effect(() => {
     void game
-    load()
+    void load()
   })
 
   async function toggle(s: Score) {
@@ -27,7 +28,7 @@
     } catch (err) {
       notify(errorMessage(err), 'error')
     }
-    load()
+    await load()
   }
   async function remove(s: Score) {
     if (!confirm(a('leaderboard.deleteConfirm', { name: s.name }))) return
@@ -36,7 +37,7 @@
     } catch (err) {
       notify(errorMessage(err), 'error')
     }
-    load()
+    await load()
   }
 </script>
 
