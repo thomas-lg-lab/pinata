@@ -18,5 +18,9 @@ node --test 'tests/*.test.mjs'
 ```
 
 ```bash
+cd web && npm run e2e
+```
+
+```bash
 docker build -t pinata:dev .
 ```

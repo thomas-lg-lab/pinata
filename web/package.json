@@ -9,9 +9,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --config vite.hooks.config.ts",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
-    "lint": "eslint --max-warnings 0 src",
-    "test": "vitest run"
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p e2e",
+    "lint": "eslint --max-warnings 0 src e2e",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
@@ -19,6 +20,8 @@
     "pocketbase": "^0.29.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tsconfig/svelte": "5.0.9",
     "@types/node": "26.6.12",

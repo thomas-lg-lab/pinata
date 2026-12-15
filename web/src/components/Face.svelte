@@ -10,7 +10,7 @@
 {#if src}
   <img {src} alt={label} width={size} height={size} style:width="{size}px" style:height="{size}px" draggable="false" />
 {:else}
-  <span class="placeholder" role="img" aria-label={label} style:width="{size}px" style:height="{size}px" style:font-size="{Math.max(10, size / 7)}px">{displayName()}</span>
+  <span class="placeholder" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'} style:width="{size}px" style:height="{size}px" style:font-size="{Math.max(10, size / 7)}px">{displayName()}</span>
 {/if}
 
 <style>

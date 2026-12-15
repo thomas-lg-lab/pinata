@@ -1,4 +1,5 @@
 node_modules/
+web/test-results/
 pb/pb_data/
 pb/pb_public/
 pb/pocketbase

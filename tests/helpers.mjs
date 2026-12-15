@@ -42,7 +42,7 @@ export async function startServer({ dataDir = tempDir(), env = {} } = {}) {
   assert.equal(upsert.status, 0, upsert.stderr)
   const base = `http://127.0.0.1:${await freePort()}`
   const fullEnv = { ...process.env, APP_URL: '', SMTP_HOST: '', OIDC_ISSUER: '', BACKUP_CRON: '', ...env }
-  const server = spawn(bin, ['serve', '--http', base.slice(7), '--hooksWatch=false', '--automigrate=false', ...dirs], { env: fullEnv, stdio: ['ignore', 'pipe', 'pipe'] })
+  const server = spawn(bin, ['serve', '--http', base.slice(7), '--publicDir', join(root, 'pb', 'pb_public'), '--indexFallback=false', '--hooksWatch=false', '--automigrate=false', ...dirs], { env: fullEnv, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (output += chunk))
   cleanup.push(() => server.kill())

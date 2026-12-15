@@ -5,7 +5,7 @@
 {#if offeredLangs().length > 1}
   <div class="langs" role="group" aria-label={g('lang.label')}>
     {#each offeredLangs() as id}
-      <button type="button" lang={id} aria-pressed={guestLang() === id} aria-label={LOCALES[id].label} title={LOCALES[id].label} onclick={() => setGuestLang(id)}>{id.toUpperCase()}</button>
+      <button type="button" lang={id} aria-pressed={guestLang() === id} aria-label="{id.toUpperCase()} – {LOCALES[id].label}" title={LOCALES[id].label} onclick={() => setGuestLang(id)}>{id.toUpperCase()}</button>
     {/each}
   </div>
 {/if}
