@@ -8,12 +8,15 @@ function normalizeCode(code) {
   return String(code || '').toLowerCase().replace(/\s+/g, '')
 }
 
+/** Null when the record is missing; a failed read throws, so it never opens the gate. */
 function accessRecord(app) {
-  try {
-    return app.findFirstRecordByFilter('access', '')
-  } catch (_) {
-    return null
-  }
+  const found = app.findRecordsByFilter('access', '', '', 1, 0)
+  return found.length ? found[0] : null
+}
+
+/** A missing record counts as a code: it only happens when someone deleted it, until the next start recreates it. */
+function codeRequired(record) {
+  return !record || normalizeCode(record.getString('code')) !== ''
 }
 
 function accessToken(record) {
@@ -25,12 +28,15 @@ function isTrusted(e) {
 }
 
 function hasAccess(e) {
-  const record = accessRecord(e.app)
-  if (!record || normalizeCode(record.getString('code')) === '') {
-    return true
-  }
   if (isTrusted(e)) {
     return true
+  }
+  const record = accessRecord(e.app)
+  if (!codeRequired(record)) {
+    return true
+  }
+  if (!record) {
+    return false
   }
   let value = ''
   try {
@@ -53,4 +59,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, isTrusted, hasAccess, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, isTrusted, hasAccess, grantAccess }

@@ -3,7 +3,7 @@
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, openSync, rmSync, writeFileSync, writeSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -18,7 +18,9 @@ let server
 let adminToken = ''
 let idp
 const organizerEmail = 'orga@example.test'
+const emailsFile = join(dataDir, 'organizer-emails')
 let nextUserInfo = {}
+let serverOutput = ''
 
 // A stand-in identity provider: enough OIDC for PocketBase to discover it, swap a code and read the user.
 function startIdp(port) {
@@ -104,13 +106,18 @@ before(async () => {
   const port = await freePort()
   base = `http://127.0.0.1:${port}`
   const issuer = startIdp(await freePort())
-  const emailsFile = join(dataDir, 'organizer-emails')
   writeFileSync(emailsFile, `${organizerEmail}\n`)
   const env = { ...process.env, APP_URL: '', PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
   // PINATA_TEST_LOG=<file> keeps the server's detailed log, for debugging a failing test.
-  const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : 'ignore'
+  const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : null
   const debug = process.env.PINATA_TEST_LOG ? ['--dev'] : []
-  server = spawn(bin, ['serve', '--http', `127.0.0.1:${port}`, '--publicDir', join(root, 'pb', 'pb_public'), '--hooksWatch=false', ...debug, ...dirs], { env, stdio: ['ignore', log, log] })
+  server = spawn(bin, ['serve', '--http', `127.0.0.1:${port}`, '--publicDir', join(root, 'pb', 'pb_public'), '--hooksWatch=false', '--automigrate=false', ...debug, ...dirs], { env, stdio: ['ignore', 'pipe', 'pipe'] })
+  for (const stream of [server.stdout, server.stderr]) {
+    stream.on('data', (chunk) => {
+      serverOutput += chunk
+      if (log !== null) writeSync(log, chunk)
+    })
+  }
   for (let i = 0; i < 100; i++) {
     try {
       if ((await fetch(base + '/api/health')).ok) break
@@ -177,6 +184,53 @@ describe('accounts', () => {
   it('turns away an SSO account that is not on the list', async () => {
     const res = await ssoLogin('stranger@example.test')
     assert.equal(res.status, 403, res.text)
+  })
+
+  describe('with password login on', () => {
+    const password = 'not-a-real-password-2'
+    let listed
+    let unlisted
+
+    const organizer = async (email) => {
+      const found = await api('GET', `/api/collections/organizers/records?filter=${encodeURIComponent(`email = "${email}"`)}`, { token: adminToken })
+      const body = { email, password, passwordConfirm: password }
+      const res = found.json.items.length
+        ? await api('PATCH', `/api/collections/organizers/records/${found.json.items[0].id}`, { token: adminToken, body })
+        : await api('POST', '/api/collections/organizers/records', { token: adminToken, body })
+      assert.equal(res.status, 200, res.text)
+      return res.json
+    }
+    const passwordLogin = (identity, pass = password) =>
+      api('POST', '/api/collections/organizers/auth-with-password', { body: { identity, password: pass } })
+
+    before(async () => {
+      const res = await api('PATCH', '/api/collections/organizers', { token: adminToken, body: { passwordAuth: { enabled: true } } })
+      assert.equal(res.status, 200, res.text)
+      listed = await organizer(organizerEmail)
+      unlisted = await organizer('removed@example.test')
+    })
+    after(async () => {
+      writeFileSync(emailsFile, `${organizerEmail}\n`)
+      await api('DELETE', `/api/collections/organizers/records/${unlisted.id}`, { token: adminToken })
+      await api('PATCH', '/api/collections/organizers', { token: adminToken, body: { passwordAuth: { enabled: false } } })
+    })
+
+    it('turns away a password login whose email is not on the list', async () => {
+      assert.equal((await passwordLogin(unlisted.email)).status, 403)
+      assert.equal((await passwordLogin(listed.email)).status, 200)
+    })
+
+    it('answers a wrong password the same way, listed or not', async () => {
+      assert.equal((await passwordLogin(unlisted.email, 'wrong-password')).status, 400)
+      assert.equal((await passwordLogin(listed.email, 'wrong-password')).status, 400)
+    })
+
+    it('stops refreshing the session of an organizer taken off the list', async () => {
+      const { token } = (await passwordLogin(listed.email)).json
+      assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 200)
+      writeFileSync(emailsFile, 'someone-else@example.test\n')
+      assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 403)
+    })
   })
 
   it('keeps replies and the access code away from guests', async () => {
@@ -339,6 +393,63 @@ describe('access code', () => {
     } finally {
       await setAppUrlSetting('http://localhost:8090')
     }
+  })
+})
+
+describe('access record missing', () => {
+  let previous
+
+  before(async () => {
+    const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
+    previous = access
+    assert.equal((await api('DELETE', `/api/collections/access/records/${access.id}`, { token: adminToken })).status, 204)
+  })
+  after(async () => {
+    const res = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: previous.code, salt: 's'.repeat(40) } })
+    assert.equal(res.status, 200, res.text)
+  })
+
+  it('keeps the API closed to guests rather than opening it', async () => {
+    const closed = await api('GET', '/api/collections/photos/records')
+    assert.equal(closed.status, 403, closed.text)
+    const state = await api('GET', '/api/party/access')
+    assert.equal(state.json.required, true)
+    assert.equal(state.json.granted, false)
+    const refused = await api('POST', '/api/party/access', { body: { code: 'anything' } })
+    assert.equal(refused.status, 403)
+    assert.equal(refused.json.data.code.code, 'access_unavailable')
+  })
+
+  it('still lets organizers in', async () => {
+    assert.equal((await api('GET', '/api/collections/photos/records', { token: adminToken })).status, 200)
+  })
+})
+
+describe('site config', () => {
+  it('refuses a config that would stop the site from loading, and keeps the saved one', async () => {
+    const site = await siteRecord()
+    const broken = [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]
+    const brokenInside = [{ langs: [42] }, { quotes: [{}] }, { program: ['10:00'] }, { rsvp: { form: [null] } }, { eras: ['early'] }, { person: { name: 5 } }]
+    for (const config of [...broken, ...brokenInside.map((patch) => ({ ...site.config, ...patch }))]) {
+      const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config } })
+      assert.equal(res.status, 400, `${JSON.stringify(config)}: ${res.text}`)
+      assert.equal(res.json.data.config.message, 'Ces réglages sont invalides : rien n’a été enregistré.')
+    }
+    assert.deepEqual((await siteRecord()).config, site.config)
+    assert.equal((await api('GET', '/api/party/access')).status, 200)
+  })
+
+  it('accepts a config with missing keys, which the site fills in', async () => {
+    const site = await siteRecord()
+    const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config: { ...site.config, quotes: undefined, eras: null } } })
+    assert.equal(res.status, 200, res.text)
+  })
+})
+
+describe('container log', () => {
+  it('prints the start-up warnings, not only the internal log', () => {
+    assert.match(serverOutput, /WARNING APP_URL is not set/)
+
   })
 })
 

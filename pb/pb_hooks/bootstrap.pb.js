@@ -17,6 +17,8 @@ onBootstrap((e) => {
   e.app.runAllMigrations()
   const { env, readSecret, appUrl, organizerEmailsConfigured, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { oidcProvider } = require(`${__hooks}/lib/oidc.js`)
+  const { accessRecord } = require(`${__hooks}/lib/access.js`)
+  const log = require(`${__hooks}/lib/log.js`)
 
   const organizers = e.app.findCollectionByNameOrId('organizers')
   const provider = oidcProvider(e.app)
@@ -47,14 +49,27 @@ onBootstrap((e) => {
   settings.backups.cronMaxKeep = parseInt(env('BACKUP_KEEP', '7'), 10) || 7
   e.app.save(settings)
 
-  // app.logger() writes to the database outside --dev, so only console.log reaches the container log.
   if (!appURL) {
-    console.log('WARNING APP_URL is not set: guests get no edit link by email, shared links show no image, and the access cookie is not marked Secure.')
+    log.warn(e.app, 'APP_URL is not set: guests get no edit link by email, shared links show no image, and the access cookie is not marked Secure.')
   } else if (env('APP_URL', '') === '') {
-    console.log('WARNING APP_URL is not set: using the Application URL of the PocketBase settings, ' + appURL + '.')
+    log.warn(e.app, 'APP_URL is not set: using the Application URL of the PocketBase settings.', { url: appURL })
   }
   if (appURL && appURL.indexOf('https://') !== 0) {
-    console.log('WARNING The site address does not start with https://: the access cookie is not marked Secure.')
+    log.warn(e.app, 'The site address does not start with https://: the access cookie is not marked Secure.')
+  }
+
+  // The access gate stays closed while this row is missing, and organizers set the code on it. A failed check must
+  // not stop the start: requests keep the gate closed on their own.
+  try {
+    if (!accessRecord(e.app)) {
+      const access = new Record(e.app.findCollectionByNameOrId('access'))
+      access.set('code', '')
+      access.set('salt', $security.randomString(40))
+      e.app.save(access)
+      log.warn(e.app, 'The access code record was missing and has been recreated, without a code.')
+    }
+  } catch (err) {
+    log.error(e.app, 'Could not check the access code record; the gate stays closed to guests.', { error: err })
   }
 
   // Removing someone from ORGANIZER_EMAILS must end the sessions they already have.

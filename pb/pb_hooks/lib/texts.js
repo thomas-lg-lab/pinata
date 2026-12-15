@@ -6,7 +6,8 @@ const { LANGS, PRONOUN_INDEX } = require(`${__hooks}/lib/i18n.js`)
 function siteConfig(app) {
   try {
     const record = app.findFirstRecordByFilter('site', '')
-    return { record: record, config: JSON.parse(record.getString('config') || '{}') }
+    const config = JSON.parse(record.getString('config') || '{}')
+    return { record: record, config: config !== null && typeof config === 'object' && !Array.isArray(config) ? config : {} }
   } catch (_) {
     return { record: null, config: {} }
   }
