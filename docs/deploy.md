@@ -60,6 +60,10 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 
 ## 3. Run
 
+Both commands below run the container with a read-only root filesystem, no Linux capability and no privilege
+escalation: PocketBase only writes to `/data` and to a 256 MB `/tmp` in memory. Drop an option only if your host
+refuses it (for example `pids_limit` on rootless podman with cgroup v1).
+
 With compose (Docker or podman):
 
 ```bash
@@ -69,14 +73,19 @@ docker compose up -d
 Or directly:
 
 ```bash
-docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data ghcr.io/thomas-lg-lab/pinata:latest
+docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data \
+  --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 \
+  ghcr.io/thomas-lg-lab/pinata:latest
 ```
+
+On Unraid, the Docker template has no field for these: paste them into **Extra Parameters** (advanced view):
+`--read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256`.
 
 The container listens on port 8080 and answers `/healthz`, without the access code. Docker uses it as
 a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
 
-The image also runs under Kubernetes with a read-only root filesystem, as long as `/data` and `/tmp`
-are writable. Secrets mounted as files are read through the `_FILE` variables (see Configure).
+Under Kubernetes, the same holds: a read-only root filesystem works as long as `/data` and `/tmp` are
+writable. Secrets mounted as files are read through the `_FILE` variables (see Configure).
 
 ## 4. Reverse proxy
 

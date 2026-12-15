@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { trackSubscription } from '../lib/subscription'
+  import { copyText } from '../lib/clipboard'
   import { brandName } from '../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
@@ -27,9 +29,9 @@
     }
   }
   load()
-  let unsubscribe: (() => void) | undefined
-  pb.collection('rsvps').subscribe('*', load).then((u) => (unsubscribe = u)).catch(() => {})
-  onDestroy(() => unsubscribe?.())
+  let liveOff = $state(false)
+  const live = trackSubscription(pb.collection('rsvps').subscribe('*', load), () => (liveOff = true))
+  onDestroy(live.close)
 
   const has: Record<FormBlockId, (r: RsvpRecord) => boolean> = {
     guests: (r) => r.guests > 0 || !!r.guestNames,
@@ -77,7 +79,7 @@
   }
 
   async function copyPlaylist() {
-    await navigator.clipboard.writeText(songs.map(songLine).join('\n'))
+    if (!(await copyText(songs.map(songLine).join('\n')))) return
     playlistCopied = true
     setTimeout(() => (playlistCopied = false), 2000)
   }
@@ -125,7 +127,7 @@
 
   async function copyMaybeContacts() {
     const list = rows.filter((r) => r.presence === 'maybe' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
-    await navigator.clipboard.writeText(list.join('\n'))
+    if (!(await copyText(list.join('\n')))) return
     copied = true
     setTimeout(() => (copied = false), 2000)
   }
@@ -154,6 +156,7 @@
 </div>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if liveOff}<p class="muted" role="status">{a('replies.liveOff')}</p>{/if}
 
 <div class="kpis">
   <div class="kpi night"><span>{a('replies.expected')}</span><b>{expected}</b><small>{showMaybe ? a('replies.expectedSub', { n: maybe }) : a('replies.expectedSubPlain')}</small></div>

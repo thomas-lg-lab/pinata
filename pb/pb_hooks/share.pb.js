@@ -3,7 +3,7 @@
 // Link previews (WhatsApp, Messenger…) never run the app's JavaScript,
 // so the page title and share tags are written into the HTML on the server.
 routerAdd('GET', '/{$}', (e) => {
-  const { normalizeCode, accessRecord } = require(`${__hooks}/lib/access.js`)
+  const { accessRecord, codeRequired } = require(`${__hooks}/lib/access.js`)
   const { siteConfig, langOf, text } = require(`${__hooks}/lib/texts.js`)
   const { escapeHtml } = require(`${__hooks}/lib/html.js`)
   const { appUrl } = require(`${__hooks}/lib/env.js`)
@@ -17,8 +17,7 @@ routerAdd('GET', '/{$}', (e) => {
     description: escapeHtml(text(config, 'share.description')),
     themeColor: /^#[0-9a-fA-F]{6}$/.test(theme.ink || '') ? theme.ink : '#1B1033',
   }
-  const access = accessRecord(e.app)
-  const gated = !!access && normalizeCode(access.getString('code')) !== ''
+  const gated = codeRequired(accessRecord(e.app))
   if (gated) {
     meta.title = escapeHtml(text(config, 'gate.title'))
     meta.ogTitle = meta.title

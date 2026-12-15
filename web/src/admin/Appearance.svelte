@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saveFrom } from '../lib/save'
   import { notify, notice } from '../lib/notify.svelte'
   import { config, saveSite, saveConfig, siteImage } from '../lib/site.svelte'
   import { pb, errorMessage } from '../lib/pb'
@@ -64,16 +65,19 @@
     saving = true
     error = ''
     try {
-      if (!accessId && code.trim() !== savedCode) throw new Error(a('access.unavailable'))
-      await saveConfig((fresh) => ({
+      if (!accessId && newCode !== savedCode) {
+        error = a('access.unavailable')
+        notify(error, 'error')
+        return
+      }
+      baseline = await saveFrom(snapshot(), () => saveConfig((fresh) => ({
           ...swapDefaultLang(fresh, lang),
           lang,
           langs,
           person: { ...$state.snapshot(person), name: person.name.trim(), age: Number(person.age) || 0, birthYear: person.birthYear ? Number(person.birthYear) : null },
           brand: { name: brand.name.trim(), logo: brand.logo.trim() },
           theme: $state.snapshot(theme),
-      }))
-      baseline = snapshot()
+      })))
       notify(a('common.saved'))
       if (accessId && newCode !== savedCode) {
         const r = await pb.collection('access').update<{ code: string }>(accessId, { code: newCode })

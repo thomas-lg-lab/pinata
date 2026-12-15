@@ -13,6 +13,10 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'error.generic': 'Oops, that didn’t work. Try again in a moment.',
   'error.tooMany': 'Easy there! Try again in a few minutes.',
+  'error.required': 'A required field is empty.',
+  'error.tooLong': 'A field is too long, or a file too large.',
+  'error.fileType': 'This file type is not accepted.',
+  'error.invalid': 'A value is not valid: check the form.',
 
   'app.down': 'The site is having a nap. Try again in a few minutes.',
   'app.lost': 'Lost?',

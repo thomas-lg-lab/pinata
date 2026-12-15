@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, fill, brandLogo } from '../../lib/person.svelte'
   import BackHome from '../../components/BackHome.svelte'
-  import { pb, fileUrl } from '../../lib/pb'
+  import { pb, fileUrl, errorMessage } from '../../lib/pb'
   import type { Photo } from '../../lib/types'
   import { g } from '../../i18n/index.svelte'
 
@@ -9,6 +9,7 @@
 
   let photos = $state<Photo[]>([])
   let loaded = $state(false)
+  let loadError = $state('')
   let cards = $state<Card[]>([])
   let moves = $state(0)
   let lock = false
@@ -20,6 +21,7 @@
         photos = items
         deal()
       })
+      .catch((err) => (loadError = errorMessage(err)))
       .finally(() => (loaded = true))
   })
 
@@ -61,7 +63,9 @@
 <div class="page">
   <BackHome to="games" label={g('games.corner')} />
   <h1>{g('memory.title')}</h1>
-  {#if loaded && photos.length < 3}
+  {#if loadError}
+    <p class="card error" role="alert">{loadError}</p>
+  {:else if loaded && photos.length < 3}
     <p class="card">{g('memory.notEnough')}</p>
   {:else}
     <p aria-live="polite">{won ? t('game.memory.won', { moves }) : g('memory.moves', { n: moves })}</p>

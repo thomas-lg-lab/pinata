@@ -1,5 +1,7 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
+const log = require(`${__hooks}/lib/log.js`)
+
 function env(name, fallback) {
   const value = $os.getenv(name)
   return value === '' ? fallback : value
@@ -17,7 +19,7 @@ function readSecret(name) {
   try {
     return toString($os.readFile(file)).trim()
   } catch (err) {
-    $app.logger().warn('Secret file not readable, treated as empty', 'variable', name + '_FILE', 'error', String(err))
+    log.warn($app, 'Secret file not readable, treated as empty', { variable: name + '_FILE', error: err })
     return ''
   }
 }
