@@ -630,10 +630,23 @@ describe('container log', () => {
 })
 
 describe('static files', () => {
-  it('answers 404 for a missing build file instead of the page, and still serves the page and real files', async () => {
+  it('answers 404 for a missing build file instead of the page', async () => {
     const missing = await fetch(base + '/assets/index-gone.js')
     assert.equal(missing.status, 404)
     assert.doesNotMatch(missing.headers.get('content-type') ?? '', /text\/html/)
+  })
+
+  it('sends a page typed without its hash to that route', async () => {
+    for (const [typed, route] of [['/backstage', '/#/backstage'], ['/reply/abc/', '/#/reply/abc']]) {
+      const res = await fetch(base + typed, { redirect: 'manual' })
+      assert.equal(res.status, 302, typed)
+      assert.equal(res.headers.get('location'), route)
+    }
+    assert.equal((await fetch(base + '/api/nothing-here')).status, 404)
+    assert.equal((await fetch(base + '/healthz', { redirect: 'manual' })).status, 200)
+  })
+
+  it('still serves the page and the real files', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
     assert.equal((await fetch(base + '/favicon.svg')).status, 200)
     const page = await fetch(base + '/')
     assert.equal(page.status, 200)

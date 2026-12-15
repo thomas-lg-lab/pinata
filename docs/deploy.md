@@ -64,6 +64,9 @@ Both commands below run the container with a read-only root filesystem, no Linux
 escalation: PocketBase only writes to `/data` and to a 256 MB `/tmp` in memory. Drop an option only if your host
 refuses it (for example `pids_limit` on rootless podman with cgroup v1).
 
+If you start it with a command of your own (a Kubernetes `args:`, a custom Docker command), keep the
+flags of the image's `CMD`: `--automigrate=false` and `--indexFallback=false` are part of how it works.
+
 With compose (Docker or podman):
 
 ```bash
