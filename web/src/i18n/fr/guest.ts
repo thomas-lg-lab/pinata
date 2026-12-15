@@ -30,7 +30,7 @@ export const guest = {
   'nav.gallery': 'Galerie',
   'nav.games': 'Jeux',
 
-  'face.label': 'Tête de {prenom}',
+  'face.label': 'Tête {de}{prenom}',
 
   'countdown.label': 'Compte à rebours',
   'countdown.today': 'C\'est aujourd\'hui !',
@@ -112,16 +112,16 @@ export const guest = {
   'rsvp.needPresence': 'Choisis ta réponse.',
   'rsvp.required': 'obligatoire',
 
-  'thanks.title': (v: Vars) => `C'est noté${v.name ? `, ${v.name}` : ''} !`,
+  'thanks.title': (v: Vars) => `C’est noté${v.name ? `, ${v.name}` : ''} !`,
   'thanks.keepTitle': 'Pour changer ta réponse plus tard',
-  'thanks.keepText': 'Garde ce lien précieusement, il ne marche que pour toi. Si tu as laissé ton e-mail, on te l\'a aussi envoyé (quand l\'envoi d\'e-mails est activé).',
+  'thanks.keepText': 'Garde ce lien précieusement : il ne marche que pour toi. Si tu as laissé ton e-mail, il t’a peut-être aussi été envoyé.',
   'thanks.copied': 'Lien copié',
   'thanks.copy': 'Copier mon lien',
   'thanks.ctaGames': 'En attendant, va au coin des jeux',
 
   'gallery.eras': 'Époques',
   'gallery.enlarge': 'Agrandir : {label}',
-  'gallery.photoOf': 'photo de {prenom}',
+  'gallery.photoOf': 'photo {de}{prenom}',
   'gallery.submitTitle': 'Tu as une pépite ?',
   'gallery.receivedText': 'Merci, elle passe en commission de censure.',
   'gallery.by': 'Ton prénom',
@@ -136,7 +136,7 @@ export const guest = {
   'gallery.removePhoto': 'Retirer cette photo',
   'gallery.sendN': (v: Vars) => (Number(v.n) > 1 ? `Envoyer les ${v.n} photos` : 'Envoyer la photo'),
   'gallery.sendingN': (v: Vars) => `Envoi ${v.done}/${v.n}…`,
-  'gallery.tooMany': 'Pas plus de 10 photos à la fois.',
+  'gallery.tooMany': 'Pas plus de 10 photos par envoi, et 10 par heure.',
   'gallery.receivedN': (v: Vars) => (Number(v.n) > 1 ? `${v.n} photos reçues !` : 'Photo reçue !'),
   'gallery.receivedTextMany': 'Merci, elles passent en commission de censure.',
   'gallery.stamp': 'Reçu',
@@ -159,11 +159,11 @@ export const guest = {
 
   'bonk.score': 'Score :',
   'bonk.time': 'Temps :',
-  'bonk.hit': 'Taper la tête de {prenom}',
+  'bonk.hit': 'Taper la tête {de}{prenom}',
   'bonk.empty': 'Trou vide',
   'bonk.defaultQuote': 'Aïe.',
 
-  'catch.catch': 'Attraper la tête de {prenom}',
+  'catch.catch': 'Attraper la tête {de}{prenom}',
   'catch.defaultQuote': 'Hé !',
 
   'memory.title': 'Memory',

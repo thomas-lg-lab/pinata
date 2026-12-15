@@ -59,7 +59,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'home.currentRecord': 'Current record: {record}.',
   'home.play': 'Play →',
   'home.warning': 'Warning:',
-  'home.signature': 'Organised with love (and zero mercy) by {by}.',
+  'home.signature': 'Organized with love (and zero mercy) by {by}.',
 
   'infos.title': 'Practical info',
   'infos.lead': 'Everything you need to turn up on time (or near enough).',
@@ -68,7 +68,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'infos.suggestions': 'Getting there|Parking|What to bring|Presents|Staying over|Children|Cloakroom',
   'infos.addToCalendar': 'Add to my calendar',
   'infos.googleCalendar': 'Google Calendar',
-  'infos.program': 'The programme',
+  'infos.program': 'The program',
   'infos.goodToKnow': 'Good to know',
   'infos.question': 'Any questions?',
   'infos.contact': '{name}:',
@@ -114,7 +114,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'thanks.title': (v) => `Got it${v.name ? `, ${v.name}` : ''}!`,
   'thanks.keepTitle': 'To change your reply later',
-  'thanks.keepText': 'Keep this link safe: it only works for you. If you left your email, we’ve sent it to you too (when email sending is switched on).',
+  'thanks.keepText': 'Keep this link safe: it only works for you. If you left your email, it may also be in your inbox.',
   'thanks.copied': 'Link copied',
   'thanks.copy': 'Copy my link',
   'thanks.ctaGames': 'Meanwhile, head to the games',
@@ -136,7 +136,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'gallery.removePhoto': 'Remove this photo',
   'gallery.sendN': (v) => (Number(v.n) > 1 ? `Send the ${v.n} photos` : 'Send the photo'),
   'gallery.sendingN': (v) => `Sending ${v.done}/${v.n}…`,
-  'gallery.tooMany': 'No more than 10 photos at a time.',
+  'gallery.tooMany': 'No more than 10 photos per upload, and 10 per hour.',
   'gallery.receivedN': (v) => (Number(v.n) > 1 ? `${v.n} photos received!` : 'Photo received!'),
   'gallery.receivedTextMany': 'Thanks, they’re off to the censorship committee.',
   'gallery.stamp': 'Received',
@@ -159,7 +159,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'bonk.score': 'Score:',
   'bonk.time': 'Time:',
-  'bonk.hit': 'Bop {name}’s head',
+  'bonk.hit': 'Bonk {name}’s head',
   'bonk.empty': 'Empty hole',
   'bonk.defaultQuote': 'Ouch.',
 
