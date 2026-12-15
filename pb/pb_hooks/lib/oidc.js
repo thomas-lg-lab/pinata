@@ -1,6 +1,7 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
 const { env, readSecret } = require(`${__hooks}/lib/env.js`)
+const log = require(`${__hooks}/lib/log.js`)
 
 /**
  * The OIDC provider for organizers, or null when SSO is not configured. Endpoints come from
@@ -30,7 +31,7 @@ function oidcProvider(app) {
         userInfo: endpoints.userInfo || res.json.userinfo_endpoint,
       }
     } catch (err) {
-      app.logger().error('OIDC discovery failed, SSO login is disabled', 'issuer', issuer, 'error', String(err))
+      log.error(app, 'OIDC discovery failed, SSO login is disabled', { issuer: issuer, error: err })
       return null
     }
   }

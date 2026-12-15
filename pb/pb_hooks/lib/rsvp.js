@@ -3,6 +3,7 @@
 const { LANGS, siteConfig, pickLang, text } = require(`${__hooks}/lib/texts.js`)
 const { escapeHtml } = require(`${__hooks}/lib/html.js`)
 const { appUrl } = require(`${__hooks}/lib/env.js`)
+const log = require(`${__hooks}/lib/log.js`)
 
 const RSVP_FIELDS = ['firstName', 'lastName', 'contact', 'presence', 'guests', 'guestNames', 'diet', 'lodging', 'carpoolOffer', 'carpoolNeed', 'song', 'artist', 'message']
 
@@ -135,7 +136,7 @@ function sendEditLink(app, record) {
   try {
     app.newMailClient().send(mail)
   } catch (err) {
-    app.logger().error('rsvp mail failed', 'error', String(err))
+    log.error(app, 'Reply link email failed', { error: err })
   }
 }
 
