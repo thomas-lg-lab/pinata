@@ -84,7 +84,7 @@ before(async () => {
   const issuer = startIdp(await freePort())
   const emailsFile = join(dataDir, 'organizer-emails')
   writeFileSync(emailsFile, `${organizerEmail}\n`)
-  const env = { ...process.env, PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
+  const env = { ...process.env, APP_URL: '', PARTY_PASSWORD_LOGIN: '', ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pinata', OIDC_CLIENT_SECRET: 'test-secret', OIDC_DISPLAY_NAME: 'Test SSO', SMTP_HOST: '', BACKUP_CRON: '0 3 * * *', BACKUP_KEEP: '5' }
   // PINATA_TEST_LOG=<file> keeps the server's detailed log, for debugging a failing test.
   const log = process.env.PINATA_TEST_LOG ? openSync(process.env.PINATA_TEST_LOG, 'w') : 'ignore'
   const debug = process.env.PINATA_TEST_LOG ? ['--dev'] : []
@@ -313,6 +313,17 @@ describe('share page and calendar', () => {
     const page = await api('GET', '/')
     assert.match(page.text, /<title>&lt;b&gt;Mia\$&amp;&lt;\/b&gt; is turning 30<\/title>/)
     assert.match(page.text, /<html lang="en">/)
+  })
+
+  it('adds no share image while APP_URL is unset, rather than one pointing at localhost', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+    const form = new FormData()
+    form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
+    const site = await siteRecord()
+    assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).status, 200)
+    const page = await api('GET', '/')
+    assert.equal(page.status, 200)
+    assert.doesNotMatch(page.text, /og:image/)
   })
 
   it('serves an escaped calendar file once the date is set', async () => {

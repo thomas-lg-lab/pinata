@@ -2,6 +2,7 @@
 
 const { LANGS, siteConfig, pickLang, text } = require(`${__hooks}/lib/texts.js`)
 const { escapeHtml } = require(`${__hooks}/lib/html.js`)
+const { appUrl } = require(`${__hooks}/lib/env.js`)
 
 const RSVP_FIELDS = ['firstName', 'lastName', 'contact', 'presence', 'guests', 'guestNames', 'diet', 'lodging', 'carpoolOffer', 'carpoolNeed', 'song', 'artist', 'message']
 
@@ -117,10 +118,11 @@ function sendEditLink(app, record) {
     return
   }
   const settings = app.settings()
-  if (!settings.smtp.enabled || !settings.meta.appURL || !mailAllowed(app, contact)) {
+  const appURL = appUrl()
+  if (!settings.smtp.enabled || !appURL || !mailAllowed(app, contact)) {
     return
   }
-  const link = settings.meta.appURL.replace(/\/$/, '') + '/#/reply/' + record.getString('token')
+  const link = appURL + '/#/reply/' + record.getString('token')
   const name = record.getString('firstName')
   const config = siteConfig(app).config
   const lang = pickLang(config, record.getString('lang'))

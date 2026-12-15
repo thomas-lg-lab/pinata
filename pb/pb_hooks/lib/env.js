@@ -22,6 +22,11 @@ function readSecret(name) {
   }
 }
 
+/** PocketBase's own appURL is never empty (it defaults to localhost), so the guests' address is read from APP_URL. */
+function appUrl() {
+  return env('APP_URL', '').trim().replace(/\/+$/, '')
+}
+
 function organizerEmailsConfigured() {
   return $os.getenv('ORGANIZER_EMAILS') !== '' || $os.getenv('ORGANIZER_EMAILS_FILE') !== ''
 }
@@ -41,4 +46,4 @@ function isAllowedOrganizer(email) {
   return organizerEmails().indexOf((email || '').toLowerCase()) !== -1
 }
 
-module.exports = { env, readSecret, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer }
+module.exports = { env, readSecret, appUrl, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer }
