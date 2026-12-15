@@ -54,8 +54,7 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | Only for a provider without a discovery document |
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password, next to the SSO button if SSO is set |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying |
-| `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups (e.g. `0 3 * * *` and `7`), see [Backups](#backups) |
-| `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET` (or `_FILE`), `BACKUP_S3_FORCE_PATH_STYLE=1` | Send the automatic backups to an S3-compatible bucket instead of the volume, see [Backups](#backups). `BACKUP_S3_BUCKET=off` turns it off; without the variable, the bucket set in the PocketBase admin, if any, is kept |
+| `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups to `/data/backups` (e.g. `0 3 * * *` and `7`); copy them elsewhere, see [Backups](#backups) |
 | `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) |
 | `TZ` | Time zone of the container (default `Europe/Paris`) |
 
@@ -162,35 +161,38 @@ Login attempts are limited to 10 a minute per IP.
 
 ## Backups
 
-Everything is in the `/data` volume. A backup on that same volume is lost with the disk, so keep one
-somewhere else:
+Everything is in the `/data` volume. With `BACKUP_CRON=0 3 * * *` and `BACKUP_KEEP=7`, PocketBase
+writes a zip of the database and the uploaded files to `/data/backups` every night and keeps the
+last 7. You can also make one at any time in the PocketBase admin (Settings › Backups).
 
-- **Built-in, off-site**: with `BACKUP_CRON=0 3 * * *`, `BACKUP_KEEP=7` and the `BACKUP_S3_*`
-  variables, PocketBase writes a zip of the database and uploads every night to the bucket, keeping
-  the last 7. Any S3-compatible store works (a MinIO or Garage on another machine, Backblaze B2,
-  Scaleway); `BACKUP_S3_FORCE_PATH_STYLE=1` is needed by most self-hosted ones. Without a bucket the
-  zips go to `/data/backups`: copy them elsewhere (`docker cp pinata:/data/backups ./backups`).
-- **From the host**: stop the container, copy the volume, start it again.
+A copy on the same disk is lost with that disk: copy the zips somewhere else, with whatever you
+already use. Pinata only needs the folder to be readable:
 
-The zip also holds the settings, so the SMTP password and the OIDC client secret: keep the bucket
+- **Mount the folder on another disk.** Bind `/data/backups` to a path of its own, next to the
+  `/data` volume (`-v /mnt/other-disk/pinata-backups:/data/backups`, or a second entry under
+  `volumes:` in `compose.yaml`). The folder must be writable by the container's user (uid 99,
+  gid 100 in the image).
+- **Copy it from the host on a schedule**: your NAS's backup tool, `rsync`, `rclone`, `restic`,
+  a synced folder. Without a host path: `docker cp pinata:/data/backups ./backups`.
+- **Copy the whole volume**: stop the container, copy the volume, start it again.
+
+The zip also holds the settings, so the SMTP password and the OIDC client secret: keep the copies
 private.
 
-A failed backup is logged by PocketBase in its own logs (admin › Logs), not in `docker logs`. After
-setting up a bucket, check that a zip appears in it the next morning. A bucket missing one of its variables (or an
-unreadable secret file) is reported in `docker logs` at start, and the backups then stay in
-`/data/backups`.
+PocketBase logs a failed backup in its own logs (admin › Logs), not in `docker logs`: once the
+copies are set up, check that a fresh zip arrives the next morning.
 
 ### Restoring
 
-1. Get the zip: from the bucket, or from the PocketBase admin (Settings › Backups › download), or
-   from `/data/backups` when no bucket is set.
+1. Take the zip from your copy, from `/data/backups`, or from the PocketBase admin
+   (Settings › Backups › download).
 2. Stop the container.
 3. Unzip the archive into an empty volume (or an empty folder bound to `/data`).
 4. Start the container on it.
 
-`tests/backup.test.mjs` runs exactly this on every change. The PocketBase admin (Settings › Backups)
-can also restore in place, but it replaces the running data at once: prefer the steps above, which
-keep the old volume until the restored one works.
+`tests/backup.test.mjs` runs these steps on every change. The PocketBase admin can also restore in
+place, but it replaces the running data at once: prefer the steps above, which keep the old volume
+until the restored one works.
 
 ### Rolling back an upgrade
 

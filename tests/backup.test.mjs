@@ -1,5 +1,5 @@
-// Backups: the restore procedure of docs/deploy.md (unzip a backup into an empty data folder) and the off-site
-// settings. Separate from api.test.mjs because each check needs servers of its own.
+// The restore procedure of docs/deploy.md: unzip a backup into an empty data folder and start on it. Separate from
+// api.test.mjs because it needs two servers of its own.
 import { after, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
@@ -32,12 +32,12 @@ function tempDir() {
   return dir
 }
 
-async function startServer(dataDir, extraEnv = {}) {
+async function startServer(dataDir) {
   const dirs = ['--dir', dataDir, '--hooksDir', join(root, 'pb', 'pb_hooks'), '--migrationsDir', join(root, 'pb', 'pb_migrations')]
   const upsert = spawnSync(bin, ['superuser', 'upsert', admin.email, admin.password, ...dirs], { encoding: 'utf8' })
   assert.equal(upsert.status, 0, upsert.stderr)
   const base = `http://127.0.0.1:${await freePort()}`
-  const env = { ...process.env, APP_URL: '', SMTP_HOST: '', OIDC_ISSUER: '', BACKUP_CRON: '', BACKUP_S3_BUCKET: '', ...extraEnv }
+  const env = { ...process.env, APP_URL: '', SMTP_HOST: '', OIDC_ISSUER: '', BACKUP_CRON: '' }
   const server = spawn(bin, ['serve', '--http', base.slice(7), '--hooksWatch=false', '--automigrate=false', ...dirs], { env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (output += chunk))
@@ -56,7 +56,7 @@ async function startServer(dataDir, extraEnv = {}) {
     body: JSON.stringify({ identity: admin.email, password: admin.password }),
   })
   assert.equal(auth.status, 200)
-  return { base, token: (await auth.json()).token, stop: () => server.kill(), output: () => output }
+  return { base, token: (await auth.json()).token, stop: () => server.kill() }
 }
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
@@ -91,47 +91,5 @@ describe('backups', () => {
     assert.equal(back.config.person.name, 'Restored Mia')
     assert.equal(back.hero, hero)
     assert.equal((await fetch(`${second.base}/api/files/site/${back.id}/${hero}`)).status, 200)
-  })
-
-  it('sends backups to the S3 bucket the environment names, reads its secret from a file and never shows it', async () => {
-    const dataDir = tempDir()
-    const secretFile = join(dataDir, 's3-secret')
-    writeFileSync(secretFile, 'not-a-real-s3-secret\n')
-    const env = {
-      BACKUP_S3_BUCKET: 'party-backups',
-      BACKUP_S3_REGION: 'eu-west-1',
-      BACKUP_S3_ENDPOINT: 'https://s3.example.test',
-      BACKUP_S3_ACCESS_KEY: 'test-access-key',
-      BACKUP_S3_SECRET_FILE: secretFile,
-      BACKUP_S3_FORCE_PATH_STYLE: '1',
-    }
-    const server = await startServer(dataDir, env)
-    const settings = await (await fetch(server.base + '/api/settings', { headers: { Authorization: server.token } })).json()
-    const { secret, ...s3 } = settings.backups.s3
-    assert.deepEqual(s3, { enabled: true, bucket: 'party-backups', region: 'eu-west-1', endpoint: 'https://s3.example.test', accessKey: 'test-access-key', forcePathStyle: true })
-    assert.ok(secret === undefined || secret === '' || !secret.includes('not-a-real'), 'the API must not return the secret')
-    assert.doesNotMatch(server.output(), /bucket is incomplete/)
-    server.stop()
-  })
-
-  it('starts with local backups and a warning when the bucket is incomplete or its secret file unreadable', async () => {
-    const dataDir = tempDir()
-    const env = { BACKUP_S3_BUCKET: 'party-backups', BACKUP_S3_REGION: 'eu-west-1', BACKUP_S3_ENDPOINT: 'https://s3.example.test', BACKUP_S3_ACCESS_KEY: 'k', BACKUP_S3_SECRET_FILE: join(dataDir, 'missing') }
-    const server = await startServer(dataDir, env)
-    assert.match(server.output(), /bucket is incomplete.*missing="?BACKUP_S3_SECRET/s)
-    const settings = await (await fetch(server.base + '/api/settings', { headers: { Authorization: server.token } })).json()
-    assert.equal(settings.backups.s3.enabled, false)
-    server.stop()
-  })
-
-  it('turns off a bucket set earlier when the variable says off', async () => {
-    const dataDir = tempDir()
-    const on = await startServer(dataDir, { BACKUP_S3_BUCKET: 'party-backups', BACKUP_S3_REGION: 'eu-west-1', BACKUP_S3_ENDPOINT: 'https://s3.example.test', BACKUP_S3_ACCESS_KEY: 'k', BACKUP_S3_SECRET: 'not-a-real-s3-secret' })
-    on.stop()
-    await new Promise((r) => setTimeout(r, 300))
-    const off = await startServer(dataDir, { BACKUP_S3_BUCKET: 'off' })
-    const settings = await (await fetch(off.base + '/api/settings', { headers: { Authorization: off.token } })).json()
-    assert.equal(settings.backups.s3.enabled, false)
-    off.stop()
   })
 })
