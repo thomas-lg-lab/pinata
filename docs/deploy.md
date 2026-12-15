@@ -69,14 +69,19 @@ docker compose up -d
 Or directly:
 
 ```bash
-docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data ghcr.io/thomas-lg-lab/pinata:latest
+docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 \
+  ghcr.io/thomas-lg-lab/pinata:latest
 ```
+
+Both run the container with a read-only root filesystem, no Linux capability and no privilege escalation:
+PocketBase only writes to `/data` and `/tmp`. Drop these options only if your host refuses one of them.
 
 The container listens on port 8080 and answers `/healthz`, without the access code. Docker uses it as
 a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
 
-The image also runs under Kubernetes with a read-only root filesystem, as long as `/data` and `/tmp`
-are writable. Secrets mounted as files are read through the `_FILE` variables (see Configure).
+Under Kubernetes, the same holds: a read-only root filesystem works as long as `/data` and `/tmp` are
+writable. Secrets mounted as files are read through the `_FILE` variables (see Configure).
 
 ## 4. Reverse proxy
 

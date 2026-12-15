@@ -10,6 +10,15 @@ services:
       - 127.0.0.1:8080:8080
     volumes:
       - pinata-data:/data
+    # PocketBase writes only to /data and /tmp, and needs no capability: the rest of the container stays read-only.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
 
 volumes:
   pinata-data:
