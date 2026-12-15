@@ -50,8 +50,11 @@ onBootstrap((e) => {
   // app.logger() writes to the database outside --dev, so only console.log reaches the container log.
   if (!appURL) {
     console.log('WARNING APP_URL is not set: guests get no edit link by email, shared links show no image, and the access cookie is not marked Secure.')
-  } else if (appURL.indexOf('https://') !== 0) {
-    console.log('WARNING APP_URL does not start with https://: the access cookie is not marked Secure.')
+  } else if (env('APP_URL', '') === '') {
+    console.log('WARNING APP_URL is not set: using the Application URL of the PocketBase settings, ' + appURL + '.')
+  }
+  if (appURL && appURL.indexOf('https://') !== 0) {
+    console.log('WARNING The site address does not start with https://: the access cookie is not marked Secure.')
   }
 
   // Removing someone from ORGANIZER_EMAILS must end the sessions they already have.
