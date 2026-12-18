@@ -32,7 +32,10 @@
   $effect(() => {
     function onMessage(e: MessageEvent) {
       if (e.origin !== location.origin || e.source !== frame?.contentWindow) return
-      if ((e.data as { type?: string })?.type === 'preview:ready') ready = true
+      const type = (e.data as { type?: string })?.type
+      if (type === 'preview:ready') ready = true
+      // A key pressed inside the frame never reaches this window, so the guest page forwards Escape.
+      if (type === 'preview:escape') open = false
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -64,21 +67,33 @@
 
   // On a small screen the preview covers the page. Everything outside it is made inert, so the keyboard and a screen
   // reader stay in the preview; the walk up is needed because the preview sits deep inside the page it covers.
+  // Live regions are spared so an alert still gets read, and what the page adds meanwhile is silenced as it comes.
   $effect(() => {
     if (!open || !panel) return
     const silenced: HTMLElement[] = []
-    for (let node: HTMLElement = panel; node.parentElement; node = node.parentElement) {
-      for (const sibling of node.parentElement.children) {
-        if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) {
-          sibling.inert = true
-          silenced.push(sibling)
-        }
-      }
+    const silence = (element: Element, keep: Element) => {
+      if (element === keep || !(element instanceof HTMLElement) || element.inert) return
+      if (element.matches('[aria-live], [role="alert"], [role="status"]')) return
+      element.inert = true
+      silenced.push(element)
+    }
+    const observers: MutationObserver[] = []
+    for (let node: HTMLElement = panel; node.parentElement && node !== document.body; node = node.parentElement) {
+      const keep = node
+      for (const sibling of node.parentElement.children) silence(sibling, keep)
+      const observer = new MutationObserver((records) => {
+        for (const record of records) for (const added of record.addedNodes) if (added instanceof Element) silence(added, keep)
+      })
+      observer.observe(node.parentElement, { childList: true })
+      observers.push(observer)
     }
     void tick().then(() => closer?.focus())
     return () => {
+      for (const observer of observers) observer.disconnect()
       for (const element of silenced) element.inert = false
-      toggle?.focus()
+      // Closed because the window got wide, the toggle is hidden: focus goes to the preview, now beside the page.
+      if (toggle?.getClientRects().length) toggle.focus()
+      else panel?.focus()
     }
   })
 </script>
@@ -87,7 +102,7 @@
 
 <button bind:this={toggle} type="button" class="btn sun toggle" aria-expanded={open} onclick={() => (open = true)}>{a('texts.previewOpen')}</button>
 
-<aside bind:this={panel} class="preview" class:open role={open ? 'dialog' : undefined} aria-modal={open ? 'true' : undefined} aria-label={a('texts.preview')}>
+<div bind:this={panel} class="preview" class:open role={open ? 'dialog' : 'complementary'} aria-modal={open ? 'true' : undefined} aria-label={a('texts.preview')} tabindex="-1">
   <div class="preview-head">
     <p><strong>{a('texts.previewTitle')}</strong><span>{note}</span></p>
     <button bind:this={closer} type="button" class="btn small close" onclick={() => (open = false)}>{a('texts.previewClose')}</button>
@@ -96,10 +111,10 @@
     <iframe bind:this={frame} class:hidden={!!cover} src="{location.pathname}#/" title={a('texts.preview')}></iframe>
     {#if cover}<div class="cover">{@render cover()}</div>{/if}
   </div>
-</aside>
+</div>
 
 <style>
-  .preview { position: sticky; top: 64px; display: flex; flex-direction: column; gap: 8px; }
+  .preview { outline: none; position: sticky; top: 64px; display: flex; flex-direction: column; gap: 8px; }
   .preview-head { display: flex; align-items: center; gap: 10px; }
   .preview-head p { display: flex; flex-direction: column; font-size: 13px; margin: 0; flex: 1; }
   .preview-head span { color: var(--ink-soft); }

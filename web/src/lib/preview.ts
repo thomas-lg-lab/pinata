@@ -32,5 +32,8 @@ export function initPreview(): void {
       }
     }
   })
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.parent.postMessage({ type: 'preview:escape' }, location.origin)
+  })
   window.parent.postMessage({ type: 'preview:ready' }, location.origin)
 }

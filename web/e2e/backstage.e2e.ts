@@ -182,6 +182,23 @@ test.describe('as an organizer', () => {
     expect(await page.locator('[inert]').count()).toBe(0)
   })
 
+  test('closes the preview dialog on Escape from inside the site, and keeps focus when the window widens', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/#/backstage/texts')
+    const toggle = page.getByRole('button', { name: 'Preview', exact: true })
+    await toggle.click()
+    const dialog = page.getByRole('dialog', { name: 'Site preview' })
+    await dialog.frameLocator('iframe').locator('body').click()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await toggle.click()
+    await expect(dialog).toBeVisible()
+    await page.setViewportSize({ width: 1400, height: 900 })
+    const aside = page.getByRole('complementary', { name: 'Site preview' })
+    await expect(aside).toBeFocused()
+    expect(await page.locator('[inert]').count()).toBe(0)
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')
