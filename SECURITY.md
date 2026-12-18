@@ -27,8 +27,8 @@ What it does not protect: the site's JavaScript, which holds the default texts, 
 
 ## Known vulnerabilities in what the image ships
 
-The image is scanned when it is built and `edge` again every Monday (`image-scan.yml`); the alerts are under
-**Security › Code scanning**. An alert is fixed by a new PocketBase or Alpine version, which Renovate
+The image is scanned when it is built, and `edge` and `latest` again every Monday (`image-scan.yml`); the alerts
+are under **Security › Code scanning**, `latest`'s in the `trivy-image-latest` category. An alert is fixed by a new PocketBase or Alpine version, which Renovate
 proposes, or triaged here with the reason it is accepted.
 
 As of 2026-12-15, every open alert is in the PocketBase 0.40.6 binary, the latest release, built

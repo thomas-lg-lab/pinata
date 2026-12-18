@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Repository config on top of the shared preset github>thomas-lg-lab/renovate-config (schedule, dashboard, security PRs, digests pinned, three-day release age). Patch and minor merge on their own once CI passes; majors and PocketBase are reviewed.",
+  "description": "Repository config on top of the shared preset github>thomas-lg-lab/renovate-config (schedule, dashboard, security PRs, digests pinned, three-day release age). Only the front's test, lint and type tooling merges on its own once CI passes; whatever ships in the image or builds it, the actions, majors and PocketBase are reviewed.",
   "extends": [
     "github>thomas-lg-lab/renovate-config",
     "customManagers:dockerfileVersions"
@@ -14,21 +14,27 @@
   ],
   "packageRules": [
     {
-      "description": "Patch and minor merge on their own once the CI passes: nothing is released, a party is deployed by hand. Remove this rule to review every update.",
-      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "description": "Auto-merge, once CI passes, for the front's test, lint and type tooling only: it runs in CI and on a developer's machine, and nothing it produces ships. A merge to main publishes edge and the lab follows it within minutes, so what ships in the image or builds it waits for a review, and so do the actions, which run with the publishing permissions. One PR for all of it: they share one lock file.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm-tooling",
       "automerge": true
     },
     {
-      "description": "A digest-only update of a GitHub Action means its tag now points at another commit: the pattern of a hijacked tag. Repeated after the rule above, as the preset asks.",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["digest"],
-      "automerge": false
+      "description": "What ships in the site is reviewed: the front's runtime dependencies, in one PR. A group merges on its own only when every update in it may (Renovate's rule), so they cannot share the tooling's PR; the two touch the same lock file, and Renovate rebases the second once the first is merged.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm-shipped"
     },
     {
-      "description": "One PR for every npm minor and patch: they share one lock file, and separate PRs would conflict with each other one merge at a time.",
+      "description": "svelte and the Vite toolchain are devDependencies, but they compile the site and their code ships in it: reviewed with the runtime dependencies.",
       "matchManagers": ["npm"],
+      "matchPackageNames": ["svelte", "vite", "@sveltejs/vite-plugin-svelte"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "npm-minor-patch"
+      "groupName": "npm-shipped",
+      "automerge": false
     },
     {
       "description": "svelte-check and typescript-eslint accept TypeScript by peer range (^5, ^6 or ^7.1 for svelte-check 4.8, below 6.1 for typescript-eslint 8.75), so a TypeScript major or minor can break npm ci until both follow. Listed in the Dependency Dashboard (Pending Approval); tick it to get the PR.",
