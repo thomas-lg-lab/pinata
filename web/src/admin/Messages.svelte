@@ -4,6 +4,7 @@
   import { pb, errorMessage } from '../lib/pb'
   import { config, saveConfig } from '../lib/site.svelte'
   import { guardUnsaved } from '../lib/unsaved.svelte'
+  import { deviceZone, fromZonedInput, sealed, toZonedInput, validZone } from '../lib/zonedTime'
   import type { RsvpRecord } from '../lib/types'
   import { a, formatDate, uiLang, type AdminKey } from '../i18n/index.svelte'
 
@@ -17,15 +18,11 @@
     .catch((err) => (error = errorMessage(err)))
 
   const reveal = $derived(config()?.messagesRevealDate ?? '')
-  const locked = $derived(!forced && reveal !== '' && new Date(reveal).getTime() > Date.now())
+  const locked = $derived(!forced && sealed(reveal))
   const fillUi = (key: AdminKey) => fill(a(key), {}, undefined, uiLang())
-  /** The date is stored as local midnight in UTC, so reading back its first 10 characters would land a day early east of Greenwich. */
-  function localDay(iso: string): string {
-    if (!iso) return ''
-    const d = new Date(iso)
-    if (Number.isNaN(d.getTime())) return ''
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }
+  // Midnight where the party is, not where the organizer saves from: guests and organizers elsewhere unseal together.
+  const zone = () => validZone(config()?.timeZone) ?? deviceZone()
+  const localDay = (iso: string) => toZonedInput(iso, zone()).slice(0, 10)
   const savedReveal = () => localDay(config()?.messagesRevealDate ?? '')
   let revealLocal = $state(savedReveal())
   let saving = $state(false)
@@ -35,7 +32,7 @@
     saving = true
     error = ''
     try {
-      const messagesRevealDate = revealLocal ? new Date(revealLocal + 'T00:00:00').toISOString() : ''
+      const messagesRevealDate = revealLocal ? fromZonedInput(revealLocal + 'T00:00', zone()) : ''
       await saveConfig(['messagesRevealDate'], () => ({ messagesRevealDate }))
       forced = false
       notify(a('common.saved'))
@@ -47,7 +44,7 @@
     }
   }
 
-  const revealLabel = $derived(reveal ? formatDate(reveal, { day: 'numeric', month: 'long', year: 'numeric' }, uiLang()) : '')
+  const revealLabel = $derived(reveal ? formatDate(reveal, { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone() }, uiLang()) : '')
 </script>
 
 <h1>{fillUi('messages.title')}</h1>

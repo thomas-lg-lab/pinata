@@ -12,7 +12,7 @@
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
-  import { deviceZone, fromZonedInput, sameZone, toZonedInput, validZone } from '../lib/zonedTime'
+  import { deviceZone, fromZonedInput, sameZone, toZonedInput, validZone, zoneChoices } from '../lib/zonedTime'
   import GuestView from './GuestView.svelte'
   import PhonePreview from './PhonePreview.svelte'
   import { layoutsOf } from '../lib/layout'
@@ -63,9 +63,11 @@
   }
   const suggestions = $derived(ex('infos.suggestions').split('|').filter((s) => !draft.infoItems.some((i) => i.title.trim().toLowerCase() === s.toLowerCase())))
   const infoBlockLink = '#/info?show=guest.infos.goodToKnow'
-  // The party keeps the zone its date was first typed in: an organizer saving from another zone must not move it.
-  const zone = validZone(config()!.timeZone) ?? deviceZone()
-  let eventLocal = $state(toZonedInput(config()!.eventDate, zone))
+  // The party keeps its zone: an organizer saving from another zone must not move it. Changing the zone keeps the
+  // time typed, since the organizer is correcting where 19:00 is, not when they meant.
+  const savedZone = validZone(config()!.timeZone) ?? deviceZone()
+  let zone = $state(savedZone)
+  let eventLocal = $state(toZonedInput(config()!.eventDate, savedZone))
   let saving = $state(false)
   let previewGo = $state({ path: '' })
   const when = () => ({ eventDate: eventLocal ? fromZonedInput(eventLocal, zone) : '', timeZone: eventLocal ? zone : '' })
@@ -80,7 +82,7 @@
   }
   let error = $state('')
 
-  const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), eventLocal })
+  const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), eventLocal, zone: eventLocal ? zone : '' })
   let baseline = snapshot()
   guardUnsaved(() => snapshot() !== baseline)
 
@@ -128,7 +130,11 @@
   {#each groups as group, gi}
   <h3 class="group">{a(group.title)}</h3>
   {#if gi === 0}
-    <label class="field">{a('contents.eventDate')} <span class="hint">{a('contents.eventDateHint')}</span><input type="datetime-local" bind:value={eventLocal} />{#if !sameZone(zone, deviceZone())}<span class="hint">{a('contents.eventZone', { zone })}</span>{/if}</label>
+    <label class="field">{a('contents.eventDate')} <span class="hint">{a('contents.eventDateHint')}</span><input type="datetime-local" bind:value={eventLocal} /></label>
+    <label class="field">{a('contents.eventZoneLabel')}
+      <select bind:value={zone}>{#each zoneChoices(zone) as choice}<option value={choice}>{choice.replaceAll('_', ' ')}</option>{/each}</select>
+      {#if !sameZone(zone, deviceZone())}<span class="hint">{a('contents.eventZone', { zone: zone.replaceAll('_', ' ') })}</span>{/if}
+    </label>
   {/if}
   <div class="cols" class:translated={others.length > 0}>
     {#each group.fields as key}
