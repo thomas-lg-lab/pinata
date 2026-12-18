@@ -200,7 +200,7 @@
   code { background: var(--lilac-2); border-radius: 6px; padding: 1px 5px; font-size: 13px; }
   .text { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--lilac); }
   .text:last-child { border-bottom: 0; }
-  textarea::placeholder { color: var(--ink-soft); opacity: 0.6; }
+  textarea::placeholder { color: var(--ink-soft); opacity: 1; }
   .under { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .out { font-size: 13px; color: var(--plum); }
   .out::before { content: '→ '; }

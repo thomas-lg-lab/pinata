@@ -15,6 +15,12 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'theme.sun': 'Second accent',
   'theme.plum': 'Dark accent',
   'theme.lilac': 'Pastel',
+  'theme.error': 'Error messages (fixed)',
+  'theme.inkFaint': 'Suggested value (derived)',
+  'theme.lilac2': 'Light pastel (derived)',
+  'theme.lilac3': 'Dark pastel (derived)',
+  'theme.pinkSoft': 'Light main accent (derived)',
+  'theme.sunSoft': 'Light second accent (derived)',
 
   'common.save': 'Save',
   'common.saving': 'Saving…',
@@ -436,6 +442,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'identity.contrastWarn': 'Some text will be hard to read with these colors:',
   'identity.contrastPair': '“{text}” on “{on}”: contrast of {ratio}:1, it needs at least 4.5:1',
   'identity.contrastFocus': 'Focus outline “{text}” on “{on}”: contrast of {ratio}:1, it needs at least 3:1',
+  'identity.contrastConfirm': 'Some text will be hard to read with these colors. Save them anyway?',
 
   'texts.intro': (v) => `An empty field keeps the default text, shown in gray. ${v.n} custom ${plural(v.n, 'text', 'texts')}.`,
   'texts.search': 'Search for a text',
