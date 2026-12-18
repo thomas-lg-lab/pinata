@@ -6,14 +6,15 @@
   import { g } from '../i18n/index.svelte'
   import { config } from '../lib/site.svelte'
 
-  let photos = $state<Photo[]>([])
+  type GalleryPhoto = Pick<Photo, 'id' | 'collectionId' | 'image' | 'year' | 'caption' | 'era'>
+  let photos = $state<GalleryPhoto[]>([])
   let loaded = $state(false)
   let loadError = $state('')
   let current = $state<number | null>(null)
 
   $effect(() => {
     pb.collection('photos')
-      .getFullList<Photo>({ filter: 'status = "approved"', sort: 'sort,year,created' })
+      .getFullList<GalleryPhoto>({ filter: 'status = "approved"', sort: 'sort,year,created', fields: 'id,collectionId,image,year,caption,era' })
       .then((items) => (photos = items))
       .catch((err) => (loadError = errorMessage(err)))
       .finally(() => (loaded = true))
@@ -29,7 +30,7 @@
   })
   const ordered = $derived(groups.flatMap((group) => group.items))
 
-  function openPhoto(p: Photo) {
+  function openPhoto(p: GalleryPhoto) {
     current = ordered.indexOf(p)
   }
   function step(delta: number) {
