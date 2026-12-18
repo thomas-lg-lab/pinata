@@ -338,6 +338,22 @@ test.describe('saving with a missing field', () => {
     await expect(title).toHaveAccessibleDescription('This era needs a title.')
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
+
+  test('takes down the error of an earlier save, which is no longer what stops this one', async ({ page }) => {
+    await page.route('**/api/collections/site/records/**', (route) => (route.request().method() === 'PATCH' ? route.abort() : route.continue()))
+    await page.goto('/#/backstage/party')
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await page.getByRole('textbox', { name: 'Question', exact: true }).last().fill('Staying for brunch?')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    // The page's own alert, not the toast that fades by itself.
+    const pageAlert = page.getByRole('alert').and(page.locator(':not(.notice)'))
+    await expect(pageAlert).toHaveCount(1)
+
+    await page.getByRole('textbox', { name: 'Question', exact: true }).last().fill('')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByRole('textbox', { name: 'Question', exact: true }).last()).toBeFocused()
+    await expect(pageAlert).toHaveCount(0)
+  })
 })
 
 test('asks a guest to log in', async ({ page }) => {

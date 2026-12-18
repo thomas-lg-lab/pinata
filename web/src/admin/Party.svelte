@@ -82,6 +82,7 @@
     if (first) {
       // The field says what is wrong once, as it takes focus: no alert or toast on top to read it again.
       checked = true
+      saving.error = ''
       document.getElementById(`question-${first[0]}-${first[1]}`)?.focus()
       return
     }

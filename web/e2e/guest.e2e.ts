@@ -172,6 +172,19 @@ test('tells the guest when the browser refuses to copy their link, and selects i
   expect(await page.evaluate(() => getSelection()?.toString())).toContain(`#/reply/${token}`)
 })
 
+test('tells the guest that a site on plain http cannot copy their link, and selects it to copy by hand', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Inès', presence: 'yes' })
+  // The test site runs on localhost, which browsers treat as secure: this is what a party served over http looks like.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'isSecureContext', { value: false })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto(`/#/thanks/${token}`)
+  await page.getByRole('button', { name: 'Copy my link' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your browser only copies on an https address: the link is selected above, copy it by hand.')
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(`#/reply/${token}`)
+})
+
 test('downloads none of the backstage\'s texts as a guest', async ({ page }) => {
   // By content, not by file name: texts imported by mistake are folded into the site's own script, under its name.
   const scripts: Promise<string>[] = []
