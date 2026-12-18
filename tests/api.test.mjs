@@ -325,6 +325,15 @@ describe('replies', () => {
     assert.equal(res.status, 200)
     const after = (await api('GET', '/api/collections/rsvps/records', { token: adminToken })).json.totalItems
     assert.equal(after, before)
+    assert.match(serverOutput, /WARNING A reply was dropped/)
+  })
+
+  it('forgets the names of the people a guest no longer brings', async () => {
+    const created = await api('POST', '/api/party/rsvp', { body: { firstName: 'Noa', presence: 'yes', guests: 2, guestNames: 'Ana, Tom' } })
+    const mine = { headers: { 'X-Reply-Token': created.json.token } }
+    assert.equal((await api('GET', '/api/party/rsvp/mine', mine)).json.guestNames, 'Ana, Tom')
+    const edited = await api('PATCH', '/api/party/rsvp/mine', { ...mine, body: { guests: 0 } })
+    assert.deepEqual([edited.json.guests, edited.json.guestNames], [0, ''])
   })
 
   it('refuses "maybe" when organizers switched it off', async () => {

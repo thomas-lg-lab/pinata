@@ -24,6 +24,9 @@ function applyRsvp(app, record, body) {
   if (body.answers !== undefined) {
     record.set('answers', cleanAnswers(app, body.answers))
   }
+  if (record.getInt('guests') <= 0) {
+    record.set('guestNames', '')
+  }
   if (record.getString('presence') === 'no') {
     for (const key of ['guests', 'guestNames', 'diet', 'lodging', 'carpoolOffer', 'carpoolNeed', 'song', 'artist']) {
       record.set(key, key === 'guests' ? 0 : key === 'lodging' || key.indexOf('carpool') === 0 ? false : '')

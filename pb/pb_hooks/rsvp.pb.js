@@ -5,6 +5,9 @@ routerAdd('POST', '/api/party/rsvp', (e) => {
   const { message } = require(`${__hooks}/lib/texts.js`)
   const body = e.requestInfo().body
   if (body.website) {
+    // The guest sees a success either way: without this line, a browser extension filling the hidden field would
+    // lose real replies with no trace for the organizers.
+    require(`${__hooks}/lib/log.js`).warn(e.app, 'A reply was dropped: the hidden field that only robots fill was filled. If guests say their reply is missing, a browser extension may be filling it.')
     return e.json(200, { token: $security.randomString(32) })
   }
   const record = new Record(e.app.findCollectionByNameOrId('rsvps'))

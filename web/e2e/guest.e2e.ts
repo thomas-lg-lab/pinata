@@ -58,6 +58,35 @@ test('replies, then changes the reply with its link', async ({ page, party }) =>
   expect(replies[0]).toMatchObject({ presence: 'no' })
 })
 
+test('points back to the reply already sent, and keeps it when another guest\'s link is opened', async ({ page, party }) => {
+  const theirs = await party.addReply({ firstName: 'Sacha', presence: 'yes' })
+  await page.goto('/#/reply')
+  await page.getByLabel(/^First name/).fill('Lou')
+  await page.getByText('Obviously').click()
+  await page.getByRole('button', { name: 'Send my reply' }).click()
+  await expect(page.getByRole('heading', { name: 'Got it, Lou!' })).toBeVisible()
+
+  await page.goto(`/#/reply/${theirs}`)
+  await expect(page.getByLabel(/^First name/)).toHaveValue('Sacha')
+
+  await page.goto('/#/reply')
+  await expect(page.getByText('A reply was already sent from this device.')).toBeVisible()
+  await page.getByRole('link', { name: 'Change my reply' }).click()
+  await expect(page.getByLabel(/^First name/)).toHaveValue('Lou')
+})
+
+test('asks before leaving a reply that is not sent', async ({ page }) => {
+  await page.goto('/#/reply')
+  await page.getByLabel(/^First name/).fill('Lou')
+  page.once('dialog', (dialog) => {
+    expect(dialog.message()).toContain('Your reply is not sent yet.')
+    void dialog.dismiss()
+  })
+  await page.evaluate(() => (location.hash = '#/info'))
+  await expect(page.getByLabel(/^First name/)).toHaveValue('Lou')
+  expect(page.url()).toContain('#/reply')
+})
+
 test('sends a photo, which waits for review', async ({ page, party }) => {
   await page.goto('/#/gallery')
   await page.getByRole('button', { name: 'Send in a photo' }).click()
