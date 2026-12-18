@@ -1,15 +1,18 @@
 <script lang="ts">
   import { copyText } from '../lib/clipboard'
-  import { accessCode, loadChecks, blocking, type Check } from '../lib/readiness'
+  import { accessSettings, loadChecks, blocking, type Access, type Check } from '../lib/readiness'
   import { config } from '../lib/site.svelte'
-  import { errorMessage, isOrganizer } from '../lib/pb'
+  import { errorMessage, isOrganizer, pb } from '../lib/pb'
+  import { notify } from '../lib/notify.svelte'
   import { href } from '../lib/router.svelte'
   import { a, gIn, defaultLang, type Locale } from '../i18n/index.svelte'
 
   let { onblocking }: { onblocking?: (n: number) => void } = $props()
 
   let checks = $state<Check[] | null>(null)
-  let code = $state('')
+  let access = $state<Access | null>(null)
+  const code = $derived(access?.code ?? '')
+  let opening = $state(false)
   let message = $state('')
   let written = ''
   let messageLang = $state<Locale>(defaultLang())
@@ -22,14 +25,13 @@
 
   async function refresh() {
     try {
-      const [list, access] = await Promise.all([loadChecks(), accessCode()])
+      const [list, settings] = await Promise.all([loadChecks(), accessSettings()])
       checks = list
       error = ''
       onblocking?.(blocking(list))
-      if (!message || access !== code) {
-        code = access
-        write(messageLang, true)
-      }
+      const codeChanged = settings.code !== code
+      access = settings
+      if (!message || codeChanged) write(messageLang, true)
     } catch (err) {
       checks = null
       error = isOrganizer() ? errorMessage(err) : a('ready.signedOut')
@@ -49,6 +51,21 @@
   const done = $derived(checks?.filter((x) => x.ok) ?? [])
   const total = $derived(checks?.length ?? 0)
 
+  async function open() {
+    if (!access?.id) return
+    if (todo.length > 1 && !confirm(a('ready.openConfirm'))) return
+    opening = true
+    try {
+      await pb.collection('access').update(access.id, { published: true })
+      notify(a('access.opened'))
+      await refresh()
+    } catch (err) {
+      error = errorMessage(err)
+    } finally {
+      opening = false
+    }
+  }
+
   async function copy() {
     if (!(await copyText(message))) return
     copied = true
@@ -63,7 +80,9 @@
       <strong>{x.title}</strong>
       <span class="detail">{x.detail}</span>
     </span>
-    {#if !x.ok}<a class="btn small" href={href('backstage/' + x.tab)}>{a('ready.fix')} →</a>{/if}
+    {#if !x.ok && x.id === 'published' && access?.id}
+      <button class="btn small sun" type="button" onclick={open} disabled={opening}>{a('ready.open')}</button>
+    {:else if !x.ok}<a class="btn small" href={href('backstage/' + x.tab)}>{a('ready.fix')} →</a>{/if}
   </li>
 {/snippet}
 

@@ -170,6 +170,9 @@ before(async () => {
   const auth = await api('POST', '/api/collections/_superusers/auth-with-password', { body: { identity: admin.email, password: admin.password } })
   assert.equal(auth.status, 200, auth.text)
   adminToken = auth.json.token
+  const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
+  assert.equal(access.published, false, 'a new install starts closed to guests')
+  assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { published: true } })).status, 200)
 })
 
 after(() => {
@@ -789,7 +792,7 @@ describe('access record missing', () => {
     assert.equal((await api('DELETE', `/api/collections/access/records/${access.id}`, { token: adminToken })).status, 204)
   })
   after(async () => {
-    const res = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: previous.code, salt: 's'.repeat(40) } })
+    const res = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: previous.code, salt: 's'.repeat(40), published: true } })
     assert.equal(res.status, 200, res.text)
   })
 

@@ -19,6 +19,17 @@ function codeRequired(record) {
   return !record || normalizeCode(record.getString('code')) !== ''
 }
 
+/**
+ * Whether guests may come in at all. Hooks newer than the schema (a migration reverted by hand) have no field to read:
+ * they keep the behaviour the schema was made for, open unless a code is set.
+ */
+function isPublished(record) {
+  if (!record) {
+    return false
+  }
+  return !record.collection().fields.getByName('published') || record.getBool('published')
+}
+
 function accessToken(record) {
   return $security.hs256(normalizeCode(record.getString('code')), record.getString('salt'))
 }
@@ -42,11 +53,11 @@ function hasAccess(e) {
     return true
   }
   const record = accessRecord(e.app)
+  if (!isPublished(record)) {
+    return false
+  }
   if (!codeRequired(record)) {
     return true
-  }
-  if (!record) {
-    return false
   }
   let value = ''
   try {
@@ -71,4 +82,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, codeRequired, dropRemovedOrganizer, isTrusted, hasAccess, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrusted, hasAccess, grantAccess }

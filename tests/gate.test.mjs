@@ -2,7 +2,7 @@
 // apart from api.test.mjs whose server keeps the defaults.
 import { after, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, cleanUp, startServer } from './helpers.mjs'
+import { admin, cleanUp, openSite, startServer } from './helpers.mjs'
 
 after(cleanUp)
 
@@ -20,6 +20,7 @@ describe('gate settings', () => {
 
   it('makes every attempt wait once too many wrong codes were sent, the right one included', async () => {
     const { base, token, output } = await startServer({ env: { PARTY_GATE_MAX_FAILURES: '3' } })
+    await openSite({ base, token })
     const access = (await (await fetch(base + '/api/collections/access/records', { headers: { Authorization: token } })).json()).items[0]
     const set = await fetch(`${base}/api/collections/access/records/${access.id}`, { method: 'PATCH', headers: { Authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: 'Confetti 42' }) })
     assert.equal(set.status, 200)

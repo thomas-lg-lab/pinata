@@ -25,6 +25,7 @@ export interface Party {
   list: (collection: string) => Promise<Json[]>
   addPhoto: (fields: Record<string, string>) => Promise<void>
   addReply: (reply: Json) => Promise<string>
+  setAccess: (fields: Json) => Promise<void>
 }
 
 async function createParty(): Promise<Party> {
@@ -63,7 +64,7 @@ async function createParty(): Promise<Party> {
     },
   })
   const [access] = await list('access')
-  await send('PATCH', `${records('access')}/${String(access.id)}`, { data: { code: CODE } })
+  await send('PATCH', `${records('access')}/${String(access.id)}`, { data: { code: CODE, published: true } })
   await send('POST', records('organizers'), { data: { ...ORGANIZER, passwordConfirm: ORGANIZER.password, verified: true, name: 'Olive' } })
 
   const guest = await request.newContext({ baseURL: url })
@@ -82,6 +83,9 @@ async function createParty(): Promise<Party> {
       await send('POST', records('photos'), { multipart: { image: PHOTO, ...fields } })
     },
     addReply: async (reply) => String((await send('POST', '/api/party/rsvp', { data: reply })).token),
+    setAccess: async (fields) => {
+      await send('PATCH', `${records('access')}/${String(access.id)}`, { data: fields })
+    },
   }
 }
 

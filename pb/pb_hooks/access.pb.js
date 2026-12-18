@@ -1,18 +1,21 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 routerAdd('GET', '/api/party/access', (e) => {
-  const { accessRecord, codeRequired, isTrusted, hasAccess, grantAccess } = require(`${__hooks}/lib/access.js`)
-  const { siteConfig, langOf, offeredLangs, text } = require(`${__hooks}/lib/texts.js`)
+  const { accessRecord, codeRequired, isPublished, isTrusted, hasAccess, grantAccess } = require(`${__hooks}/lib/access.js`)
+  const { LANGS, siteConfig, langOf, offeredLangs, text } = require(`${__hooks}/lib/texts.js`)
   const record = accessRecord(e.app)
   const required = codeRequired(record)
+  const closed = !isPublished(record)
   const granted = hasAccess(e)
-  if (record && required && isTrusted(e)) {
+  if (record && required && !closed && isTrusted(e)) {
     grantAccess(e, record)
   }
   const config = siteConfig(e.app).config
   const gate = {}
   for (const lang of offeredLangs(config)) {
-    gate[lang] = { title: text(config, 'gate.title', lang), text: text(config, 'gate.text', lang) }
+    gate[lang] = closed
+      ? { title: LANGS[lang].messages.siteClosedTitle, text: LANGS[lang].messages.siteClosed }
+      : { title: text(config, 'gate.title', lang), text: text(config, 'gate.text', lang) }
   }
   // This answer is public before the code: only the colours the code screen paints with leave the config.
   const theme = {}
@@ -23,6 +26,7 @@ routerAdd('GET', '/api/party/access', (e) => {
   }
   return e.json(200, {
     required: required,
+    closed: closed,
     granted: granted,
     theme: theme,
     gate: gate,
@@ -32,15 +36,19 @@ routerAdd('GET', '/api/party/access', (e) => {
 })
 
 routerAdd('POST', '/api/party/access', (e) => {
-  const { normalizeCode, accessRecord, codeRequired, grantAccess } = require(`${__hooks}/lib/access.js`)
+  const { normalizeCode, accessRecord, codeRequired, isPublished, grantAccess } = require(`${__hooks}/lib/access.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
   const record = accessRecord(e.app)
-  if (!codeRequired(record)) {
-    return e.json(200, { granted: true })
-  }
   if (!record) {
     const text = message(e.app, 'accessRequired', e)
     throw new ForbiddenError(text, { code: new ValidationError('access_unavailable', text) })
+  }
+  if (!isPublished(record)) {
+    const text = message(e.app, 'siteClosed', e)
+    throw new ForbiddenError(text, { code: new ValidationError('site_closed', text) })
+  }
+  if (!codeRequired(record)) {
+    return e.json(200, { granted: true })
   }
   // The per-IP limit cannot stop guesses sent from many addresses, or through a spoofed TRUSTED_IP_HEADER when the
   // port is reachable without the proxy. Past this many wrong codes in 10 minutes, every attempt waits: guests who

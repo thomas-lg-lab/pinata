@@ -39,20 +39,23 @@
   let accessId = $state('')
   let savedCode = $state('')
   let code = $state('')
+  let savedPublished = $state(true)
+  let published = $state(true)
   $effect(() => {
     pb.collection('access')
-      .getFirstListItem<{ id: string; code: string }>('')
+      .getFirstListItem<{ id: string; code: string; published: boolean }>('')
       .then((r) => {
         accessId = r.id
         savedCode = r.code
         code = r.code
+        savedPublished = published = r.published
       })
       .catch((err) => (error = errorMessage(err)))
   })
 
   const snapshot = () => JSON.stringify({ langs, person: $state.snapshot(person), brand: $state.snapshot(brand), theme: $state.snapshot(theme) })
   let baseline = snapshot()
-  guardUnsaved(() => snapshot() !== baseline || code.trim() !== savedCode)
+  guardUnsaved(() => snapshot() !== baseline || code.trim() !== savedCode || published !== savedPublished)
 
   const sample = $derived(`${fill(defaultText('share.ogTitle', lang), {}, person, lang)} ${fill(defaultText('game.catch.intro', lang), {}, person, lang)}`)
 
@@ -63,9 +66,12 @@
 
   function save() {
     const newCode = code.trim()
-    if (newCode === '' && savedCode !== '' && !confirm(a('access.removeConfirm'))) return
+    if (newCode === '' && savedCode !== '' && published && !confirm(a('access.removeConfirm'))) return
     error = ''
-    if (!accessId && newCode !== savedCode) return saving.refuse(a('access.unavailable'))
+    const changes: { code?: string; published?: boolean } = {}
+    if (newCode !== savedCode) changes.code = newCode
+    if (published !== savedPublished) changes.published = published
+    if (!accessId && Object.keys(changes).length) return saving.refuse(a('access.unavailable'))
     void saving.run(async () => {
       baseline = await saveFrom(snapshot(), () => saveConfig(['lang', 'langs', 'person', 'brand', 'theme'], (fresh) => ({
         ...swapDefaultLang(fresh, lang),
@@ -75,13 +81,16 @@
         brand: { name: brand.name.trim(), logo: brand.logo.trim() },
         theme: $state.snapshot(theme),
       })))
-      if (newCode === savedCode) return
+      if (!Object.keys(changes).length) return
       // The site is saved by now: said first, so a refused code does not read as nothing saved.
       notify(a('common.saved'))
-      const r = await pb.collection('access').update<{ code: string }>(accessId, { code: newCode })
+      const r = await pb.collection('access').update<{ code: string; published: boolean }>(accessId, changes)
       savedCode = r.code
       code = r.code
+      savedPublished = published = r.published
       await checkAccess()
+      if (!r.published) return a('access.closed')
+      if (changes.published) return a('access.opened')
       return savedCode ? a('access.saved') : a('access.removed')
     })
   }
@@ -114,7 +123,7 @@
 </div>
 {#if error || saving.error}<p class="error" role="alert">{error || saving.error}</p>{/if}
 
-<AccessCode bind:code saved={savedCode} />
+<AccessCode bind:code bind:published saved={savedCode} />
 
 <section class="card">
   <h2>{a('identity.lang')}</h2>

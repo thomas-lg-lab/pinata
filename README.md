@@ -116,11 +116,16 @@ docker compose up -d
 ```
 
 `compose.yaml` pulls the `latest` image, which exists once a version is published: until then, set the
-image to `:edge` there (docs/deploy.md, "Get the image").
+image to `:edge` there (docs/deploy.md, "Get the image"). For a party, pin a release with `PINATA_VERSION` in
+`.env`.
+
+A new install is closed to guests ("Coming soon") until an organizer opens it from the backstage.
 
 ## Design choices and limits
 
-- **Access code**: set in Look and access. While it is empty, anyone with the link can open the site. Otherwise
+- **Opening**: a new install is closed to guests, code or not, until an organizer opens it (Before sending, or
+  Look and access). Closing it again turns away the guests who already entered the code.
+- **Access code**: set in Look and access. While it is empty, anyone with the link can see the site once it is open. Otherwise
   the whole API is closed to guests (info, photos, replies, scores) until they enter the code; the server then
   sets an `HttpOnly` cookie valid for 180 days, signed from the code. Changing the code revokes every access.
   Case and spaces are ignored, and 10 attempts are allowed per 5 minutes. Logged-in organizers skip the code.

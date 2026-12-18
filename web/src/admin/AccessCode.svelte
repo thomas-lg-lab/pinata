@@ -1,12 +1,15 @@
 <script lang="ts">
   import { a } from '../i18n/index.svelte'
 
-  let { code = $bindable(), saved }: { code: string; saved: string } = $props()
+  let { code = $bindable(), published = $bindable(), saved }: { code: string; published: boolean; saved: string } = $props()
 </script>
 
-<section class="card" class:open={!saved}>
+<section class="card" class:open={!saved || !published}>
   <h2>{a('access.title')}</h2>
-  {#if !saved}
+  <label class="check"><input type="checkbox" bind:checked={published} /> {a('access.published')}</label>
+  {#if !published}
+    <p><strong>{a('access.closedStrong')}</strong> {a('access.closedText')}</p>
+  {:else if !saved}
     <p><strong>{a('access.noneStrong')}</strong> {a('access.noneText')}</p>
   {:else}
     <p class="muted">{a('access.help')}</p>

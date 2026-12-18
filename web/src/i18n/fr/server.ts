@@ -2,6 +2,8 @@ export const server = {
   notOrganizer: 'Ce compte n’est pas organisateur.',
   accessRequired: 'Code d’accès requis.',
   wrongCode: 'Ce n’est pas le bon code.',
+  siteClosedTitle: 'Ça se prépare…',
+  siteClosed: 'Le site n’est pas encore ouvert aux invités. Reviens un peu plus tard.',
   tooManyAttempts: 'Trop d’essais en ce moment. Réessaie dans quelques minutes.',
   codeTooShort: 'Le code doit faire au moins 6 caractères, espaces non comptés.',
   unknownLink: 'Lien inconnu.',
