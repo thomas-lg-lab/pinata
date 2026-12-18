@@ -5,7 +5,7 @@
 | Folder | Contents |
 | --- | --- |
 | `pb/pb_migrations/` | The schema: `organizers`, `site`, `access`, `rsvps`, `photos` and `scores` collections, access rules, per-address rate limits and the initial content (the per-device limits are in `pb/pb_hooks/lib/limits.js`). Files are applied in name order, once |
-| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes), `pages` (closes guest photos when the organizers switch them off), `site` (refuses a site config with the wrong shape, and a save sent with an `X-Site-Version` that is no longer the stored `updated`: 409 `site_changed`), `share` (share tags, calendar file), `health` (`/healthz`) |
+| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes, and the job that sends the reply link emails every minute), `pages` (closes guest photos when the organizers switch them off), `site` (refuses a site config with the wrong shape, and a save sent with an `X-Site-Version` that is no longer the stored `updated`: 409 `site_changed`), `share` (share tags, calendar file), `health` (`/healthz`) |
 | `pb/pb_hooks/lib/` | Helpers the hooks require: environment, OIDC, access code, replies, server-side texts, calendar, site config check, logging (`log.js` also prints to the container log) |
 | `web/src/pages/` | Guest screens: entry, home, info, reply, thanks, gallery, games |
 | `web/src/admin/` | The backstage, one component per tab |
@@ -60,7 +60,8 @@ cd web && npm run e2e
 ```
 
 The API tests start PocketBase on a free port with a temporary data folder, a stand-in identity
-provider and no SMTP. They use `pb/pocketbase` (or `PB_BIN`) and, for the share-page tests, a built
+provider and no SMTP, except `tests/mail.test.mjs`: it runs its own mail server and waits for the job that sends
+the emails, so it takes about a minute. They use `pb/pocketbase` (or `PB_BIN`) and, for the share-page tests, a built
 `web/`. Set `PINATA_TEST_LOG=/some/file` to keep the server's debug log. CI runs all of this, plus an
 image build, on every pull request and on `main`. Building the image locally needs BuildKit (`docker buildx`,
 or a recent Docker where it is the default builder): the legacy builder stops at the first `FROM`.
