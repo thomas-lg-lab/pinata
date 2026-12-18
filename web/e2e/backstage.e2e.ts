@@ -82,6 +82,28 @@ test.describe('as an organizer', () => {
     const [site] = await party.list('site')
     expect(site.config).toMatchObject({ city: 'Ogdenville' })
   })
+
+  test('refuses to drop a translation another organizer just saved', async ({ page, party, browser }) => {
+    const save = page.getByRole('button', { name: 'Save', exact: true }).first()
+    await page.goto('/#/backstage/party')
+    await page.getByLabel('Address (Français)', { exact: true }).fill('2 rue Principale')
+    await save.click()
+    await expect(save).toHaveText('Save')
+    await page.getByLabel('Address', { exact: true }).fill('2 Main Street')
+
+    const other = await browser.newContext({ baseURL: party.url, storageState: party.backstage, locale: 'en-US' })
+    const second = await other.newPage()
+    await second.goto('/#/backstage/party')
+    await second.getByLabel('Venue name (Français)', { exact: true }).fill('Le Vieux Moulin')
+    await second.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(second.getByText('Saved. The site is up to date.')).toBeVisible()
+    await other.close()
+
+    await save.click()
+    await expect(page.getByRole('alert').first()).toContainText('Another organizer')
+    const [site] = await party.list('site')
+    expect(site.config).toMatchObject({ tr: { fr: { venueName: 'Le Vieux Moulin' } } })
+  })
 })
 
 test('asks a guest to log in', async ({ page }) => {
