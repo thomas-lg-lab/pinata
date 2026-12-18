@@ -22,6 +22,9 @@ provenance:
 | `X.Y.Z`, `X.Y`, `X` | a release, to pin |
 | `edge` | the last commit on `main`, not released |
 
+The [releases page](https://github.com/thomas-lg-lab/pinata/releases) lists the published versions. If none is
+published there (a draft does not count), `latest` does not exist yet: use `edge`, here and in `compose.yaml`.
+
 ```bash
 docker pull ghcr.io/thomas-lg-lab/pinata:latest
 ```
@@ -151,8 +154,10 @@ If the button does not show, the container log says why (for example a failed di
 1. Set `PARTY_PASSWORD_LOGIN=1` and restart.
 2. Create a superuser, then open the PocketBase admin at `<APP_URL>/_/`:
    ```bash
-   docker exec -it pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /data
+   docker compose exec pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /data
    ```
+   With `docker run --name pinata` or Unraid, the same after `docker exec -it pinata` instead of
+   `docker compose exec pinata`.
 3. In the `organizers` collection, create one record per organizer with an email and a long password.
    If `ORGANIZER_EMAILS` is set, add each of these emails to it too: an account whose email is not
    on the list cannot log in.
@@ -166,7 +171,11 @@ Login attempts are limited to 10 a minute per IP.
   gives a ready-to-paste invitation once everything is set.
 - Set an access code in **Look and access** if the link may travel beyond your guests.
 - Set `PARTY_DISABLE_ADMIN_UI=1` once you no longer need the PocketBase admin, or block `/_/` at
-  the proxy. Organizers never need it.
+  the proxy. Organizers never need it. Backups on demand, restores in place and PocketBase's own logs
+  live in that admin: with it closed, rely on `BACKUP_CRON` and on the restore steps below.
+- As long as no superuser exists, every start prints a link to create one, with a superuser token in it
+  that works for 30 minutes, even with `PARTY_DISABLE_ADMIN_UI=1`. Treat the container log as a secret, or
+  create a superuser (the command above) to stop the link from being printed.
 
 ## Backups
 
@@ -182,7 +191,8 @@ already use. Pinata only needs the folder to be readable:
   `volumes:` in `compose.yaml`). The folder must be writable by the container's user (uid 99,
   gid 100 in the image).
 - **Copy it from the host on a schedule**: your NAS's backup tool, `rsync`, `rclone`, `restic`,
-  a synced folder. Without a host path: `docker cp pinata:/data/backups ./backups`.
+  a synced folder. Without a host path: `docker compose cp pinata:/data/backups ./backups` (`docker cp` with `docker run`
+  or Unraid).
 - **Copy the whole volume**: stop the container, copy the volume, start it again.
 
 The zip also holds the settings, so the SMTP password and the OIDC client secret: keep the copies
@@ -246,6 +256,25 @@ mkdir -p ./data && sudo chown 99:100 ./data
 docker run … -v ./data:/data ghcr.io/thomas-lg-lab/pinata:latest
 # or: docker run --user "$(id -u):$(id -g)" …
 ```
+
+## Guest data
+
+What the site keeps about guests, all of it in the `/data` volume:
+
+- **Replies**: whether they come, first and last name, contact (email or phone), how many people they bring
+  and their names, diet, bed and car-sharing needs, the answers to your questions, a song and its artist, a
+  free message, the language they replied in and when. Only organizers read them; a guest reaches their own
+  reply through the link they were given.
+- **Photos** they send, with the name, year and caption they typed. A photo is visible to other guests once
+  an organizer publishes it. Photos re-encoded by the site carry no location data; one sent straight to the
+  API keeps what the file held.
+- **Scores**, with the name they typed, visible to other guests unless an organizer hides them.
+- **Request log**: by default PocketBase keeps 5 days of requests, with the caller's IP address and the
+  address asked for, which includes a guest's reply link when they open it. Superusers alone read it.
+
+Deleting a reply, a photo or a score in the backstage removes it from the site at once. It stays in the
+automatic backups until the last `BACKUP_KEEP` of them no longer hold it, and in every backup made by hand
+and every copy until you delete them. The zips also hold the request log.
 
 ## After the party
 

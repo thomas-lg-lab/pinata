@@ -115,6 +115,9 @@ cp .env.example .env
 docker compose up -d
 ```
 
+`compose.yaml` pulls the `latest` image, which exists once a version is published: until then, set the
+image to `:edge` there (docs/deploy.md, "Get the image").
+
 ## Design choices and limits
 
 - **Access code**: set in Look and access. While it is empty, anyone with the link can open the site. Otherwise
