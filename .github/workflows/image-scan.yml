@@ -37,14 +37,17 @@ jobs:
         run: |
           ref="ghcr.io/${REPOSITORY,,}:${TAG}"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          if docker buildx imagetools inspect "$ref" >/dev/null; then
+          if error=$(docker buildx imagetools inspect "$ref" 2>&1 >/dev/null); then
             echo "published=true" >> "$GITHUB_OUTPUT"
-          elif [ "$REQUIRED" = true ]; then
-            echo "::error::$ref cannot be read." >&2
-            exit 1
-          else
+          # Only the registry's answer that the tag does not exist means unpublished: a registry outage or a rate
+          # limit must fail the job, not pass for a scan with nothing to do.
+          elif [ "$REQUIRED" != true ] && [[ "$error" == *": not found" ]]; then
             echo "::notice::$ref is not published yet: nothing to scan."
             echo "published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$error" >&2
+            echo "::error::$ref cannot be read." >&2
+            exit 1
           fi
       - name: Vulnerability report (Trivy)
         if: steps.image.outputs.published == 'true'
