@@ -7,9 +7,7 @@ export interface Save {
   /** True for a moment after this save succeeded: another tab's or an upload's success must not make this button say "Saved". */
   readonly saved: boolean
   error: string
-  /** Runs `action`, which throws on failure and may return the confirmation to show instead of the usual one. */
   run(action: () => Promise<string | void>): Promise<void>
-  /** Refuses before anything is sent, with the reason shown like a failed save. */
   refuse(reason: string): void
 }
 
@@ -17,6 +15,8 @@ export function useSave(): Save {
   const state = $state({ saving: false, saved: false, error: '' })
   let last = 0
   const refuse = (reason: string) => {
+    last++
+    state.saved = false
     state.error = reason
     notify(reason, 'error')
   }

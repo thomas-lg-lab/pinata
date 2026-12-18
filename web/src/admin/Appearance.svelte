@@ -64,6 +64,7 @@
   function save() {
     const newCode = code.trim()
     if (newCode === '' && savedCode !== '' && !confirm(a('access.removeConfirm'))) return
+    error = ''
     if (!accessId && newCode !== savedCode) return saving.refuse(a('access.unavailable'))
     void saving.run(async () => {
       baseline = await saveFrom(snapshot(), () => saveConfig(['lang', 'langs', 'person', 'brand', 'theme'], (fresh) => ({

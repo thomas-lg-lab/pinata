@@ -29,11 +29,14 @@
   const saving = useSave()
   guardUnsaved(() => revealLocal !== savedReveal())
 
-  const saveReveal = () => saving.run(async () => {
-    const messagesRevealDate = revealLocal ? fromZonedInput(revealLocal + 'T00:00', zone()) : ''
-    await saveConfig(['messagesRevealDate'], () => ({ messagesRevealDate }))
-    forced = false
-  })
+  function saveReveal() {
+    error = ''
+    void saving.run(async () => {
+      const messagesRevealDate = revealLocal ? fromZonedInput(revealLocal + 'T00:00', zone()) : ''
+      await saveConfig(['messagesRevealDate'], () => ({ messagesRevealDate }))
+      forced = false
+    })
+  }
 
   const revealLabel = $derived(reveal ? formatDate(reveal, { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone() }, uiLang()) : '')
 </script>
