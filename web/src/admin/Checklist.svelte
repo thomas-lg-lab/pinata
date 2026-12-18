@@ -110,7 +110,7 @@
     <textarea rows="4" bind:value={message} lang={messageLang} aria-label={a('ready.shareTitle')}></textarea>
     <div class="acts">
       <button class="btn sun" type="button" onclick={copy}>{a('ready.copy')}</button>
-      {#if copied}<span role="status"><strong>{a('ready.copied')}</strong></span>{/if}
+      <span role="status" class:sr-only={!copied}>{#if copied}<strong>{a('ready.copied')}</strong>{/if}</span>
     </div>
   </section>
 {/if}

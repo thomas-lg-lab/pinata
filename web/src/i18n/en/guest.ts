@@ -122,6 +122,8 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'thanks.keepText': 'Keep this link safe: it only works for you. If you left your email, it may also be in your inbox.',
   'thanks.copied': 'Link copied',
   'thanks.copy': 'Copy my link',
+  'thanks.copyFailed': 'Your browser refused to copy the link: it is selected above, copy it by hand.',
+  'thanks.copyNeedsHttps': 'Your browser only copies on an https address: the link is selected above, copy it by hand.',
   'thanks.ctaGames': 'Meanwhile, head to the games',
 
   'gallery.eras': 'Eras',

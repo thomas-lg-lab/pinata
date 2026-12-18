@@ -92,10 +92,13 @@ test('sends a photo, which waits for review', async ({ page, party }) => {
   await page.goto('/#/gallery')
   await page.getByRole('button', { name: 'Send in a photo' }).click()
   await page.getByLabel(/Choose photos/).setInputFiles(PHOTO)
+  await expect(page.getByLabel('Your first name')).toHaveAttribute('autocomplete', 'given-name')
   await page.getByLabel('Your first name').fill('Zoé')
   await page.getByLabel('A caption').fill('At the beach')
+  // A live region is announced reliably only if it is already there, empty, when its text arrives.
+  await expect(page.getByRole('status')).toHaveText('')
   await page.getByRole('button', { name: 'Send the photo' }).click()
-  await expect(page.getByText('Photo received!').first()).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('Photo received!')
 
   expect(await party.list('photos')).toEqual([expect.objectContaining({ caption: 'At the beach', status: 'pending', submittedBy: 'Zoé' })])
   await page.reload()
@@ -106,6 +109,7 @@ test('sends a photo, which waits for review', async ({ page, party }) => {
 test('plays the quiz to the score', async ({ page }) => {
   await page.goto('/#/games')
   await page.getByRole('link', { name: 'Who knows Mia?' }).click()
+  await expect(page.getByRole('status')).toHaveText('')
   await page.getByRole('button', { name: 'Lyon' }).click()
   await expect(page.getByRole('status')).toHaveText('Spot on!')
   await page.getByRole('button', { name: 'Next question' }).click()
@@ -136,6 +140,49 @@ test('gives focus back to the photo when its viewer is closed, and reads the tab
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(photo).toBeFocused()
   expect(await page.evaluate(() => !!(document.querySelector('main')!.compareDocumentPosition(document.querySelector('nav.gbar')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
+})
+
+test.describe('on a small phone held sideways', () => {
+  test.use({ viewport: { width: 568, height: 320 } })
+
+  test('lets the whole photo be seen in its viewer, under a long caption', async ({ page, party }) => {
+    const caption = 'The whole family on the pier, the summer the boat sank and nobody minded, with the dog, the three cousins, grandma in her hat and a cake that had seen better days'
+    await party.addPhoto({ caption, status: 'approved', year: '2011' })
+    await party.addPhoto({ caption: 'The next one', status: 'approved', year: '2012' })
+    // The fixture's photo is a single pixel: a large one is what has to fit.
+    await page.route('**/api/files/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="teal"/></svg>' }))
+    await page.goto('/#/gallery')
+    await page.getByRole('button', { name: /The whole family on the pier/ }).click()
+    const photo = page.getByRole('dialog').getByRole('img', { name: caption })
+    await photo.scrollIntoViewIfNeeded()
+    await expect(photo).toBeInViewport({ ratio: 1 })
+  })
+})
+
+test('tells the guest when the browser refuses to copy their link, and selects it to copy by hand', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Inès', presence: 'yes' })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')) } })
+  })
+  await page.goto(`/#/thanks/${token}`)
+  await expect(page.getByRole('status')).toHaveText('')
+  await page.getByRole('button', { name: 'Copy my link' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your browser refused to copy the link: it is selected above, copy it by hand.')
+  await expect(page.getByRole('status')).toBeVisible()
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(`#/reply/${token}`)
+})
+
+test('tells the guest that a site on plain http cannot copy their link, and selects it to copy by hand', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Inès', presence: 'yes' })
+  // The test site runs on localhost, which browsers treat as secure: this is what a party served over http looks like.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'isSecureContext', { value: false })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto(`/#/thanks/${token}`)
+  await page.getByRole('button', { name: 'Copy my link' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your browser only copies on an https address: the link is selected above, copy it by hand.')
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(`#/reply/${token}`)
 })
 
 test('downloads none of the backstage\'s texts as a guest', async ({ page }) => {
