@@ -100,6 +100,17 @@
     ctx.fill()
   }
 
+  async function loadImage(src: string): Promise<HTMLImageElement | null> {
+    const img = new Image()
+    img.src = src
+    try {
+      await img.decode()
+      return img
+    } catch {
+      return null
+    }
+  }
+
   async function download() {
     const scale = 3
     const canvas = document.createElement('canvas')
@@ -114,11 +125,9 @@
     ctx.beginPath()
     ctx.arc(STAGE / 2, STAGE / 2, FACE / 2, 0, Math.PI * 2)
     ctx.clip()
-    if (src) {
-      const img = new Image()
-      img.src = src
-      await img.decode()
-      ctx.drawImage(img, off, off, FACE, FACE)
+    const face = src ? await loadImage(src) : null
+    if (face) {
+      ctx.drawImage(face, off, off, FACE, FACE)
     } else {
       ctx.fillStyle = cssVar('--sun')
       ctx.fillRect(off, off, FACE, FACE)

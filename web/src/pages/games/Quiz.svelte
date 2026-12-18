@@ -54,8 +54,8 @@
           <button type="button" class="btn answer" class:right={picked !== null && i === q.correct} class:wrong={picked === i && i !== q.correct} onclick={() => answer(i)} disabled={picked !== null && picked !== i && i !== q.correct}>{a}</button>
         {/each}
       </div>
+      <p role="status" class:sr-only={picked === null}>{#if picked !== null}<strong>{picked === q.correct ? g('quiz.right') : g('quiz.wrong')}</strong>{/if}</p>
       {#if picked !== null}
-        <p role="status"><strong>{picked === q.correct ? g('quiz.right') : g('quiz.wrong')}</strong></p>
         <button class="btn cta" type="button" {@attach takeFocus} onclick={next}>{index + 1 < questions.length ? g('quiz.next') : g('quiz.seeScore')}</button>
       {/if}
     </section>
@@ -63,7 +63,7 @@
 </div>
 
 <style>
-  h1 { font-size: 40px; }
+  h1 { font-size: 44px; }
   h2 { font-size: 22px; }
   .answers { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
   .answer { justify-content: flex-start; text-align: left; min-height: 56px; }

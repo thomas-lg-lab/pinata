@@ -1,7 +1,8 @@
 import type { admin as fr } from '../fr/admin'
+import { plural as pluralIn } from '../plural'
 
 type Vars = Record<string, string | number>
-const plural = (n: string | number, one: string, many: string) => (Number(n) === 1 ? one : many)
+const plural = (n: string | number, one: string, other: string) => pluralIn('en', n, one, other)
 
 export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'theme.ground': 'Background',
@@ -55,7 +56,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'ready.intro': 'Everything to check before sharing the site. The list updates every time you open it.',
   'ready.progress': (v) => `${v.done} of ${v.total} ready`,
   'ready.allGood': 'All the essentials are ready. You can send the link.',
-  'ready.blocking': (v) => `${v.n} thing${Number(v.n) === 1 ? '' : 's'} to fix before sending the link.`,
+  'ready.blocking': (v) => `${v.n} ${plural(v.n, 'thing', 'things')} to fix before sending the link.`,
   'ready.groupRequired': 'To fix',
   'ready.groupRecommended': 'Recommended',
   'ready.groupDone': 'Ready',
@@ -108,7 +109,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'ready.contacts.todo': 'Empty: guests have nobody to contact.',
   'ready.translations': (v) => `${v.name} translation`,
   'ready.translations.ok': 'Everything you typed is translated.',
-  'ready.translations.todo': (v) => (Number(v.n) === 1 ? '1 text has no translation: guests read it in the default language.' : `${v.n} texts have no translation: guests read them in the default language.`),
+  'ready.translations.todo': (v) => plural(v.n, `${v.n} text has no translation: guests read it in the default language.`, `${v.n} texts have no translation: guests read them in the default language.`),
   'ready.quiz': 'Quiz',
   'ready.quiz.ok': 'The quiz has at least one question.',
   'ready.quiz.todo': 'The quiz is on but empty, so it is hidden.',
@@ -188,9 +189,9 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'replies.twin': 'Same name or contact as another reply',
   'replies.diets': 'Allergies and diets',
   'replies.nothing': 'Nothing to report.',
-  'replies.lodgingCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) === 1 ? 'needs' : 'need'} a bed`,
-  'replies.offerCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) === 1 ? 'offers' : 'offer'} a ride`,
-  'replies.needCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) === 1 ? 'needs' : 'need'} a ride`,
+  'replies.lodgingCount': (v: Record<string, string | number>) => `${v.n} ${plural(v.n, 'needs', 'need')} a bed`,
+  'replies.offerCount': (v: Record<string, string | number>) => `${v.n} ${plural(v.n, 'offers', 'offer')} a ride`,
+  'replies.needCount': (v: Record<string, string | number>) => `${v.n} ${plural(v.n, 'needs', 'need')} a ride`,
   'replies.answerNo': 'no',
   'replies.removedOptions': 'Options removed since',
   'replies.playlist': 'Party playlist',
@@ -240,7 +241,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'eras.eraYears': 'Era years',
   'eras.newTitle': 'Title (required)',
   'eras.newYears': 'Years, e.g. 2015–2018',
-  'eras.photos': (v) => (Number(v.n) === 1 ? '1 photo' : `${v.n} photos`),
+  'eras.photos': (v) => `${v.n} ${plural(v.n, 'photo', 'photos')}`,
   'eras.hiddenWhenEmpty': 'hidden while empty',
   'eras.auto': 'automatic',
   'eras.autoHint': 'Translated title and years worked out from the year of birth. Type to replace them.',
@@ -249,11 +250,11 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'eras.moveUpNamed': 'Move {name} up',
   'eras.moveDownNamed': 'Move {name} down',
   'eras.remove': 'Remove this era',
-  'eras.removeConfirm': (v) => `${v.n} photo${Number(v.n) === 1 ? '' : 's'} will lose ${Number(v.n) === 1 ? 'its' : 'their'} era and show at the end of the gallery, under “And also”. Remove anyway?`,
+  'eras.removeConfirm': (v) => `${v.n} ${plural(v.n, 'photo', 'photos')} will lose ${plural(v.n, 'its', 'their')} era and show at the end of the gallery, under “And also”. Remove anyway?`,
   'eras.add': 'Add an era',
   'eras.reset': 'Back to the built-in eras',
   'eras.resetConfirm': 'Go back to the five built-in eras? Photos in eras you added will lose their era.',
-  'eras.titleRequired': 'Give every era you added a title.',
+  'eras.titleMissing': 'This era needs a title.',
   'eras.saved': 'Eras saved. The gallery is up to date.',
   'blocks.reset': 'Back to the default order',
   'blocks.locked': 'always shown',
@@ -411,8 +412,8 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'form.remove': 'Delete this question',
   'form.removeConfirm': 'Delete this question? Replies already received will no longer be shown.',
   'form.add': 'Add a question',
-  'form.needLabel': 'Every added question needs a wording.',
-  'form.needOptions': 'A pick-from-a-list question needs at least two choices.',
+  'form.labelMissing': 'This question needs a wording.',
+  'form.optionsMissing': 'Give at least two choices, one per line.',
   'contents.quotesShared': 'Shared by Bonk the head and Catch.',
   'contents.memoryHint': 'Uses the published gallery photos (at least 3).',
   'contents.dressUpHint': 'Uses the cut-out head from the key images.',
