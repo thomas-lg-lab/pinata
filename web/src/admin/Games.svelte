@@ -42,7 +42,7 @@
       draft.quiz = mine.quiz
       quotesText = quotes.join('\n')
       quotesTr.tr = trQuotes
-      baseline = await saveFrom(snapshot(), () => saveConfig([...ownedKeys(mine), 'quotes'], (fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) })))
+      baseline = await saveFrom(snapshot(), () => saveConfig([...ownedKeys(mine), 'quotes'], (fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) }), ['quotes']))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)

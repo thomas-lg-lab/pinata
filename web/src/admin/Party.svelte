@@ -101,7 +101,7 @@
     draft.rsvp.form = form
     try {
       const mine = { ...$state.snapshot(draft), ...when() }
-      baseline = await saveFrom(snapshot(), () => saveConfig(ownedKeys(mine), (fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) })))
+      baseline = await saveFrom(snapshot(), () => saveConfig(ownedKeys(mine), (fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) }), [...TRANSLATED_FIELDS]))
       notify(a('common.saved'))
     } catch (err) {
       error = errorMessage(err)
