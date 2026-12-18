@@ -58,21 +58,23 @@ function mailAllowed(app, address) {
   return true
 }
 
-// A choice answer is stored as the main option; one in a translation (the guest's language, or the main language
-// before the organizers changed it) is mapped to the main option at the same index.
-function mainOption(q, value) {
+// A choice answer is stored as its option's id (`optionIds` lines up with `options`), so renaming an option keeps the
+// answers given. A question saved before options had ids uses their texts; an answer sent as a text, in the main
+// language or a translation, is mapped to the option at the same index.
+function optionId(q, value) {
   const options = q.options || []
+  const ids = Array.isArray(q.optionIds) && q.optionIds.length === options.length ? q.optionIds : options
   if (typeof value !== 'string') {
     return null
   }
-  if (options.indexOf(value) !== -1) {
+  if (ids.indexOf(value) !== -1) {
     return value
   }
   const tr = q.tr || {}
-  for (const lang of Object.keys(tr)) {
-    const i = ((tr[lang] || {}).options || []).indexOf(value)
-    if (i !== -1 && i < options.length) {
-      return options[i]
+  for (const texts of [options].concat(Object.keys(tr).map((lang) => (tr[lang] || {}).options || []))) {
+    const i = texts.indexOf(value)
+    if (i !== -1 && i < ids.length) {
+      return ids[i]
     }
   }
   return null
@@ -88,7 +90,7 @@ function cleanAnswers(app, answers) {
     if (q.type === 'yesno') {
       if (value === true || value === false) out[q.id] = value
     } else if (q.type === 'choice') {
-      const option = mainOption(q, value)
+      const option = optionId(q, value)
       if (option !== null) out[q.id] = option
     } else if (typeof value === 'string' && value.trim()) {
       out[q.id] = value.slice(0, 500)

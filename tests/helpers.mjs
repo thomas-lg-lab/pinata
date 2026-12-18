@@ -36,8 +36,8 @@ export function tempDir() {
  * Starts PocketBase on dataDir with a superuser. `token` is null when the superuser API is closed
  * (PARTY_DISABLE_ADMIN_UI=1).
  */
-export async function startServer({ dataDir = tempDir(), hooksDir = join(root, 'pb', 'pb_hooks'), env = {} } = {}) {
-  const dirs = ['--dir', dataDir, '--hooksDir', hooksDir, '--migrationsDir', join(root, 'pb', 'pb_migrations')]
+export async function startServer({ dataDir = tempDir(), hooksDir = join(root, 'pb', 'pb_hooks'), migrationsDir = join(root, 'pb', 'pb_migrations'), env = {} } = {}) {
+  const dirs = ['--dir', dataDir, '--hooksDir', hooksDir, '--migrationsDir', migrationsDir]
   const upsert = spawnSync(bin, ['superuser', 'upsert', admin.email, admin.password, ...dirs], { encoding: 'utf8' })
   assert.equal(upsert.status, 0, upsert.stderr)
   const base = `http://127.0.0.1:${await freePort()}`

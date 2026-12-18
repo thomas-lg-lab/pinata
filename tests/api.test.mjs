@@ -356,6 +356,50 @@ describe('replies', () => {
     const read = await api('GET', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': res.json.token } })
     assert.deepEqual(read.json.answers, { qyes: true })
   })
+
+  it('keeps a choice answer when its option is renamed, and files one sent as a text under its option', async () => {
+    const question = { kind: 'question', id: 'qsize', type: 'choice', label: 'Shirt?', options: ['S', 'M'], optionIds: ['os', 'om'], comingOnly: false, tr: { fr: { options: ['Petit', 'Moyen'] } } }
+    await patchConfig({ rsvp: { maybe: true, form: [question] } })
+    const stored = async (answer) => {
+      const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Al', presence: 'yes', answers: { qsize: answer } } })
+      return { headers: { 'X-Reply-Token': res.json.token } }
+    }
+    const read = async (mine) => (await api('GET', '/api/party/rsvp/mine', mine)).json.answers
+    const byId = await stored('om')
+    assert.deepEqual(await read(byId), { qsize: 'om' })
+    assert.deepEqual(await read(await stored('S')), { qsize: 'os' })
+    assert.deepEqual(await read(await stored('Moyen')), { qsize: 'om' })
+    assert.deepEqual(await read(await stored('XL')), {})
+
+    await patchConfig({ rsvp: { maybe: true, form: [{ ...question, options: ['S', 'Medium'] }] } })
+    const edited = await api('PATCH', '/api/party/rsvp/mine', { ...byId, body: { diet: 'none', answers: await read(byId) } })
+    assert.deepEqual(edited.json.answers, { qsize: 'om' })
+  })
+
+  it('refuses new options from a backstage that does not move their ids, and takes them from one that does', async () => {
+    const question = { kind: 'question', id: 'qold', type: 'choice', label: 'Shirt?', options: ['S', 'M', 'L'], optionIds: ['os', 'om', 'ol'], comingOnly: false }
+    await patchConfig({ rsvp: { maybe: true, form: [question] } })
+    const save = async (headers, form) => {
+      const site = await siteRecord()
+      return api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, headers: { 'X-Site-Version': site.updated, ...headers }, body: { config: { ...site.config, rsvp: { maybe: true, form } } } })
+    }
+    const shifted = await save({}, [{ ...question, options: ['M', 'L', 'XL'] }])
+    assert.equal(shifted.status, 409, shifted.text)
+    assert.equal(shifted.json.data.config.code, 'backstage_outdated')
+    assert.deepEqual((await siteRecord()).config.rsvp.form[0].options, ['S', 'M', 'L'])
+    assert.equal((await save({}, [{ ...question, label: 'Shirt size?' }])).status, 200)
+    assert.equal((await save({ 'X-Form-Option-Ids': '1' }, [{ ...question, options: ['M', 'L', 'XL'], optionIds: ['om', 'ol', 'oxl'] }])).status, 200)
+  })
+
+  it('refuses a form whose option ids are repeated or out of line with the options', async () => {
+    const question = { kind: 'question', id: 'q', type: 'choice', label: 'Shirt?', options: ['S', 'M'], comingOnly: false }
+    const site = await siteRecord()
+    for (const optionIds of [['a', 'a'], ['a'], ['a', ''], 'ab']) {
+      const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config: { ...site.config, rsvp: { maybe: true, form: [{ ...question, optionIds }] } } } })
+      assert.equal(res.status, 400, JSON.stringify(optionIds))
+      assert.equal(res.json.data.config.code, 'invalid_config_rsvp_form')
+    }
+  })
 })
 
 const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAQKADAAQAAAABAAAAMAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAMABAAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMABAQEBAQEBgQEBgkGBgYJDAkJCQkMDwwMDAwMDxIPDw8PDw8SEhISEhISEhUVFRUVFRkZGRkZHBwcHBwcHBwcHP/bAEMBBAUFBwcHDAcHDB0UEBQdHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHf/dAAQABP/aAAwDAQACEQMRAD8A+N4rL2rTisvatyKy9q04rL2r9Vq4zzPKwGP2MSKy9q04rL2rbisvatSKy9q8qrjPM/QMBj9jDisvatOKy6cVuRWXTitOKy9q8mrjPM/QMBj9jDisvatOKy9q3IrLpxWnFZe1eVVxnmfoGAx+x//Q8VisunFacVl7VuRWXtWnFZdOK+gq4zzPyfAY/bUxIrL2rTisvatuKy9q1IrL2ryquM8z9AwGP21MOKy9q04rLpxW5FZe1acVl7V5NXGeZ+gYDH7amHFZe1acVl04rcisunFacVj7V5VXGeZ+gYDH7an/0acVl04rTisvatyKy9q04rL2ryquM8z+ZMBj9tTDisvatOKy9q3IrL2rUisvavKq4zzP0DAY/bUw4rL2rTisunFbkVl7VpxWXtXk1cZ5n6BgMftqYcVl7VpxWXTityKy6cVpxWXtXlVcZ5n6BgMftqf/2Q==', 'base64')

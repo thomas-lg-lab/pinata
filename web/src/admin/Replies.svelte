@@ -8,7 +8,7 @@
   import { config } from '../lib/site.svelte'
   import { downloadCsv } from '../lib/csv'
   import { a, formatDate, uiLang } from '../i18n/index.svelte'
-  import { blockOn, questionsOf, answerText, mainOption } from '../lib/rsvpForm'
+  import { blockOn, questionsOf, answerText, optionId, optionIdsOf } from '../lib/rsvpForm'
   import type { FormBlockId, FormQuestion, Presence, RsvpRecord } from '../lib/types'
 
   let rows = $state<RsvpRecord[]>([])
@@ -55,8 +55,11 @@
   const answer = (q: FormQuestion, r: RsvpRecord) => answerText(q, r.answers?.[q.id], a('replies.csvTrue'), a('replies.answerNo'))
 
   function tally(q: FormQuestion): { label: string; n: number }[] {
-    const values = q.type === 'yesno' ? [true, false] : q.options
-    return values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: rows.filter((r) => mainOption(q, r.answers?.[q.id]) === v).length }))
+    const values: (string | boolean)[] = q.type === 'yesno' ? [true, false] : optionIdsOf(q)
+    const given = rows.map((r) => optionId(q, r.answers?.[q.id])).filter((v) => v !== undefined && v !== '')
+    const lines = values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: given.filter((g) => g === v).length }))
+    const removed = q.type === 'choice' ? given.filter((g) => typeof g === 'string' && !values.includes(g)).length : 0
+    return removed ? [...lines, { label: a('replies.removedOptions'), n: removed }] : lines
   }
 
   const LABEL = $derived<Record<Presence, string>>({ yes: a('replies.yes'), no: a('replies.no'), maybe: a('replies.maybe') })
