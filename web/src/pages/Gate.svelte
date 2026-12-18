@@ -58,6 +58,7 @@
       await Promise.all([site, new Promise((r) => setTimeout(r, 1600))])
       openSite()
     } catch (err) {
+      opening = false
       error = { text: errorMessage(err), lang: guestLang() }
       shake = false
       clearTimeout(denyTimer)

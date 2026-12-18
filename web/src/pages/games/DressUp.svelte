@@ -232,7 +232,6 @@
   .item.selected { border-color: var(--sun); }
   .item:focus-visible { outline: 3px solid var(--focus, var(--plum)); }
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
-  .hint:focus { outline: none; }
   .tools .btn { flex: 1 1 auto; }
   .hint { color: var(--sun); font-weight: 700; text-align: center; font-size: 14px; }
   .palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

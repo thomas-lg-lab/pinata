@@ -214,12 +214,12 @@
   main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
   .mtop, .mbar, .sheet, .scrim { display: none; }
   @media (max-width: 760px) {
-    /* --bar is the height of the top bar, which the sticky header of a tab must stay below. */
+    /* The sticky header of a tab stays below the top bar: the bar's height is fixed so the two never drift apart. */
     .shell { --bar: 68px; padding: 0 16px 104px; gap: 16px; flex-wrap: wrap; }
     main { flex: 1 1 100%; }
     .side { display: none; }
-    .mtop { --focus: var(--sun); display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: 12px 16px; background: var(--ink); color: var(--white); flex: 1 1 100%; position: sticky; top: 0; z-index: 5; }
-    .mtop .title { flex: 1; }
+    .mtop { --focus: var(--sun); display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: 12px 16px; background: var(--ink); color: var(--white); flex: 1 1 100%; position: sticky; top: 0; z-index: 5; height: var(--bar); }
+    .mtop .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .square { width: 44px; height: 44px; border-radius: 12px; background: var(--night-2); color: var(--white); display: flex; align-items: center; justify-content: center; }
     .mbar { --focus: var(--sun); display: flex; gap: 2px; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 20; background: var(--ink); border-radius: 22px; padding: 6px; box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 15%, transparent); }
     .mtab { position: relative; flex: 1; min-width: 0; min-height: 56px; border: 0; border-radius: 14px; background: none; color: var(--on-night); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }

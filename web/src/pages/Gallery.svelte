@@ -245,8 +245,6 @@
 {/if}
 
 <style>
-  /* Focused only to move the keyboard to the era a link points at: the whole section must not wear the ring. */
-  .era:focus { outline: none; }
   .intro { display: flex; flex-direction: column; gap: 8px; }
   h1 { font-size: 44px; }
   .eras { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -264,7 +262,7 @@
   .send .field { color: var(--white); }
   .error-night { color: var(--sun); font-weight: 700; }
   .pick { align-self: flex-start; gap: 8px; cursor: pointer; background: var(--white); color: var(--ink); }
-  .pick:focus-within { outline: 3px solid var(--focus, var(--plum)); outline-offset: 2px; }
+  .pick:has(:focus-visible) { outline: 3px solid var(--focus, var(--plum)); outline-offset: 2px; }
   .pick.disabled { opacity: 0.5; cursor: default; }
   .picked { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
   .picked li { position: relative; aspect-ratio: 1 / 1; }
