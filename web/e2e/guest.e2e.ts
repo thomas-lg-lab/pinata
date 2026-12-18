@@ -183,7 +183,7 @@ test('counts a held Enter key once in catch', async ({ page }) => {
   for (let i = 0; i < 5; i++) await page.keyboard.down('Enter')
   await page.keyboard.up('Enter')
   await page.getByRole('button', { name: 'Stop' }).click()
-  await expect(page.getByRole('status')).toHaveText(/^Caught 1 time\./)
+  await expect(page.getByRole('status').filter({ hasText: /^Caught/ })).toHaveText(/^Caught 1 time\./)
 })
 
 /** Points the site at a face image the server does not have, as when the file fails to load. */
@@ -206,7 +206,7 @@ test('keeps catch playable when the face image fails to load', async ({ page }) 
   await expect(ball).toContainText('Mia')
   await ball.press('Enter')
   await page.getByRole('button', { name: 'Stop' }).click()
-  await expect(page.getByRole('status')).toHaveText(/^Caught 1 time\./)
+  await expect(page.getByRole('status').filter({ hasText: /^Caught/ })).toHaveText(/^Caught 1 time\./)
 })
 
 test('still downloads the dress-up when the face image fails to load', async ({ page }) => {
