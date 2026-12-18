@@ -39,8 +39,10 @@ function pickLang(config, lang) {
 function requestLang(e, config) {
   // An organizer may read the backstage in a language the party does not offer to guests.
   const offered = e && e.auth ? Object.keys(LANGS) : offeredLangs(config)
-  // Not e.request: the event of a record hook has none (the request is one level down), requestInfo() is on both.
-  const header = e && e.requestInfo ? String(e.requestInfo().headers['accept_language'] || '') : ''
+  // The event of a record or realtime hook carries its request one level down. Not requestInfo(): it parses the
+  // body, and a request refused at the gate must be refused without reading it.
+  const request = e && (e.request || (e.requestEvent && e.requestEvent.request))
+  const header = request ? String(request.header.get('Accept-Language') || '') : ''
   for (const part of header.split(',')) {
     const base = part.split(';')[0].trim().split('-')[0].toLowerCase()
     if (offered.indexOf(base) !== -1) {

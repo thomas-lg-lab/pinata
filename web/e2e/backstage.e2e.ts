@@ -146,6 +146,13 @@ test.describe('as an organizer', () => {
     await page.goto('/#/backstage/replies')
     await expect(page.getByRole('heading', { name: 'Réponses' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+    await page.getByRole('link', { name: 'Voir le site' }).first().click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  })
+
+  test('explains in words, in a tab opened from the backstage, that a text is not on the page', async ({ page }) => {
+    await page.goto('/#/info?show=info.noSuchField')
+    await expect(page.getByText('This text isn’t shown on this page right now', { exact: false })).toBeVisible()
   })
 
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {

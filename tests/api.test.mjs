@@ -721,6 +721,15 @@ describe('access code', () => {
     assert.equal((await realtimeEvents({}, '@oauth2')).status, 204)
   })
 
+  it('lets a guest with the code subscribe to what they may read, and to nothing more', async () => {
+    const cookie = accessCookieOf(await api('POST', '/api/party/access', { body: { code: 'Confetti 42' } }))
+    assert.equal((await realtimeEvents({ cookie }, 'photos')).status, 204)
+    const made = await api('POST', '/api/party/rsvp', { cookie, body: { firstName: 'Quiet', presence: 'yes' } })
+    const rename = () => api('PATCH', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken, body: { firstName: 'Loud' } })
+    assert.equal((await realtimeEvents({ cookie }, 'rsvps', rename)).text, '', 'replies stay for organizers')
+    await api('DELETE', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken })
+  })
+
   it('keeps guests in when an organizer sends a salt of their own', async () => {
     const [access] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
     const entered = await api('POST', '/api/party/access', { body: { code: access.code } })

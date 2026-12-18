@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(out, { recursive: true, force: true }))
 
-const header = (value: string) => ({ request: { header: { get: () => value } } })
+const header = (value: string, extra: object = {}) => ({ request: { header: { get: () => value } }, ...extra })
 const party = { lang: 'fr', langs: ['fr', 'en'], person: { name: 'Mia', age: 31, pronoun: 'she', birthYear: 1996 } }
 
 describe('the generated server texts', () => {
@@ -74,5 +74,14 @@ describe('the server language', () => {
     expect(texts.requestLang(header('de-DE,en-GB;q=0.8,fr;q=0.5'), party)).toBe('en')
     expect(texts.requestLang(header('en'), { lang: 'fr' })).toBe('fr')
     expect(texts.requestLang(header(''), { lang: 'en' })).toBe('en')
+  })
+
+  it('reads the header of a record hook, whose event carries the request one level down', () => {
+    expect(texts.requestLang({ requestEvent: header('en') }, party)).toBe('en')
+  })
+
+  it('gives a signed-in organizer a language the party does not offer, and a guest never', () => {
+    expect(texts.requestLang(header('en', { auth: {} }), { lang: 'fr' })).toBe('en')
+    expect(texts.requestLang(header('en', { auth: null }), { lang: 'fr' })).toBe('fr')
   })
 })

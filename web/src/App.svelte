@@ -36,9 +36,11 @@
     site.error = false
     try {
       if (await checkAccess()) {
+        // The preview, and the tab a "view on site" link opens, explain themselves to the organizer ("not shown on
+        // this page") with the backstage's texts. Before the site: its arrival starts the search for the text to show.
+        // Without them the explanation shows its key, which must not stop the page or the preview from starting.
+        if (inPreview || location.hash.includes('show=')) await import('./i18n/adminTexts').catch(() => {})
         await loadSite()
-        // The preview explains itself to the organizer ("not shown on this page") with the backstage's texts.
-        if (inPreview) await import('./i18n/adminTexts')
         initPreview()
       }
     } finally {
