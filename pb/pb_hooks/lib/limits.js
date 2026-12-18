@@ -3,21 +3,26 @@
 const DEVICE_COOKIE = 'party_device'
 const PREFIX = 'pinata.limit:'
 const SWEEP_EVERY = 10 * 60 * 1000
+const MAX_COUNTERS = 20000
 
 /**
  * What one guest's device may do. PocketBase counts per IP address only, and a whole venue on one Wi-Fi is one
  * address: these are the limits sized for a person, while the per-address rules of the settings stay as a much higher
  * ceiling against someone who throws the cookie away at each request.
  */
-const RULES = [
+const PATH_RULES = [
   { name: 'rsvp:create', method: 'POST', path: /^\/api\/party\/rsvp$/, max: 10, seconds: 600 },
   { name: 'rsvp:edit', method: 'PATCH', path: /^\/api\/party\/rsvp\//, max: 20, seconds: 600 },
   { name: 'rsvp:read', method: 'GET', path: /^\/api\/party\/rsvp\//, max: 20, seconds: 60 },
-  { name: 'scores:create', method: 'POST', path: /^\/api\/collections\/scores\/records$/, max: 10, seconds: 60 },
-  { name: 'photos:create', method: 'POST', path: /^\/api\/collections\/photos\/records$/, max: 10, seconds: 3600 },
 ]
 
-/** The device's id, from its cookie or a new one sent with this answer. */
+// Counted in the collections' own hooks, not on the path: PocketBase also answers to /api/collections/Scores/ and to
+// the collection's id, and a rule matching the lowercase name alone was passed by writing the address another way.
+const CREATE_RULES = {
+  scores: { name: 'scores:create', max: 10, seconds: 60 },
+  photos: { name: 'photos:create', max: 10, seconds: 3600 },
+}
+
 function deviceOf(e) {
   let id = ''
   try {
@@ -40,6 +45,10 @@ function deviceOf(e) {
   return id
 }
 
+function pathRule(e) {
+  return PATH_RULES.find((rule) => rule.method === e.request.method && rule.path.test(e.request.url.path))
+}
+
 function sweep(store, now) {
   if (now - (store.get(PREFIX + 'swept') || 0) < SWEEP_EVERY) {
     return
@@ -54,28 +63,31 @@ function sweep(store, now) {
 }
 
 /**
- * False once the device has used up the rule's allowance. Two requests of one device arriving together may count as
- * one: the per-address ceiling, which PocketBase counts exactly, is what bounds abuse.
+ * Must run after PocketBase's per-address check of the same request, which is what bounds how many counters one
+ * address can create. Past MAX_COUNTERS the request passes uncounted: refusing would lock out every new guest.
  */
-function allowed(e, device) {
-  const rule = RULES.find((r) => r.method === e.request.method && r.path.test(e.request.url.path))
-  if (!rule) {
-    return true
-  }
+function spend(e, device, rule) {
   const store = e.app.store()
   const now = Date.now()
   sweep(store, now)
   const key = PREFIX + rule.name + ':' + device
-  const [until, count] = String(store.get(key) || '0:0').split(':').map(Number)
-  if (until <= now) {
-    store.set(key, (now + rule.seconds * 1000) + ':1')
+  if (!store.has(key) && store.length() >= MAX_COUNTERS) {
     return true
   }
-  if (count >= rule.max) {
-    return false
-  }
-  store.set(key, until + ':' + (count + 1))
-  return true
+  let allowed = true
+  // setFunc holds the store's lock while it runs: two requests of one device arriving together are both counted.
+  store.setFunc(key, (old) => {
+    const [until, count] = String(old || '0:0').split(':').map(Number)
+    if (until <= now) {
+      return (now + rule.seconds * 1000) + ':1'
+    }
+    if (count >= rule.max) {
+      allowed = false
+      return old
+    }
+    return until + ':' + (count + 1)
+  })
+  return allowed
 }
 
-module.exports = { deviceOf, allowed }
+module.exports = { CREATE_RULES, deviceOf, pathRule, spend }

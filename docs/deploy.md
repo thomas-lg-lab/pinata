@@ -49,7 +49,7 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | Variable | Purpose |
 | --- | --- |
 | `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag. Without it, guests get no edit link by email, shared links show no image and the cookie is not `Secure`; the container log warns about it at start |
-| `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, the per-address ceilings below see every guest as the proxy, and the container log warns about it |
+| `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, the per-address ceilings below see every guest as the proxy; the container log warns about it when the proxy sends `X-Forwarded-For` or `X-Real-IP` |
 | `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage, through SSO or a password. Someone taken off the list loses the backstage on their next request, and a page they left open stops receiving replies (a `_FILE` is read each time, the variable at start); their sessions end at the next restart |
 | `OIDC_ISSUER` | Your identity provider. With `OIDC_CLIENT_ID`, enables the SSO button. Endpoints are read from `<issuer>/.well-known/openid-configuration` |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The OIDC client. Each can be read from a file with the `_FILE` suffix (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`). A `_FILE` that does not exist yet reads as empty, with a warning in the log; for `ORGANIZER_EMAILS_FILE` that lets nobody into the backstage |
@@ -104,9 +104,10 @@ writable. Secrets mounted as files are read through the `_FILE` variables (see C
 Point your proxy at port 8080 and pass the client IP in the header named by `TRUSTED_IP_HEADER`.
 
 Guests are limited per device, with a cookie: 10 photos an hour, 10 scores a minute, 10 new replies in
-10 minutes. A second, much higher ceiling counts per IP address (300 photos an hour, 60 code attempts in
-5 minutes), so that a whole venue on one Wi-Fi is not held back by one guest; it is what stops someone
-who discards the cookie, and it needs the real address.
+10 minutes. A second, higher ceiling counts per IP address (60 photos an hour, 200 scores a minute), so
+that a whole venue on one Wi-Fi is not held back by one guest; it is what stops someone who discards the
+cookie, and it needs the real address. Entering the access code stays at 10 attempts in 5 minutes per
+address. A superuser can change these ceilings in the PocketBase admin (Settings › Application).
 
 Uploads go up to 15 MB. The server compresses its own pages, scripts and styles; the `encode` and `gzip`
 lines below add the API answers.

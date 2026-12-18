@@ -814,13 +814,22 @@ describe('rate limits', () => {
       assert.deepEqual(statuses, [...Array(10).fill(200), 429])
       assert.equal((await send(theirs)).status, 200, 'another device is not held back')
     }
+    const sameCollection = await api('POST', '/api/collections/Scores/records', { cookie: mine, body: { game: 'bonk', name: 'Lou', score: 3 } })
+    assert.equal(sameCollection.status, 429, 'the collection written another way')
     assert.equal((await photo(mine, adminToken)).status, 200, 'organizers are not limited')
   })
 
-  it('leaves each address a ceiling far above what one person needs', async () => {
+  it('counts every request of a device that sends them all at once', async () => {
+    const cookie = await newDevice()
+    const statuses = await Promise.all(Array.from({ length: 30 }, () => api('POST', '/api/collections/scores/records', { cookie, body: { game: 'bonk', name: 'Lou', score: 3 } }).then((res) => res.status)))
+    assert.equal(statuses.filter((status) => status === 200).length, 10)
+    assert.equal(statuses.filter((status) => status === 429).length, 20)
+  })
+
+  it('leaves each address a ceiling above what one person needs, and code attempts where they were', async () => {
     const rules = (await api('GET', '/api/settings', { token: adminToken })).json.rateLimits.rules
     const max = (label) => rules.find((rule) => rule.label === label).maxRequests
-    assert.deepEqual(['photos:create', 'scores:create', 'POST /api/party/access', '/api/'].map(max), [300, 200, 60, 600])
+    assert.deepEqual(['photos:create', 'scores:create', 'POST /api/party/access', '/api/'].map(max), [60, 200, 10, 600])
   })
 
   it('keeps image files out of the general API quota', async () => {
@@ -829,7 +838,8 @@ describe('rate limits', () => {
     form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
     const hero = (await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).json.hero
     try {
-      const statuses = await Promise.all(Array.from({ length: 160 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))
+      const quota = (await api('GET', '/api/settings', { token: adminToken })).json.rateLimits.rules.find((rule) => rule.label === '/api/').maxRequests
+      const statuses = await Promise.all(Array.from({ length: quota + 10 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))
       assert.deepEqual([...new Set(statuses)], [200])
     } finally {
       assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null } })).status, 200)

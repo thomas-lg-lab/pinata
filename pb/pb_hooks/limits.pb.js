@@ -5,7 +5,7 @@ routerUse((e) => {
   if (e.request.url.path.indexOf('/api/') !== 0) {
     return e.next()
   }
-  const { deviceOf, allowed } = require(`${__hooks}/lib/limits.js`)
+  const { deviceOf, pathRule, spend } = require(`${__hooks}/lib/limits.js`)
   const { isTrusted } = require(`${__hooks}/lib/access.js`)
   const store = e.app.store()
   // Behind a proxy that is not declared, every guest has the proxy's address and shares one per-address ceiling.
@@ -14,8 +14,21 @@ routerUse((e) => {
     require(`${__hooks}/lib/log.js`).warn(e.app, 'Requests come through a proxy but TRUSTED_IP_HEADER is not set: all guests count as one address for the rate limits.')
   }
   const device = deviceOf(e)
-  if (!isTrusted(e) && !allowed(e, device)) {
+  // A request without the cookie gets a new one in its answer: the hooks below must count on that same id.
+  e.set('pinata.device', device)
+  const rule = pathRule(e)
+  if (rule && !isTrusted(e) && !spend(e, device, rule)) {
     throw new TooManyRequestsError()
   }
   return e.next()
 })
+
+function limitCreation(e) {
+  const { CREATE_RULES, spend } = require(`${__hooks}/lib/limits.js`)
+  const { isTrusted } = require(`${__hooks}/lib/access.js`)
+  if (!isTrusted(e) && !spend(e, e.get('pinata.device'), CREATE_RULES[e.collection.name])) {
+    throw new TooManyRequestsError()
+  }
+  return e.next()
+}
+onRecordCreateRequest(limitCreation, 'scores', 'photos')

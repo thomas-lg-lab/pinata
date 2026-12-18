@@ -75,9 +75,8 @@ describe('wrong environment variables', () => {
     const server = await startServer({ env: { TRUSTED_IP_HEADER: 'X-Real-IP' } })
     const enter = async (ip) => (await fetch(server.base + '/api/party/access', { method: 'POST', headers: { 'X-Real-IP': ip } })).status
     const statuses = []
-    for (let i = 0; i < 61; i++) statuses.push(await enter('203.0.113.1'))
-    assert.deepEqual([...new Set(statuses.slice(0, 60))], [200])
-    assert.equal(statuses[60], 429)
+    for (let i = 0; i < 11; i++) statuses.push(await enter('203.0.113.1'))
+    assert.deepEqual(statuses, [...Array(10).fill(200), 429])
     assert.equal(await enter('203.0.113.2'), 200, 'another guest behind the same proxy')
     assert.doesNotMatch(server.output(), /TRUSTED_IP_HEADER is not set/)
   })
