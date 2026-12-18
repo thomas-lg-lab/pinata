@@ -62,9 +62,19 @@ describe('fillTemplate', () => {
     expect(fillTemplate('{age:fois}', { age: '3' }, 0, 'fr')).toBe('fois')
   })
 
-  it('leaves a count of an unknown variable as typed, so the mistake shows', () => {
-    expect(fillTemplate('{agee:an|ans}', vars, 0, 'fr')).toBe('{agee:an|ans}')
-  })
+  // How templates were filled before counts existed: organizers' stored texts must read the same.
+  const before = (template: string, index: number) =>
+    template.replace(/\{([^{}]*)\}/g, (match, inner: string) => {
+      if (inner.includes('|')) return inner.split('|')[index] ?? ''
+      return Object.hasOwn(vars, inner) ? vars[inner as keyof typeof vars] : match
+    })
+
+  it.each(['{Reine:|Roi:} {name}', '{Note:a|b}', '{agee:an|ans}', '{x:y}', '{Reine:|Roi:|Monarque:}', 'Heure: {a|b|c}', '{age}: {name}'])(
+    'reads a stored text with a colon as before, unless it counts a variable (%s)',
+    (stored) => {
+      ;[0, 1, 2].forEach((index) => expect(fillTemplate(stored, vars, index, 'fr')).toBe(before(stored, index)))
+    },
+  )
 
   it('still fills variables and pronoun forms', () => {
     expect(fillTemplate('{name} {queen|king|monarch} {s|s|}{x}', vars, 2, 'en')).toBe('Mia monarch {x}')
