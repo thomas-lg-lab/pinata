@@ -1,9 +1,15 @@
+/**
+ * Text a spreadsheet will not run as a formula. A cell made only of digits, spaces, brackets and dots stays as typed
+ * (+33 6…, -, -3): a spreadsheet can only do arithmetic with it. Anything else starting like a formula, leading spaces
+ * included, is neutralised.
+ */
+export function formulaSafe(text: string): string {
+  const plain = /^[+-]?[\d\s().]*$/.test(text)
+  return !plain && /^\s*[=+\-@\t\r]/.test(text) ? "'" + text : text
+}
+
 export function csvCell(v: string | number | boolean): string {
-  const s = String(v ?? '')
-  // A cell made only of digits, spaces, brackets and dots stays as typed (+33 6…, -, -3): a spreadsheet can only do
-  // arithmetic with it. Anything else starting like a formula, leading spaces included, is neutralised.
-  const plain = /^[+-]?[\d\s().]*$/.test(s)
-  const safe = !plain && /^\s*[=+\-@\t\r]/.test(s) ? "'" + s : s
+  const safe = formulaSafe(String(v ?? ''))
   return /[";\r\n,]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe
 }
 

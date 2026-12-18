@@ -6,7 +6,7 @@
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { config } from '../lib/site.svelte'
-  import { downloadCsv } from '../lib/csv'
+  import { downloadCsv, formulaSafe } from '../lib/csv'
   import { a, formatDate, uiLang } from '../i18n/index.svelte'
   import { blockOn, questionsOf, answerText, optionId, optionIdsOf } from '../lib/rsvpForm'
   import { sealed } from '../lib/zonedTime'
@@ -104,7 +104,7 @@
   }
 
   async function copyPlaylist() {
-    if (!(await copyText(songs.map(songLine).join('\n')))) return
+    if (!(await copyText(songs.map((r) => formulaSafe(songLine(r))).join('\n')))) return
     playlistCopied = true
     setTimeout(() => (playlistCopied = false), 2000)
   }
@@ -156,7 +156,7 @@
   }
 
   async function copyMaybeContacts() {
-    const list = rows.filter((r) => r.presence === 'maybe' && r.contact).map((r) => `${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`)
+    const list = rows.filter((r) => r.presence === 'maybe' && r.contact).map((r) => formulaSafe(`${r.firstName} ${r.lastName}${a('common.colon')}${r.contact}`))
     if (!(await copyText(list.join('\n')))) return
     copied = true
     setTimeout(() => (copied = false), 2000)

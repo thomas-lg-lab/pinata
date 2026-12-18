@@ -8,11 +8,11 @@ test.describe('logging in', () => {
     await page.getByLabel('Email').fill(party.organizer.email)
     await page.getByLabel('Password', { exact: true }).fill('not-the-password')
     await page.getByRole('button', { name: 'Log in' }).click()
-    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText('Wrong email or password.')
 
     await page.getByLabel('Password', { exact: true }).fill(party.organizer.password)
     await page.getByRole('button', { name: 'Log in' }).click()
-    await expect(page.getByRole('heading', { name: 'Replies', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Replies|Before you send the link/)
   })
 })
 
@@ -153,6 +153,25 @@ test.describe('as an organizer', () => {
   test('explains in words, in a tab opened from the backstage, that a text is not on the page', async ({ page }) => {
     await page.goto('/#/info?show=info.noSuchField')
     await expect(page.getByText('This text isn’t shown on this page right now', { exact: false })).toBeVisible()
+  })
+
+  test('lands on what is left to do while a required step is missing', async ({ page, party }) => {
+    await party.addReply({ firstName: 'Test', lastName: 'Reply', presence: 'yes' })
+    await page.goto('/#/backstage')
+    await expect(page.getByRole('heading', { name: 'Before you send the link', level: 1 })).toBeVisible()
+    await page.goto('/#/backstage/replies')
+    await expect(page.getByRole('heading', { name: 'Replies', level: 1 })).toBeVisible()
+  })
+
+  test('names each reorder arrow after its item and writes the invitation in a chosen language', async ({ page }) => {
+    await page.goto('/#/backstage/party')
+    await expect(page.getByRole('button', { name: 'Move Drinks up' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Move Drinks down' })).toBeVisible()
+    await page.goto('/#/backstage/checklist')
+    const message = page.getByRole('textbox', { name: 'The link to send' })
+    await expect(message).toHaveValue(/you’re invited/)
+    await page.getByRole('group', { name: 'Language of the message' }).getByRole('button', { name: 'French' }).click()
+    await expect(message).toHaveValue(/tu es invité·e/)
   })
 
   test('shows an unsaved text, and what no page shows, in the preview of the texts tab', async ({ page }) => {

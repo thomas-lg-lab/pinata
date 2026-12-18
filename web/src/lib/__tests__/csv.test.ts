@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvCell, toCsv } from '../csv'
+import { csvCell, formulaSafe, toCsv } from '../csv'
 
 describe('csvCell', () => {
   it('keeps phone numbers and plain values as typed', () => {
@@ -36,5 +36,13 @@ describe('csvCell', () => {
 describe('toCsv', () => {
   it('starts with a BOM and joins rows with CRLF', () => {
     expect(toCsv([['a', 'b'], [1, 2]])).toBe('﻿a;b\r\n1;2')
+  })
+})
+
+describe('formulaSafe', () => {
+  it('neutralises a line a spreadsheet would run, without quoting it as a CSV cell would', () => {
+    expect(formulaSafe('=HYPERLINK("http://x", "song")')).toBe('\'=HYPERLINK("http://x", "song")')
+    expect(formulaSafe('Daft Punk – One More Time, live')).toBe('Daft Punk – One More Time, live')
+    expect(formulaSafe('+33 6 12 34 56 78')).toBe('+33 6 12 34 56 78')
   })
 })

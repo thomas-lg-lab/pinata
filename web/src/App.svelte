@@ -123,7 +123,7 @@
 {:else if inPreview && page === 'gate-preview'}
   <Gate preview />
 {:else if page === 'backstage'}
-  {#await loadAdmin()}<div class="page"><p class="muted">{g('common.loading')}</p></div>{:then { default: Admin }}<Admin tab={arg || 'replies'} />{:catch}<div class="page"><p class="card">{g('app.down')}</p></div>{/await}
+  {#await loadAdmin()}<div class="page"><p class="muted">{g('common.loading')}</p></div>{:then { default: Admin }}<Admin tab={arg} />{:catch}<div class="page"><p class="card">{g('app.down')}</p></div>{/await}
 {:else if page === 'thanks' && arg}
   <Thanks token={arg} />
 {:else}

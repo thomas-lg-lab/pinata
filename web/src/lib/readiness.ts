@@ -2,7 +2,7 @@ import { ClientResponseError } from 'pocketbase'
 import { playableQuiz } from './quiz'
 import { isShown } from './layout'
 import { missingInfo } from './infoFields'
-import { untranslated } from './translate'
+import { untranslated, untranslatedTexts } from './translate'
 import { config, siteImage } from './site.svelte'
 import { isOrganizer, pb } from './pb'
 import { a, type AdminKey } from '../i18n/index.svelte'
@@ -57,8 +57,9 @@ export async function loadChecks(): Promise<Check[]> {
     ...(isShown(c, 'infos', 'program') ? [check('program', 'recommended', c.program.some((p) => p.label.trim()), 'party')] : []),
     ...(isShown(c, 'infos', 'contacts') ? [check('contacts', 'recommended', c.contacts.some((x) => x.name.trim() || x.phone.trim()), 'party')] : []),
     ...c.langs.filter((l) => l !== c.lang).map((l) => {
-      const n = untranslated(c, l)
-      return { ...check('translations', 'recommended', n === 0, 'party', { n, name: a(`langName.${l}` as AdminKey) }), id: `translations.${l}` }
+      const typed = untranslated(c, l)
+      const n = typed + untranslatedTexts(c, l)
+      return { ...check('translations', 'recommended', n === 0, typed || !n ? 'party' : 'texts', { n, name: a(`langName.${l}` as AdminKey) }), id: `translations.${l}` }
     }),
     ...(c.games.quiz ? [check('quiz', 'recommended', quizOk, 'games')] : []),
     ...(c.games.memory ? [check('memory', 'recommended', published >= 3, 'photos', { n: published })] : []),

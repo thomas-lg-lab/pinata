@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { moveLabel } from './moveLabel'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
@@ -76,8 +77,8 @@
       {@const auto = autoEraOf(era.id)}
       <li class="row">
         <div class="order">
-          <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-          <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Up', era.title)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Down', era.title)} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
         </div>
         <input type="text" class:auto={auto && !era.title} maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} bind:value={era.title} />
         <input type="text" class="short" class:auto={auto && !era.years} maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
