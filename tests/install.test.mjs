@@ -3,7 +3,7 @@
 import { after, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { admin, bin, cleanUp, root, startServer, tempDir } from './helpers.mjs'
 
@@ -83,6 +83,17 @@ describe('a new install', () => {
     assert.equal((await call('GET', '/api/collections/site/records', { cookie: guest.cookie })).status, 403, 'closing again turns away guests who had the code')
     assert.equal((await call('GET', '/api/collections/site/records', { token: organizer })).status, 200, 'organizers still get in')
   })
+
+  it('stays closed when its first start fails right after migrating', async () => {
+    const dataDir = tempDir()
+    const failing = tempDir()
+    cpSync(join(root, 'pb', 'pb_hooks'), failing, { recursive: true })
+    writeFileSync(join(failing, 'zz_fail.pb.js'), "onRecordUpdate(() => { throw new Error('disk full') }, 'access')\n")
+    spawnSync(bin, ['superuser', 'upsert', admin.email, admin.password, '--dir', dataDir, '--hooksDir', failing, '--migrationsDir', allMigrations], { encoding: 'utf8' })
+    const server = await startServer({ dataDir })
+    assert.equal((await client(server).access()).published, false)
+    assert.equal((await client(server).call('GET', '/api/party/access')).json.closed, true)
+  })
 })
 
 describe('an install that already ran', () => {
@@ -112,17 +123,24 @@ describe('an install that already ran', () => {
     })
   }
 
-  it('keeps a closed site out of reach when the migration is reverted', async () => {
-    const dataDir = tempDir()
-    let server = await startServer({ dataDir })
-    assert.equal((await client(server).access()).published, false)
-    server.stop()
+  for (const code of ['', 'Confetti 42']) {
+    it(`keeps a closed site out of reach when the migration is reverted, ${code ? 'with' : 'without'} an access code`, async () => {
+      const dataDir = tempDir()
+      let server = await startServer({ dataDir })
+      const { access } = client(server)
+      assert.equal((await access()).published, false)
+      if (code) {
+        const set = await fetch(`${server.base}/api/collections/access/records/${(await access()).id}`, patch(server, { code }))
+        assert.equal(set.status, 200)
+      }
+      server.stop()
 
-    migrateDown(dataDir)
-    server = await startServer({ dataDir, migrationsDir: migrationsBefore(PUBLISHED) })
-    assert.match((await client(server).access()).code, /^[a-z0-9]{12}$/)
-    assert.deepEqual(await guestView(server, ''), { required: true, granted: false, entered: null, reply: 403 })
-  })
+      migrateDown(dataDir)
+      server = await startServer({ dataDir, migrationsDir: migrationsBefore(PUBLISHED) })
+      assert.match((await client(server).access()).code, /^[a-z0-9]{12}$/)
+      assert.deepEqual(await guestView(server, code), { required: true, granted: false, entered: code ? 400 : null, reply: 403 })
+    })
+  }
 })
 
 describe('upgrades', () => {

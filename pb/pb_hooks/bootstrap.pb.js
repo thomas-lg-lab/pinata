@@ -12,8 +12,7 @@ onBootstrap((e) => {
     throw new Error('The data volume is mounted at /pb/pb_data, but the image now reads /data: mount it at /data instead (docs/deploy.md, Upgrades).')
   }
   e.next()
-  const { pendingMigrations, backupBeforeMigrating } = require(`${__hooks}/lib/migrations.js`)
-  const { accessRecord } = require(`${__hooks}/lib/access.js`)
+  const { NEW_INSTALL, pendingMigrations, backupBeforeMigrating } = require(`${__hooks}/lib/migrations.js`)
   // Only PocketBase's own migrations have run at this point: the party's are still to come, and are applied to the
   // only copy of the data unless it is backed up here. A folder that cannot be listed counts as something to apply.
   const freshInstall = !e.app.hasTable('site')
@@ -24,19 +23,20 @@ onBootstrap((e) => {
     }
   }
   // On a fresh database the serve command applies migrations only after bootstrap,
-  // so the collections configured below would not exist yet.
-  e.app.runAllMigrations()
-  // The migrations open the site, as an install that already ran expects. A new one starts with placeholder content
-  // and a working reply form, so it stays closed until an organizer opens it; failing to close it stops the start.
+  // so the collections configured below would not exist yet. A new install starts with placeholder content and a
+  // working reply form: the migration that brings the opening switch reads this flag and leaves it closed, in the
+  // same transaction, so that a start dying right after migrating cannot leave it open.
   if (freshInstall) {
-    const access = accessRecord(e.app)
-    if (access && access.collection().fields.getByName('published')) {
-      access.set('published', false)
-      e.app.save(access)
-    }
+    e.app.store().set(NEW_INSTALL, true)
+  }
+  try {
+    e.app.runAllMigrations()
+  } finally {
+    e.app.store().remove(NEW_INSTALL)
   }
   const { env, readSecret, appUrl, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { oidcProvider } = require(`${__hooks}/lib/oidc.js`)
+  const { accessRecord } = require(`${__hooks}/lib/access.js`)
   const log = require(`${__hooks}/lib/log.js`)
 
   const organizers = e.app.findCollectionByNameOrId('organizers')

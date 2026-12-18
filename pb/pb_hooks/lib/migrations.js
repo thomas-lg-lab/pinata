@@ -2,6 +2,8 @@
 
 const BACKUP_PREFIX = 'pre_migration_'
 const BACKUPS_KEPT = 3
+/** Set in the app store while a database that had no site collection is migrated: read by 1798500000_access_published.js. */
+const NEW_INSTALL = 'pinata.newInstall'
 
 /** PocketBase gives the hooks no access to its list of migrations: the folder is read from the command line instead. */
 function migrationsDir(app) {
@@ -66,4 +68,4 @@ function backupBeforeMigrating(app, pending) {
   }
 }
 
-module.exports = { BACKUP_PREFIX, BACKUPS_KEPT, pendingMigrations, backupBeforeMigrating }
+module.exports = { NEW_INSTALL, BACKUP_PREFIX, BACKUPS_KEPT, pendingMigrations, backupBeforeMigrating }
