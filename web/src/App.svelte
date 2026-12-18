@@ -15,10 +15,10 @@
   import Memory from './pages/games/Memory.svelte'
   import Quiz from './pages/games/Quiz.svelte'
   import DressUp from './pages/games/DressUp.svelte'
-  import Login from './admin/Login.svelte'
   import { loadOnce } from './lib/lazy'
-  // Guests never open the backstage: its code loads only for organizers.
+  // Guests never open the backstage: its code and its texts load only for organizers.
   const loadAdmin = () => loadOnce(() => import('./admin/Admin.svelte'))
+  const loadLogin = () => loadOnce(() => import('./admin/Login.svelte'))
   import Gate from './pages/Gate.svelte'
   import { access, checkAccess } from './lib/access.svelte'
   import { spotlight } from './lib/spotlight'
@@ -26,7 +26,7 @@
   import { route, href } from './lib/router.svelte'
   import { site, loadSite } from './lib/site.svelte'
   import { t, applyTheme, themeOf } from './lib/person.svelte'
-  import { g, guestLang } from './i18n/index.svelte'
+  import { g, guestLang, pageLang } from './i18n/index.svelte'
   import { localizeConfig } from './lib/translate'
 
   let starting = $state(false)
@@ -37,6 +37,8 @@
     try {
       if (await checkAccess()) {
         await loadSite()
+        // The preview explains itself to the organizer ("not shown on this page") with the backstage's texts.
+        if (inPreview) await import('./i18n/adminTexts')
         initPreview()
       }
     } finally {
@@ -50,6 +52,9 @@
   const c = $derived(site.record ? withPlaceholders(localizeConfig(site.record.config, guestLang())) : undefined)
   $effect(() => {
     if (site.record) applyTheme(themeOf(site.record.config))
+  })
+  $effect(() => {
+    document.documentElement.lang = pageLang()
   })
   $effect(() => {
     void route.parts
@@ -108,7 +113,7 @@
 {:else if !access.info}
   <div class="page"><p class="muted">{g('common.loading')}</p></div>
 {:else if !access.info.granted && page === 'backstage'}
-  <Login onlogin={start} />
+  {#await loadLogin()}<div class="page"><p class="muted">{g('common.loading')}</p></div>{:then { default: Login }}<Login onlogin={start} />{:catch}<div class="page"><p class="card">{g('app.down')}</p></div>{/await}
 {:else if !access.info.granted}
   <Gate />
 {:else if !c}

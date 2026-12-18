@@ -6,7 +6,7 @@
   import { config, saveConfig, siteImage } from '../lib/site.svelte'
   import { pb } from '../lib/pb'
   import { TEXT_KEYS, fill, defaultText, customText, brandLogo, type TextKey } from '../lib/person.svelte'
-  import { a, bundle, defaultLang, uiLang, LOCALES, type AdminKey, type Locale } from '../i18n/index.svelte'
+  import { a, aIn, bundle, defaultLang, uiLang, LOCALES, type AdminKey, type Locale } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
   import { placeOf, siteLink, type Place } from '../lib/spotlight'
   import { layoutsOf } from '../lib/layout'
@@ -37,11 +37,7 @@
 
   const helpParts = $derived(bundle(lang).grammar.help.split(/(\{[^{}]*\})/))
 
-  function party(key: AdminKey, vars: Record<string, string> = {}): string {
-    const msg = bundle(lang).admin[key]
-    const text = typeof msg === 'function' ? msg(vars) : msg
-    return text.replace(/\{(\w+)\}/g, (match, name: string) => (Object.hasOwn(vars, name) ? vars[name] : match))
-  }
+  const party = (key: AdminKey, vars: Record<string, string> = {}) => aIn(lang, key, vars)
 
   const SAMPLE = { score: 12, moves: 9 }
   let frame = $state<HTMLIFrameElement>()

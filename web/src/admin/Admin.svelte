@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../i18n/adminTexts'
   import { confirmLeave } from '../lib/unsaved.svelte'
   import Notice from './Notice.svelte'
   import Login from './Login.svelte'

@@ -658,6 +658,8 @@ describe('access code', () => {
     assert.equal(short.status, 400, short.text)
     assert.equal(short.json.data.code.code, 'code_too_short')
     assert.match(short.json.data.code.message, /au moins 6 caractères/)
+    const inEnglish = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, lang: 'en', body: { code: 'ab c d' } })
+    assert.match(inEnglish.json.data.code.message, /at least 6 characters/, 'an organizer reads the backstage in a language guests are not offered')
     assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code: 'ab cdef' } })).status, 200)
     await setAccessCode('Confetti 42')
     const created = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: 'abc', salt: 's'.repeat(40) } })

@@ -141,6 +141,13 @@ test.describe('as an organizer', () => {
     await expect(save).toHaveText('Saved ✓')
   })
 
+  test('announces the backstage in the organizer\'s language, not the party\'s', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('party.uiLang', 'fr'))
+    await page.goto('/#/backstage/replies')
+    await expect(page.getByRole('heading', { name: 'Réponses' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')

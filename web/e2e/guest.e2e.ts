@@ -114,6 +114,18 @@ test('plays the quiz to the score', async ({ page }) => {
   await expect(page.getByText('1 / 2')).toBeVisible()
 })
 
+test('loads nothing of the backstage for a guest', async ({ page }) => {
+  const scripts: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Gallery' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect(scripts.length).toBeGreaterThan(0)
+  expect(scripts.filter((path) => /Admin|Login|adminTexts/.test(path))).toEqual([])
+})
+
 test('keeps the chosen language from page to page', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'FR – Français' }).click()
