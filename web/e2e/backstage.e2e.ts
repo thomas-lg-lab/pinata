@@ -79,6 +79,22 @@ test.describe('as an organizer', () => {
     await expect(page.getByLabel('Time zone of the party')).toHaveValue('Asia/Tokyo')
   })
 
+  test('flags two replies under one name and says when a search matches nothing', async ({ page, party }) => {
+    const twin = { firstName: 'Twin', lastName: 'Reply', presence: 'yes', contact: 'twin@example.test' }
+    await party.addReply(twin)
+    await party.addReply({ ...twin, contact: '' })
+    await party.addReply({ firstName: 'Solo', lastName: 'W'.repeat(60), presence: 'yes' })
+    await page.goto('/#/backstage/replies')
+    await expect(page.getByRole('row', { name: /Twin Reply/ })).toHaveCount(2)
+    await expect(page.getByText('Same name or contact as another reply')).toHaveCount(2)
+
+    const box = page.getByRole('region', { name: 'Replies' })
+    expect(await box.evaluate((el) => el.querySelector('table')!.scrollWidth <= Math.max(el.clientWidth, 820))).toBe(true)
+
+    await page.getByLabel('Search for a guest').fill('nobody-by-that-name')
+    await expect(page.getByText('No reply matches this search.')).toBeVisible()
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')

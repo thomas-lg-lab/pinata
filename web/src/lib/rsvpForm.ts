@@ -91,6 +91,16 @@ export function cleanFormQuestion(q: FormQuestion): FormQuestion {
   return out
 }
 
+/** `q` with the options it lost since `saved` remembered by their text; one that came back is forgotten again. */
+export function withRetired(q: FormQuestion, saved: FormQuestion | undefined): FormQuestion {
+  if (!saved) return q
+  const current = new Set(optionIdsOf(q))
+  const retired = { ...saved.retired, ...Object.fromEntries(optionIdsOf(saved).map((id, i) => [id, saved.options[i]])) }
+  for (const id of Object.keys(retired)) if (current.has(id)) delete retired[id]
+  const { retired: _, ...rest } = q
+  return Object.keys(retired).length ? { ...rest, retired } : rest
+}
+
 /** The form as guests will get it once saved: questions cleaned, and those without a label left out since saving refuses them. */
 export function previewForm(form: FormItem[]): FormItem[] {
   return form.flatMap((i): FormItem[] => {
@@ -117,11 +127,11 @@ export function answersById(questions: FormQuestion[], answers: Record<string, s
   return out
 }
 
-/** An answer whose option was removed since shows as it was stored: its id, or its text for an older one. */
+/** An answer whose option was removed since shows the text the option had, or as it was stored when that is unknown. */
 export function answerText(q: FormQuestion, value: string | boolean | undefined, yes: string, no: string): string {
   if (value === undefined || value === '') return ''
   if (q.type === 'yesno') return value === true ? yes : value === false ? no : ''
   const id = optionId(q, value)
   const i = q.type === 'choice' && typeof id === 'string' ? optionIdsOf(q).indexOf(id) : -1
-  return i === -1 ? String(value) : q.options[i]
+  return i === -1 ? (q.retired?.[String(id)] ?? String(value)) : q.options[i]
 }

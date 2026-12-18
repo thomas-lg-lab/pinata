@@ -21,3 +21,19 @@ export function trackSubscription(subscription: Promise<() => unknown>, onFail: 
     },
   }
 }
+
+/**
+ * Calls `reload` when the page may have missed realtime events: the SDK reconnects by itself after a sleep or a lost
+ * network, but the events sent meanwhile are not replayed. Returns what stops listening.
+ */
+export function onReturn(reload: () => void): () => void {
+  const seen = () => {
+    if (document.visibilityState === 'visible') reload()
+  }
+  document.addEventListener('visibilitychange', seen)
+  window.addEventListener('online', reload)
+  return () => {
+    document.removeEventListener('visibilitychange', seen)
+    window.removeEventListener('online', reload)
+  }
+}

@@ -133,8 +133,9 @@ export interface FormBlock { kind: 'block'; id: FormBlockId; on: boolean }
 /**
  * `optionIds` lines up with `options`. A choice answer is stored as the option's id, so renaming an option, or
  * changing the main language, leaves the answers already given where they were.
+ * `retired` keeps the text of the options removed since, by id, so the answers given to them stay readable.
  */
-export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; optionIds?: string[]; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
+export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; optionIds?: string[]; retired?: Record<string, string>; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
 export type FormItem = FormBlock | FormQuestion
 
 export type Era = string

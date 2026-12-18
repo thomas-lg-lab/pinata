@@ -171,6 +171,8 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'replies.deleteLabel': 'Delete {name}’s reply',
   'replies.deleteConfirm': 'Permanently delete the reply from {name}?',
   'replies.empty': 'No replies yet.',
+  'replies.noMatch': 'No reply matches this search.',
+  'replies.twin': 'Same name or contact as another reply',
   'replies.diets': 'Allergies and diets',
   'replies.nothing': 'Nothing to report.',
   'replies.lodgingCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) === 1 ? 'needs' : 'need'} a bed`,

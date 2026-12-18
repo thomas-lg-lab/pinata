@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { trackSubscription } from '../lib/subscription'
+  import { onReturn, trackSubscription } from '../lib/subscription'
   import { copyText } from '../lib/clipboard'
   import { notify } from '../lib/notify.svelte'
   import { brandName } from '../lib/person.svelte'
@@ -34,6 +34,19 @@
   let liveOff = $state(false)
   const live = trackSubscription(pb.collection('rsvps').subscribe('*', () => void load()), () => (liveOff = true))
   onDestroy(live.close)
+  // PB_CONNECT also fires on the first connection: one more load then, for a list that is right after every reconnection.
+  const reconnected = trackSubscription(pb.realtime.subscribe('PB_CONNECT', () => void load()), () => {})
+  onDestroy(reconnected.close)
+  onDestroy(onReturn(() => void load()))
+
+  const key = (text: string) => text.trim().toLowerCase()
+  /** Replies sharing a full name or a contact: often one guest who replied twice, sometimes two people of one household. */
+  const twins = $derived.by(() => {
+    const seen = new Map<string, number>()
+    const marks = (r: RsvpRecord) => [`n:${key(`${r.firstName} ${r.lastName}`)}`, `c:${key(r.contact)}`].filter((mark) => mark.length > 2)
+    for (const r of rows) for (const mark of marks(r)) seen.set(mark, (seen.get(mark) ?? 0) + 1)
+    return new Set(rows.filter((r) => marks(r).some((mark) => seen.get(mark)! > 1)).map((r) => r.id))
+  })
 
   const has: Record<FormBlockId, (r: RsvpRecord) => boolean> = {
     guests: (r) => r.guests > 0 || !!r.guestNames,
@@ -182,7 +195,9 @@
 </div>
 
 <div class="table-wrap">
-<div class="table-box">
+<!-- A keyboard user scrolls the wide table only if its scrolling box takes focus. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="table-box" role="region" aria-label={a('nav.replies')} tabindex="0">
   <table>
     <thead>
       <tr>
@@ -199,7 +214,7 @@
     <tbody>
       {#each visible as r (r.id)}
         <tr>
-          <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}</th>
+          <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}{#if twins.has(r.id)}<small class="twin">{a('replies.twin')}</small>{/if}</th>
           <td data-label={a('replies.colReply')}><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
           {#if showLang}<td data-label={a('replies.lang')} class:none={!r.lang}>{r.lang?.toUpperCase() ?? ''}</td>{/if}
           {#if showGuests}<td data-label={a('replies.colGuests')} class:none={!r.guests && !r.guestNames}>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
@@ -210,7 +225,7 @@
           <td class="row-actions"><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
         </tr>
       {:else}
-        <tr><td colspan={columns} class="empty">{a('replies.empty')}</td></tr>
+        <tr><td colspan={columns} class="empty">{rows.length ? a('replies.noMatch') : a('replies.empty')}</td></tr>
       {/each}
     </tbody>
   </table>
@@ -221,8 +236,8 @@
   {#if showDiet}
     <section class="card">
       <h2>{a('replies.diets')}</h2>
-      {#if diets.length === 0}<p class="muted">{a('replies.nothing')}</p>{/if}
-      <ul>{#each diets as r}<li><b>{r.firstName}</b>{a('common.colon')}{r.diet}</li>{/each}</ul>
+      {#if diets.length === 0}<p class="muted">{a('replies.nothing')}</p>
+      {:else}<ul>{#each diets as r}<li><b>{r.firstName}</b>{a('common.colon')}{r.diet}</li>{/each}</ul>{/if}
     </section>
   {/if}
   {#if showLodging || showCarpool}
@@ -239,8 +254,8 @@
       <h2>{q.label}</h2>
       {#if q.type === 'text'}
         {@const given = rows.filter((r) => answer(q, r))}
-        {#if given.length === 0}<p class="muted">{a('replies.nothing')}</p>{/if}
-        <ul>{#each given as r}<li><b>{r.firstName}</b>{a('common.colon')}{answer(q, r)}</li>{/each}</ul>
+        {#if given.length === 0}<p class="muted">{a('replies.nothing')}</p>
+        {:else}<ul>{#each given as r}<li><b>{r.firstName}</b>{a('common.colon')}{answer(q, r)}</li>{/each}</ul>{/if}
       {:else}
         <ul>{#each tally(q) as t}<li><b>{t.label}</b>{a('common.colon')}{t.n}</li>{/each}</ul>
       {/if}
@@ -250,7 +265,7 @@
   <section class="card sun">
     <h2>{a('replies.playlist')}</h2>
     <p>{a('replies.songs', { n: songs.length })}</p>
-    <ul>{#each songs as r}<li>{songLine(r)} <small>({r.firstName})</small></li>{/each}</ul>
+    {#if songs.length}<ul>{#each songs as r}<li>{songLine(r)} <small>({r.firstName})</small></li>{/each}</ul>{/if}
     {#if songs.length}<button class="btn small" type="button" onclick={copyPlaylist}>{playlistCopied ? a('replies.playlistCopied') : a('replies.copyPlaylist')}</button>{/if}
   </section>
   {/if}
@@ -281,8 +296,9 @@
   tbody tr:last-child > * { border-bottom: 0; }
   th:first-child, td:first-child { padding-left: 18px; }
   small { display: block; color: var(--ink-soft); font-weight: 400; }
-  tbody th { white-space: nowrap; }
-  tbody th small { white-space: normal; }
+  th, td, li { overflow-wrap: anywhere; }
+  tbody th { min-width: 140px; }
+  .twin { color: var(--ink); font-weight: 700; }
   .tag { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
   .tag.yes { background: var(--pink); }
   .tag.maybe { background: var(--sun); }

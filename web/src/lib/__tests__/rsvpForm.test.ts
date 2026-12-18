@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, optionId, optionIdsOf, previewForm, questionsOf, withOptions } from '../rsvpForm'
+import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, optionId, optionIdsOf, previewForm, questionsOf, withOptions, withRetired } from '../rsvpForm'
 import type { FormItem, FormQuestion, SiteConfig } from '../types'
 
 const cfg = (form?: FormItem[]) => ({ rsvp: { maybe: true, form } }) as unknown as Pick<SiteConfig, 'rsvp'>
@@ -129,5 +129,23 @@ describe('previewForm', () => {
     const shown = previewForm([block, choice, unnamed])
     expect(shown).toHaveLength(2)
     expect(shown).toMatchObject([block, { ...choice, label: 'Menu', options: ['Fish', 'Veggie'] }])
+  })
+})
+
+describe('withRetired', () => {
+  const saved: FormQuestion = { kind: 'question', id: 'q', type: 'choice', label: 'Menu', options: ['Meat', 'Fish'], optionIds: ['a', 'b'], comingOnly: false }
+
+  it('remembers the text of a removed option, so its answers stay readable', () => {
+    const edited = withRetired({ ...saved, options: ['Meat'], optionIds: ['a'] }, saved)
+    expect(edited.retired).toEqual({ b: 'Fish' })
+    expect(answerText(edited, 'b', 'yes', 'no')).toBe('Fish')
+    const later = withRetired({ ...edited, options: ['Meat', 'Veggie'], optionIds: ['a', 'c'], retired: undefined }, edited)
+    expect(later.retired).toEqual({ b: 'Fish' })
+  })
+
+  it('keeps nothing for a question that lost no option, and forgets an option that came back', () => {
+    expect('retired' in withRetired(saved, saved)).toBe(false)
+    expect('retired' in withRetired(saved, undefined)).toBe(false)
+    expect('retired' in withRetired(saved, { ...saved, options: ['Meat'], optionIds: ['a'], retired: { b: 'Fish' } })).toBe(false)
   })
 })

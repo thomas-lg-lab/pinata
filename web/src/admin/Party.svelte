@@ -8,7 +8,7 @@
   import { config, saveConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
   import { errorMessage } from '../lib/pb'
-  import { formOf, cleanFormQuestion, previewForm } from '../lib/rsvpForm'
+  import { formOf, cleanFormQuestion, previewForm, questionsOf, withRetired } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
@@ -89,8 +89,9 @@
   async function save() {
     saving = true
     error = ''
+    const savedQuestions = questionsOf(config()!)
     const form = $state.snapshot(draft.rsvp.form ?? []).map((i) =>
-      i.kind === 'question' ? cleanFormQuestion(i) : i,
+      i.kind === 'question' ? withRetired(cleanFormQuestion(i), savedQuestions.find((q) => q.id === i.id)) : i,
     )
     const invalid = form.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
       : form.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
