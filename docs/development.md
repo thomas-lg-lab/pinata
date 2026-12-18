@@ -62,7 +62,8 @@ cd web && npm run e2e
 The API tests start PocketBase on a free port with a temporary data folder, a stand-in identity
 provider and no SMTP. They use `pb/pocketbase` (or `PB_BIN`) and, for the share-page tests, a built
 `web/`. Set `PINATA_TEST_LOG=/some/file` to keep the server's debug log. CI runs all of this, plus an
-image build, on every push.
+image build, on every pull request and on `main`. Building the image locally needs BuildKit (`docker buildx`,
+or a recent Docker where it is the default builder): the legacy builder stops at the first `FROM`.
 
 `npm run lint` (ESLint, `web/eslint.config.js`) covers `web/src` and `web/e2e`. It refuses a promise nobody waits for:
 `await` it, or write `void load()` when the function handles its own errors.

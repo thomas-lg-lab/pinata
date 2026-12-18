@@ -40,7 +40,7 @@ carries the fixes yet.
 | CVE-2026-78661 (high), CVE-2026-97045 | `x/net/html` | PocketBase parses HTML in two places: to turn a mail into plain text, and for the `:excerpt` field modifier, which anyone allowed to read a collection can ask for. Pinata's mails are its own templates with guest values escaped, and every text field a guest can write is capped at 2,000 characters, too short for the quadratic slowdown to matter. Nothing is rendered from the parse, so the XSS does not apply. |
 | CVE-2026-97048, CVE-2026-97049 | Go `mime`, multipart parsing | Reachable through photo uploads, behind the access code when one is set, and bounded by the request size limit. The risk is memory pressure, not data access. |
 | CVE-2026-97054 | Go `net/http` | Needs a handler that reads the body while writing the response; PocketBase reads first. |
-| CVE-2026-97044, -97047, -97050, -97053 | Go `net/http` client, IDNA | The server is a client only to the OIDC provider, the SMTP server and the backup bucket, all chosen by the organizer. |
+| CVE-2026-97044, -97047, -97050, -97053 | Go `net/http` client, IDNA | The server is a client only to the OIDC provider and the SMTP server, both chosen by the organizer. |
 | GO-2026-5932 | `x/crypto/openpgp` | Not linked into the binary: the module is a dependency, the package is not used. |
 
 If one of these becomes reachable, the way out is to build PocketBase in the Dockerfile with a fixed

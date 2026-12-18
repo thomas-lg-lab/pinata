@@ -8,7 +8,7 @@
 - **Merging is not releasing.** `main` publishes `ghcr.io/thomas-lg-lab/pinata:edge`; a published release
   (Release Drafter, `v*` tag) publishes `X.Y.Z` and `latest`. A party runs `latest` or a pinned version
   (docs/deploy.md).
-- **Shared workflows.** The image, releases, registry cleanup and PR conventions call the reusable workflows of `thomas-lg-lab/.github` at a version tag;
+- **Shared workflows.** The image, releases, registry cleanup and PR conventions call the reusable workflows of `thomas-lg-lab/.github`, pinned to the commit of a version tag;
   change it there, not here.
 - **PR titles follow Conventional Commits** (`type(scope): summary`, commitlint types, `!` for a breaking
   change): checked by the required `conventions / title` check; the label comes from it.
