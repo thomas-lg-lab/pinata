@@ -2,7 +2,7 @@
 import { after, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:net'
-import { cleanUp, freePort, startServer } from './helpers.mjs'
+import { cleanUp, freePort, openSite, startServer } from './helpers.mjs'
 
 after(cleanUp)
 
@@ -52,6 +52,7 @@ describe('the mail with the reply link', () => {
     const mail = await mailServer(silence)
     after(mail.close)
     const server = await startServer({ env: { APP_URL: 'https://party.example.test', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(mail.port), SMTP_SENDER: 'party@example.test' } })
+    await openSite(server)
     const reply = (contact) => fetch(server.base + '/api/party/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firstName: 'Lou', presence: 'yes', contact }) }).then((res) => res.json())
     const started = Date.now()
     const tokens = []
@@ -78,6 +79,7 @@ describe('the mail with the reply link', () => {
     const mail = await mailServer(0)
     after(mail.close)
     const server = await startServer({ env: { APP_URL: 'https://party.example.test', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(mail.port), SMTP_SENDER: 'party@example.test' } })
+    await openSite(server)
     const reply = (contact) => fetch(server.base + '/api/party/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firstName: 'Lou', presence: 'yes', contact }) })
     assert.equal((await reply('lou@example.test')).status, 200)
     assert.equal((await reply('not an address')).status, 200)

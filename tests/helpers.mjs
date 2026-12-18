@@ -62,3 +62,10 @@ export async function startServer({ dataDir = tempDir(), hooksDir = join(root, '
   const token = auth.ok ? (await auth.json()).token : null
   return { base, token, output: () => output, stop: () => server.kill() }
 }
+
+/** A new install is closed to guests: tests that play a guest open it, as an organizer would. */
+export async function openSite({ base, token }) {
+  const access = (await (await fetch(base + '/api/collections/access/records', { headers: { Authorization: token } })).json()).items[0]
+  const res = await fetch(`${base}/api/collections/access/records/${access.id}`, { method: 'PATCH', headers: { Authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify({ published: true }) })
+  assert.equal(res.status, 200, await res.text())
+}

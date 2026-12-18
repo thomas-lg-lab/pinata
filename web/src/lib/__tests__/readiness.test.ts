@@ -1,7 +1,7 @@
 import { ClientResponseError } from 'pocketbase'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const server = vi.hoisted(() => ({ rsvps: 0, failing: '', accessStatus: 0, signedIn: true }))
+const server = vi.hoisted(() => ({ rsvps: 0, failing: '', accessStatus: 0, published: true, signedIn: true }))
 
 vi.mock('../pb', () => ({
   isOrganizer: () => server.signedIn,
@@ -14,7 +14,7 @@ vi.mock('../pb', () => ({
       },
       getFirstListItem: async () => {
         if (server.accessStatus) throw new ClientResponseError({ status: server.accessStatus })
-        return { code: ' Confetti 42 ' }
+        return { id: 'a1', code: ' Confetti 42 ', published: server.published }
       },
     }),
   },
@@ -30,7 +30,7 @@ const { loadChecks } = await import('../readiness')
 const ok = async (id: string) => (await loadChecks()).find((x) => x.id === id)?.ok
 
 describe('loadChecks', () => {
-  beforeEach(() => Object.assign(server, { rsvps: 0, failing: '', accessStatus: 0, signedIn: true }))
+  beforeEach(() => Object.assign(server, { rsvps: 0, failing: '', accessStatus: 0, published: true, signedIn: true }))
 
   it('refuses to check once the session has expired, when the server answers empty lists', async () => {
     server.signedIn = false
@@ -51,5 +51,14 @@ describe('loadChecks', () => {
     expect(await ok('access')).toBe(false)
     server.accessStatus = 500
     await expect(loadChecks()).rejects.toThrow()
+  })
+
+  it('reports a site closed to guests, and one whose access settings are missing, as closed', async () => {
+    expect(await ok('published')).toBe(true)
+    server.published = false
+    expect(await ok('published')).toBe(false)
+    server.published = true
+    server.accessStatus = 404
+    expect(await ok('published')).toBe(false)
   })
 })

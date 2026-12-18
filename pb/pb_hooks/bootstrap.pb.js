@@ -12,9 +12,28 @@ onBootstrap((e) => {
     throw new Error('The data volume is mounted at /pb/pb_data, but the image now reads /data: mount it at /data instead (docs/deploy.md, Upgrades).')
   }
   e.next()
+  const { NEW_INSTALL, pendingMigrations, backupBeforeMigrating } = require(`${__hooks}/lib/migrations.js`)
+  // Only PocketBase's own migrations have run at this point: the party's are still to come, and are applied to the
+  // only copy of the data unless it is backed up here. A folder that cannot be listed counts as something to apply.
+  const freshInstall = !e.app.hasTable('site')
+  if (!freshInstall) {
+    const pending = pendingMigrations(e.app)
+    if (pending === null || pending.length > 0) {
+      backupBeforeMigrating(e.app, pending)
+    }
+  }
   // On a fresh database the serve command applies migrations only after bootstrap,
-  // so the collections configured below would not exist yet.
-  e.app.runAllMigrations()
+  // so the collections configured below would not exist yet. A new install starts with placeholder content and a
+  // working reply form: the migration that brings the opening switch reads this flag and leaves it closed, in the
+  // same transaction, so that a start dying right after migrating cannot leave it open.
+  if (freshInstall) {
+    e.app.store().set(NEW_INSTALL, true)
+  }
+  try {
+    e.app.runAllMigrations()
+  } finally {
+    e.app.store().remove(NEW_INSTALL)
+  }
   const { env, readSecret, appUrl, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { oidcProvider } = require(`${__hooks}/lib/oidc.js`)
   const { accessRecord } = require(`${__hooks}/lib/access.js`)
@@ -132,8 +151,9 @@ onBootstrap((e) => {
       const access = new Record(e.app.findCollectionByNameOrId('access'))
       access.set('code', '')
       access.set('salt', $security.randomString(40))
+      access.set('published', false)
       e.app.save(access)
-      log.warn(e.app, 'The access code record was missing and has been recreated, without a code.')
+      log.warn(e.app, 'The access code record was missing and has been recreated, without a code and closed to guests: an organizer opens the site from the backstage.')
     }
   } catch (err) {
     log.error(e.app, 'Could not check the access code record; the gate stays closed to guests.', { error: err })

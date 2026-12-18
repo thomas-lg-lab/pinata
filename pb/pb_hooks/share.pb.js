@@ -18,8 +18,8 @@ routerUse((e) => {
 // Link previews (WhatsApp, Messenger…) never run the app's JavaScript,
 // so the page title and share tags are written into the HTML on the server.
 routerAdd('GET', '/{$}', (e) => {
-  const { accessRecord, codeRequired } = require(`${__hooks}/lib/access.js`)
-  const { siteConfig, langOf, text } = require(`${__hooks}/lib/texts.js`)
+  const { accessRecord, codeRequired, isPublished } = require(`${__hooks}/lib/access.js`)
+  const { LANGS, siteConfig, langOf, text } = require(`${__hooks}/lib/texts.js`)
   const { escapeHtml } = require(`${__hooks}/lib/html.js`)
   const { appUrl } = require(`${__hooks}/lib/env.js`)
   const site = siteConfig(e.app)
@@ -32,8 +32,14 @@ routerAdd('GET', '/{$}', (e) => {
     description: escapeHtml(text(config, 'share.description')),
     themeColor: /^#[0-9a-fA-F]{6}$/.test(theme.ink || '') ? theme.ink : '#1B1033',
   }
-  const gated = codeRequired(accessRecord(e.app))
-  if (gated) {
+  const record = accessRecord(e.app)
+  const closed = !isPublished(record)
+  const gated = closed || codeRequired(record)
+  if (closed) {
+    meta.title = escapeHtml(LANGS[langOf(config)].messages.siteClosedTitle)
+    meta.ogTitle = meta.title
+    meta.description = escapeHtml(LANGS[langOf(config)].messages.siteClosed)
+  } else if (gated) {
     meta.title = escapeHtml(text(config, 'gate.title'))
     meta.ogTitle = meta.title
     meta.description = escapeHtml(text(config, 'gate.text'))

@@ -25,6 +25,15 @@ provenance:
 The [releases page](https://github.com/thomas-lg-lab/pinata/releases) lists the published versions. If none is
 published there (a draft does not count), `latest` does not exist yet: use `edge`, here and in `compose.yaml`.
 
+Run a pinned version (`X.Y.Z`) for a party. With `latest` or `edge`, any `docker compose pull` (or an update tool
+such as Watchtower or Unraid's "update all") upgrades the site and applies its migrations to your data whenever it
+happens, a week before the party included. `compose.yaml` reads the version from `PINATA_VERSION` in `.env`, and
+falls back to `latest` without it:
+
+```bash
+PINATA_VERSION=1.2.3
+```
+
 ```bash
 docker pull ghcr.io/thomas-lg-lab/pinata:latest
 ```
@@ -72,6 +81,12 @@ Both commands below run the container with a read-only root filesystem, no Linux
 escalation: PocketBase only writes to `/data` and to a 256 MB `/tmp` in memory. Drop an option only if your host
 refuses it (for example `pids_limit` on rootless podman with cgroup v1).
 
+They also cap the container at 1 GB of memory and 2 CPUs. These are estimates, not measurements: they keep a
+runaway from taking the host down and leave a party of a few hundred guests room to spare. The memory covers the
+`/tmp` above, which counts against it (up to 256 MB of uploads in transit), and the thumbnails PocketBase makes
+from photos, a few at a time and each tens of MB while it is decoded. If the container log or `docker inspect`
+shows it was killed for memory (`OOMKilled`), raise the memory.
+
 If you start it with a command of your own (a Kubernetes `args:`, a custom Docker command), keep the
 flags of the image's `CMD`: `--automigrate=false` and `--indexFallback=false` are part of how it works.
 
@@ -86,15 +101,22 @@ Or directly:
 ```bash
 docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.1:8080:8080 -v pinata-data:/data \
   --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 \
-  ghcr.io/thomas-lg-lab/pinata:latest
+  --memory 1g --cpus 2 \
+  ghcr.io/thomas-lg-lab/pinata:1.2.3
 ```
 
 On Unraid, the Docker template has no field for these: paste them into **Extra Parameters** (advanced view):
-`--read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256`.
+`--read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 --memory 1g --cpus 2`,
+and set the repository to a pinned version (`ghcr.io/thomas-lg-lab/pinata:1.2.3`).
 
 The container listens on port 8080 and answers `/healthz`, without the access code: 200, or 503 when the server's generated texts
 (`pb_hooks/lib/i18n.js`) are missing, which fails every page. Docker uses it as
-a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
+a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format. A start that backs up before migrating (see
+[Upgrades](#upgrades)) listens only once the backup is written: give a liveness probe enough delay for it.
+
+A new install is **closed to guests**: whoever opens the link sees a "Coming soon" page, code or not, and nothing
+of the placeholder party behind it. Organizers open it from the backstage once the party is ready (see
+[Then](#then)).
 
 Under Kubernetes, the same holds: a read-only root filesystem works as long as `/data` and `/tmp` are
 writable. Secrets mounted as files are read through the `_FILE` variables (see Configure).
@@ -180,6 +202,9 @@ Login attempts are limited to 10 a minute per IP.
 
 - Fill in the party from the backstage. The **Before sending** tab lists what is still missing, and
   gives a ready-to-paste invitation once everything is set.
+- Open the site to guests: **Open the site** in that tab, or **Site open to guests** in **Look and access**.
+  Until then guests see a "Coming soon" page. The same box closes it again, for guests who already entered the
+  code too.
 - Set an access code in **Look and access** if the link may travel beyond your guests.
 - Set `PARTY_DISABLE_ADMIN_UI=1` once you no longer need the PocketBase admin, or block `/_/` at
   the proxy. Organizers never need it. Backups on demand, restores in place and PocketBase's own logs
@@ -212,6 +237,9 @@ private.
 PocketBase logs a failed backup in its own logs (admin › Logs), not in `docker logs`: once the
 copies are set up, check that a fresh zip arrives the next morning.
 
+A start that has migrations to apply also writes a `pre_migration_<date>.zip` there first (see
+[Upgrades](#upgrades)). The last 3 of these are kept, apart from the `BACKUP_KEEP` nightly ones.
+
 ### Restoring
 
 1. Take the zip from your copy, from `/data/backups`, or from the PocketBase admin
@@ -226,14 +254,13 @@ until the restored one works.
 
 ### Rolling back an upgrade
 
-Migrations only move forward. To go back to the previous version, restore the backup taken before
-the upgrade into an empty volume and start the previous image tag on it. Starting an older image on
-data a newer one has migrated is not supported.
+Migrations only move forward. To go back to the previous version, restore the `pre_migration_<date>.zip` the
+upgrade wrote (or a backup taken before it) into an empty volume, following the steps above, and start the
+previous image tag on it. Starting an older image on data a newer one has migrated is not supported.
 
 ## Upgrades
 
-Back up first (Settings › Backups › New backup, or wait for the nightly one), then pull the new image
-and restart:
+Read the release notes, set `PINATA_VERSION` in `.env` to the new version, then pull it and restart:
 
 ```bash
 docker compose pull
@@ -242,7 +269,21 @@ docker compose up -d
 
 With your own build, `git pull` then `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
-New migrations apply on start.
+New migrations apply on start. Before applying them, the start writes `/data/backups/pre_migration_<date>.zip`,
+the data as it was, and the container log says so (`WARNING Backed up the data before applying new migrations`).
+It takes as long as a backup of the whole volume, photos included, and the site answers only after it. If the
+backup fails (a full disk, a `/data/backups` the container cannot write), nothing is migrated and the container
+stops with the reason in its log: fix it and start again. Leave room for it: while it is written, the disk needs
+about twice the size of `/data` free (PocketBase zips into `/data/.pb_temp_to_delete`, then copies the zip into
+`/data/backups`), and the last three of these zips stay there. The zip sits on the same disk as the data, so copy it
+elsewhere as well, like the nightly ones. PocketBase's own migrations, which come with a new PocketBase version,
+run before the site's hooks and are not covered: a backup of your own before upgrading still covers them.
+
+### To the version that starts new installs closed
+
+A party that already exists keeps working as it did, open to anyone with the link or behind its code: the
+upgrade marks it open. Only a new, empty volume starts closed. Going back to an older version keeps a closed site
+out of reach by giving it a new random access code, in place of its own if it had one, readable in **Look and access**.
 
 ### From an image that used port 8090 and `/pb/pb_data`
 

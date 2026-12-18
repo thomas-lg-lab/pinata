@@ -19,12 +19,18 @@ async function count(collection: string, filter = ''): Promise<number> {
   return pb.collection(collection).getList(1, 1, { filter, fields: 'id' }).then((r) => r.totalItems)
 }
 
-/** The code guests need, or '' when there is none. Any other failure is thrown: a check must not pass or fail on a guess. */
-export async function accessCode(): Promise<string> {
+export type Access = { id: string; code: string; published: boolean }
+
+/**
+ * The code guests need ('' when there is none) and whether the site is open. A missing record keeps guests out, as the
+ * server does. Any other failure is thrown: a check must not pass or fail on a guess.
+ */
+export async function accessSettings(): Promise<Access> {
   try {
-    return (await pb.collection('access').getFirstListItem<{ code: string }>('')).code.trim()
+    const r = await pb.collection('access').getFirstListItem<Access>('')
+    return { id: r.id, code: r.code.trim(), published: r.published }
   } catch (err) {
-    if (err instanceof ClientResponseError && err.status === 404) return ''
+    if (err instanceof ClientResponseError && err.status === 404) return { id: '', code: '', published: false }
     throw err
   }
 }
@@ -35,7 +41,7 @@ export async function loadChecks(): Promise<Check[]> {
   // Once the session has expired, the server answers these lists empty instead of refusing them: zero replies would pass.
   if (!isOrganizer()) throw new Error('signed out')
   const [access, published, replies, scores] = await Promise.all([
-    accessCode(),
+    accessSettings(),
     count('photos', 'status = "approved"'),
     count('rsvps'),
     count('scores'),
@@ -45,7 +51,8 @@ export async function loadChecks(): Promise<Check[]> {
   const quizOk = playableQuiz(c).length > 0
 
   return [
-    check('access', 'required', access !== '', 'appearance', { code: access }),
+    check('published', 'required', access.published, 'appearance'),
+    check('access', 'required', access.code !== '', 'appearance', { code: access.code }),
     check('person', 'required', !!c.person.name.trim() && c.person.age > 0, 'appearance'),
     check('eventDate', 'required', !!c.eventDate, 'party'),
     check('essentials', 'required', essentials.length === 0, 'party', { list: essentials.join(', ') }),

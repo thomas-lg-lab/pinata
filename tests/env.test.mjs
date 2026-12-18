@@ -3,7 +3,7 @@ import { after, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { cpSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { cleanUp, root, startServer, tempDir } from './helpers.mjs'
+import { cleanUp, openSite, root, startServer, tempDir } from './helpers.mjs'
 
 after(cleanUp)
 
@@ -73,6 +73,7 @@ describe('wrong environment variables', () => {
 
   it('counts the per-address ceiling on the address the proxy passes in TRUSTED_IP_HEADER', async () => {
     const server = await startServer({ env: { TRUSTED_IP_HEADER: 'X-Real-IP' } })
+    await openSite(server)
     const enter = async (ip) => (await fetch(server.base + '/api/party/access', { method: 'POST', headers: { 'X-Real-IP': ip } })).status
     const statuses = []
     for (let i = 0; i < 11; i++) statuses.push(await enter('203.0.113.1'))

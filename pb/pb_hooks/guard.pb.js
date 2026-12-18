@@ -54,8 +54,10 @@ routerUse((e) => {
   if (hasAccess(e)) {
     return e.next()
   }
+  // A file token goes where a header cannot: an <img>, or a backup the PocketBase admin downloads. PocketBase then
+  // checks it is allowed to read that file; here it only has to be a real token.
   const fileToken = e.request.url.query().get('token')
-  if (path.indexOf('/api/files/') === 0 && fileToken) {
+  if ((path.indexOf('/api/files/') === 0 || path.indexOf('/api/backups/') === 0) && fileToken) {
     try {
       e.app.findAuthRecordByToken(fileToken, 'file')
       return e.next()

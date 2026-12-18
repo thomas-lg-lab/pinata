@@ -190,6 +190,30 @@ test.describe('as an organizer', () => {
     await expect(page.getByRole('heading', { name: 'Replies', level: 1 })).toBeVisible()
   })
 
+  test('opens a closed site from the checklist, and a guest then gets in', async ({ page, party, browser }) => {
+    await party.setAccess({ published: false })
+    const guest = await browser.newPage({ storageState: party.guest })
+    try {
+      await guest.goto('/')
+      await expect(guest.getByRole('heading', { name: 'Coming soon…', level: 1 })).toBeVisible()
+      await expect(guest.getByRole('textbox')).toHaveCount(0)
+
+      page.on('dialog', (dialog) => void dialog.accept())
+      await page.goto('/#/backstage/checklist')
+      await expect(page.getByText('The site is closed: guests see a “Coming soon” page', { exact: false })).toBeVisible()
+      await page.getByRole('button', { name: 'Open the site' }).click()
+      await expect(page.getByRole('button', { name: 'Open the site' })).toHaveCount(0)
+      expect((await party.list('access'))[0].published).toBe(true)
+
+      await guest.reload()
+      await expect(guest.getByRole('heading', { name: 'Coming soon…', level: 1 })).toHaveCount(0)
+      await expect(guest.getByRole('link', { name: /reply/i }).first()).toBeVisible()
+    } finally {
+      await party.setAccess({ published: true })
+      await guest.close()
+    }
+  })
+
   test('names each reorder arrow after its item and writes the invitation in a chosen language', async ({ page }) => {
     await page.goto('/#/backstage/party')
     await expect(page.getByRole('button', { name: 'Move Drinks up' })).toBeVisible()

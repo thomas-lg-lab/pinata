@@ -3,7 +3,9 @@
 # To run your own build instead: docker compose -f compose.yaml -f compose.build.yaml up -d --build
 services:
   pinata:
-    image: ghcr.io/thomas-lg-lab/pinata:latest
+    # Set PINATA_VERSION in .env to a release (X.Y.Z): with latest, a `docker compose pull` can bring migrations you
+    # did not choose. A start that has migrations to apply backs up /data first (docs/deploy.md, Upgrades).
+    image: ghcr.io/thomas-lg-lab/pinata:${PINATA_VERSION:-latest}
     restart: unless-stopped
     env_file: .env
     ports:
@@ -21,6 +23,12 @@ services:
     security_opt:
       - no-new-privileges:true
     pids_limit: 256
+    # Estimates, not measurements: they keep a runaway from taking the host down, and leave a party room to spare.
+    # Memory counts the /tmp above (up to 256 MB of uploads in transit) and the thumbnails PocketBase makes from
+    # photos, a few at a time, each tens of MB while it is decoded. Two CPUs keep the host responsive while it makes
+    # them or zips a backup. Raise both if the container log shows it was killed for memory.
+    mem_limit: 1g
+    cpus: 2
 
 volumes:
   pinata-data:
