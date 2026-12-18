@@ -28,6 +28,10 @@ onBootstrap((e) => {
   e.app.save(organizers)
 
   const settings = e.app.settings()
+  // PocketBase's defaults store every request for 5 days with the caller's address, and the log travels in each
+  // backup. Only failed requests and server problems are kept, without addresses: enough to see what went wrong.
+  settings.logs.logIP = false
+  settings.logs.minLevel = 4
   // A value PocketBase refuses would stop the start, and a container that restarts on failure then loops with an
   // error that names a setting, not the variable: the feature is turned off instead, and the log says which one.
   // Each step saves on its own, and undoes all it wrote: a refused value left in memory would fail every later save.

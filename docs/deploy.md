@@ -269,8 +269,8 @@ What the site keeps about guests, all of it in the `/data` volume:
   an organizer publishes it. Photos re-encoded by the site carry no location data; one sent straight to the
   API keeps what the file held.
 - **Scores**, with the name they typed, visible to other guests unless an organizer hides them.
-- **Request log**: by default PocketBase keeps 5 days of requests, with the caller's IP address and the
-  address asked for, which includes a guest's reply link when they open it. Superusers alone read it.
+- **Request log**: for 5 days, the requests the server refused and its own warnings, without the caller's IP
+  address. A guest's reply link is never part of it. Superusers alone read it.
 
 Deleting a reply, a photo or a score in the backstage removes it from the site at once. It stays in the
 automatic backups until the last `BACKUP_KEEP` of them no longer hold it, and in every backup made by hand

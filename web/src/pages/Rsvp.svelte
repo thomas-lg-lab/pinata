@@ -31,7 +31,7 @@
   $effect(() => {
     if (!token) return
     loading = true
-    pb.send<Rsvp>(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'GET' })
+    pb.send<Rsvp>('/api/party/rsvp/mine', { method: 'GET', headers: { 'X-Reply-Token': token } })
       .then((data) => {
         form = { ...empty, ...data, answers: mainAnswers(questionsOf(c), data.answers ?? {}) }
         loadedPresence = data.presence
@@ -71,7 +71,7 @@
     saving = true
     try {
       if (token) {
-        await pb.send(`/api/party/rsvp/${encodeURIComponent(token)}`, { method: 'PATCH', body: { ...form, lang: guestLang() } })
+        await pb.send('/api/party/rsvp/mine', { method: 'PATCH', headers: { 'X-Reply-Token': token }, body: { ...form, lang: guestLang() } })
         go(`thanks/${token}`)
       } else {
         const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, lang: guestLang(), website } })
