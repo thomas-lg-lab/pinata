@@ -3,6 +3,7 @@
   import { pb, errorMessage } from '../lib/pb'
   import { go, href } from '../lib/router.svelte'
   import { saveToken, clearToken, savedToken } from '../lib/myrsvp'
+  import { guardUnsaved } from '../lib/unsaved.svelte'
   import type { Presence, Rsvp, SiteConfig } from '../lib/types'
   import { g, guestLang } from '../i18n/index.svelte'
   import { localizeQuestion } from '../lib/translate'
@@ -27,6 +28,9 @@
   let presenceFieldset = $state<HTMLFieldSetElement>()
   let notFound = $state(false)
   let loadError = $state('')
+  let baseline = $state(JSON.stringify(empty))
+  guardUnsaved(() => JSON.stringify(form) !== baseline, () => g('rsvp.unsavedLeave'))
+  const earlier = !token && savedToken()
 
   $effect(() => {
     if (!token) return
@@ -34,8 +38,8 @@
     pb.send<Rsvp>('/api/party/rsvp/mine', { method: 'GET', headers: { 'X-Reply-Token': token } })
       .then((data) => {
         form = { ...empty, ...data, answers: mainAnswers(questionsOf(c), data.answers ?? {}) }
+        baseline = JSON.stringify(form)
         loadedPresence = data.presence
-        saveToken(token)
       })
       .catch((err) => {
         if (err?.status === 404) {
@@ -72,10 +76,15 @@
     try {
       if (token) {
         await pb.send('/api/party/rsvp/mine', { method: 'PATCH', headers: { 'X-Reply-Token': token }, body: { ...form, lang: guestLang() } })
+        // Opening a link is not enough to make a reply this device's own: a link forwarded by another guest would
+        // replace the device's reply, and its owner would then fill in someone else's.
+        if (!savedToken()) saveToken(token)
+        baseline = JSON.stringify(form)
         go(`thanks/${token}`)
       } else {
         const res = await pb.send<{ token: string }>('/api/party/rsvp', { method: 'POST', body: { ...form, lang: guestLang(), website } })
         saveToken(res.token)
+        baseline = JSON.stringify(form)
         go(`thanks/${res.token}`)
       }
     } catch (err) {
@@ -102,6 +111,12 @@
   {:else if loading}
     <p class="muted">{g('rsvp.loading')}</p>
   {:else}
+    {#if earlier}
+      <div class="card">
+        <p>{g('rsvp.alreadyReplied')}</p>
+        <a class="btn small" href={href(`reply/${earlier}`)}>{g('rsvp.changeMine')}</a>
+      </div>
+    {/if}
     <form onsubmit={submit} novalidate>
       <div class="two">
         <div class="field" class:invalid={firstNameError}>
@@ -112,7 +127,7 @@
         <label class="field">{g('rsvp.lastName')}<input type="text" autocomplete="family-name" maxlength="60" bind:value={form.lastName} /></label>
       </div>
       <label class="field">{g('rsvp.contact')} <span class="hint">{g('rsvp.contactHint')}</span>
-        <input type="text" autocomplete="email" maxlength="120" bind:value={form.contact} />
+        <input type="text" inputmode="email" autocomplete="email" maxlength="120" bind:value={form.contact} />
       </label>
       <div class="honeypot" aria-hidden="true">
         <label>{g('rsvp.website')}<input type="text" tabindex="-1" autocomplete="off" bind:value={website} /></label>
