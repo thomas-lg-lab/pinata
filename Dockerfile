@@ -2,7 +2,9 @@
 FROM --platform=$BUILDPLATFORM docker.io/library/node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
-RUN npm ci
+# Renovate merges the test and lint tooling's updates on its own: none of their install scripts may touch what the
+# build ships. The build needs none (native binaries come as optional dependencies).
+RUN npm ci --ignore-scripts
 COPY web/ ./
 RUN npm run build
 
