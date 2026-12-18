@@ -4,6 +4,7 @@ import type { Era, EraDef, Person, Pronoun, SiteConfig, Theme } from './types'
 import { a, bundle, guestLang, uiLang, LOCALE_IDS, type Locale, type TextKey } from '../i18n/index.svelte'
 import { localizeEra } from './translate'
 import { PRONOUN_INDEX } from '../i18n/locales'
+import { fillTemplate } from '../i18n/fill'
 import { DEFAULT_THEME } from './theme'
 
 export type { TextKey }
@@ -63,11 +64,7 @@ export function fill(template: string, extra: Record<string, string | number> = 
     ...varsIn(lang),
     ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])),
   }
-  const index = PRONOUN_INDEX[p.pronoun] ?? 0
-  return template.replace(/\{([^{}]*)\}/g, (match, inner: string) => {
-    if (inner.includes('|')) return inner.split('|')[index] ?? ''
-    return Object.hasOwn(vars, inner) ? vars[inner] : match
-  })
+  return fillTemplate(template, vars, PRONOUN_INDEX[p.pronoun] ?? 0, lang)
 }
 
 export function defaultText(key: TextKey, lang: Locale = guestLang()): string {

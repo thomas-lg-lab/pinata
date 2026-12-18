@@ -22,13 +22,15 @@
   let pop: ReturnType<typeof setTimeout> | undefined
   let missed = $state(-1)
   let missTimer: ReturnType<typeof setTimeout> | undefined
+  let relaxed = $state(matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   function nextHole() {
     let n = hole
     while (n === hole) n = Math.floor(Math.random() * 9)
     hole = n
-    const speed = Math.max(420, 1000 - score * 18)
     clearTimeout(pop)
+    if (relaxed) return
+    const speed = Math.max(420, 1000 - score * 18)
     pop = setTimeout(nextHole, speed)
   }
 
@@ -79,9 +81,10 @@
       <span>{g('bonk.score')} <b>{score}</b></span>
       <span>{g('bonk.time')} <b>0:{String(left).padStart(2, '0')}</b></span>
     </div>
+    <label class="pace"><input type="checkbox" bind:checked={relaxed} disabled={phase === 'playing'} /> {g('bonk.relaxed')}</label>
     <div class="holes">
       {#each Array(9) as _, i}
-        <button type="button" class="hole" class:up={hole === i} class:miss={missed === i} aria-label={hole === i ? fill(g('bonk.hit')) : g('bonk.empty')} onpointerdown={() => hit(i)} onclick={(e) => { if (e.detail === 0) hit(i) }}>
+        <button type="button" class="hole" class:up={hole === i} class:miss={missed === i} aria-label={hole === i ? fill(g('bonk.hit', { n: i + 1 })) : g('bonk.empty', { n: i + 1 })} onpointerdown={() => hit(i)} onclick={(e) => { if (e.detail === 0) hit(i) }}>
           {#if hole === i}<span class="head"><Face size={72} label="" /></span>{/if}
         </button>
       {/each}
@@ -107,9 +110,11 @@
   h1 { font-size: 28px; }
   .pill { background: var(--sun); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 13px; }
   .stats { display: flex; justify-content: space-between; font-weight: 700; }
+  .pace { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
+  .pace input { width: 22px; height: 22px; accent-color: var(--sun); }
   .stats b { color: var(--sun); font-size: 20px; }
   .holes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; touch-action: manipulation; }
-  .hole { aspect-ratio: 1 / 1; border-radius: 50%; border: 3px solid var(--plum); background: var(--night-2); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden; }
+  .hole { aspect-ratio: 1 / 1; border-radius: 50%; border: 3px solid var(--on-night); background: var(--night-2); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden; }
   .hole.up { border-color: var(--sun); }
   .hole.miss { border-color: var(--red); animation: shake 0.3s; }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

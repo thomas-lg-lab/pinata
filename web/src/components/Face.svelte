@@ -5,10 +5,11 @@
 
   let { size = 84, label = fill(g('face.label')), kind = 'face' }: { size?: number; label?: string; kind?: 'face' | 'wink' } = $props()
   const src = $derived(siteImage(kind, kind === 'face' ? '256x256f' : '512x512f'))
+  let broken = $state('')
 </script>
 
-{#if src}
-  <img {src} alt={label} width={size} height={size} style:width="{size}px" style:height="{size}px" draggable="false" />
+{#if src && src !== broken}
+  <img {src} onerror={() => (broken = src)} alt={label} width={size} height={size} style:width="{size}px" style:height="{size}px" draggable="false" />
 {:else}
   <span class="placeholder" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'} style:width="{size}px" style:height="{size}px" style:font-size="{Math.max(10, size / 7)}px">{displayName()}</span>
 {/if}

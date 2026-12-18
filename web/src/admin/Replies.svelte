@@ -192,6 +192,7 @@
   </div>
   <div class="actions">
     {#if showMaybe}<button class="btn small" type="button" onclick={copyMaybeContacts}>{copied ? a('replies.copied') : a('replies.copyMaybe')}</button>{/if}
+    <span class="sr-only" role="status">{copied ? a('replies.copied') : ''}</span>
     <button class="btn small sun" type="button" onclick={exportCsv}>{a('replies.exportCsv')}</button>
     {#if shows('message') && sealed(config()?.messagesRevealDate)}<span class="muted">{a('replies.sealedExport')}</span>{/if}
   </div>

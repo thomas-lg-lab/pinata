@@ -38,7 +38,6 @@
   let raining = $state(false)
 
   function tapName() {
-    if (!c.jokes.headRain) return
     taps += 1
     if (taps >= 5) {
       taps = 0
@@ -56,7 +55,7 @@
 {#snippet intro()}
   <section class="intro">
     <span class="sticker">{t('home.sticker')}</span>
-    <h1><button class="name" onclick={tapName}>{displayName()}</button> {t('home.titleRest')}</h1>
+    <h1>{#if c.jokes.headRain}<button class="name" onclick={tapName}>{displayName()}</button>{:else}{displayName()}{/if} {t('home.titleRest')}</h1>
     <p class="lead">{t('home.lead')}</p>
   </section>
 {/snippet}

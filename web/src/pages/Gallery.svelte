@@ -174,9 +174,7 @@
   <section class="card night">
     <h2>{g('gallery.submitTitle')}</h2>
     <p>{t('gallery.submitText')}</p>
-    {#if sentCount && !showForm}
-      <p role="status"><strong>{g('gallery.receivedN', { n: sentCount })}</strong> {sentCount > 1 ? g('gallery.receivedTextMany') : g('gallery.receivedText')}</p>
-    {/if}
+    <p role="status" class:sr-only={!sentCount || showForm}>{#if sentCount && !showForm}<strong>{g('gallery.receivedN', { n: sentCount })}</strong> {sentCount > 1 ? g('gallery.receivedTextMany') : g('gallery.receivedText')}{/if}</p>
     {#if showForm}
       <form onsubmit={submit} class="send">
         <div class="field">
@@ -197,7 +195,7 @@
             {/each}
           </ul>
         {/if}
-        <label class="field">{g('gallery.by')}<input type="text" maxlength="80" bind:value={by} /></label>
+        <label class="field">{g('gallery.by')}<input type="text" maxlength="80" autocomplete="given-name" bind:value={by} /></label>
         <label class="field">{g('gallery.year')}<input type="text" maxlength="10" bind:value={year} /></label>
         <label class="field">{g('gallery.caption')}<input type="text" maxlength="200" bind:value={caption} /></label>
         {#if error}<p class="error-night" role="alert">{error}</p>{/if}
@@ -212,13 +210,14 @@
 </div>
 
 {#if celebrate}
-  <div class="celebrate" role="status" aria-live="polite">
-    <div class="burst" aria-hidden="true">
+  <!-- Only a show: the "received" status in the form's card says the same to screen readers. -->
+  <div class="celebrate" aria-hidden="true">
+    <div class="burst">
       {#each Array.from({ length: 28 }, (_, k) => k) as k}
         <i style:--a="{(k * 360) / 28}deg" style:--d="{110 + (k % 4) * 30}px" style:--c={['var(--pink)', 'var(--sun)', 'var(--lilac)', 'var(--white)'][k % 4]}></i>
       {/each}
     </div>
-    <div class="stack" aria-hidden="true">
+    <div class="stack">
       {#each celebrate.thumbs as url, k}
         <img src={url} alt="" style:--r="{[-9, 7, -3][k]}deg" style:--delay="{k * 90}ms" />
       {/each}
@@ -285,7 +284,7 @@
     .stack img, .stamp, .celebrate-text, .burst i { animation: none; }
     .burst { display: none; }
   }
-  .lightbox { --focus: var(--sun); position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; z-index: 40; background: rgba(27, 16, 51, 0.95); color: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+  .lightbox { --focus: var(--sun); position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; z-index: 40; background: rgba(27, 16, 51, 0.95); color: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; gap: 14px; padding: 20px; }
   .lightbox::backdrop { background: transparent; }
   .lightbox img { max-width: 100%; max-height: 72vh; border-radius: 16px; border: 3px solid var(--white); }
   .lightbox p { text-align: center; }

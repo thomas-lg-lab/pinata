@@ -30,5 +30,5 @@ export const grammar: Grammar = {
     }
   },
   time: (h, m) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
-  help: 'Variables : {prenom} {de}{prenom} (de Paul, d’Alice) {age} {naissance} {annee}. Accords : {elle} {Elle} {lui} (elle, lui, iel) {la} (la, le, lae) et {e} (surprise, surpris, surpris·e). Pour un mot qui change davantage, {fière|fier|fier·e} donne la forme elle, il ou iel.',
+  help: 'Variables : {prenom} {de}{prenom} (de Paul, d’Alice) {age} {naissance} {annee}. Accords : {elle} {Elle} {lui} (elle, lui, iel) {la} (la, le, lae) et {e} (surprise, surpris, surpris·e). Pour un mot qui change davantage, {fière|fier|fier·e} donne la forme elle, il ou iel. Pour un mot qui s’accorde avec un nombre, {age:an|ans} donne le singulier ou le pluriel : ça marche avec {age} et les nombres des jeux ({score}, {moves}, {n}).',
 }

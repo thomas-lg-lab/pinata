@@ -8,6 +8,7 @@
   let { game, refresh = 0 }: { game: 'bonk' | 'catch'; refresh?: number } = $props()
   let scores = $state<Score[]>([])
   let failed = $state(false)
+  let loaded = $state(false)
 
   $effect(() => {
     void refresh
@@ -18,6 +19,7 @@
         failed = false
       })
       .catch(() => (failed = true))
+      .finally(() => (loaded = true))
   })
 
   const record = $derived(config()?.hostRecord?.[game] ?? null)
@@ -30,6 +32,8 @@
   <div class="record"><span>{t('leaderboard.record')}</span><span>{record ?? g('leaderboard.noRecord')}</span></div>
   {#if failed}
     <p class="muted">{g('leaderboard.unavailable')}</p>
+  {:else if !loaded}
+    <p class="muted">{g('common.loading')}</p>
   {:else if scores.length === 0}
     <p class="muted">{g('leaderboard.empty')}</p>
   {:else}

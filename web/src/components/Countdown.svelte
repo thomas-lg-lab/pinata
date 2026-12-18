@@ -23,10 +23,10 @@
   const cells = $derived(
     parts
       ? [
-          [parts.days, g('countdown.days')],
-          [parts.hours, g('countdown.hours')],
-          [parts.minutes, g('countdown.minutes')],
-          [parts.seconds, g('countdown.seconds')],
+          [parts.days, g('countdown.days', { n: parts.days })],
+          [parts.hours, g('countdown.hours', { n: parts.hours })],
+          [parts.minutes, g('countdown.minutes', { n: parts.minutes })],
+          [parts.seconds, g('countdown.seconds', { n: parts.seconds })],
         ]
       : [['??', g('countdown.days')], ['??', g('countdown.hours')], ['??', g('countdown.minutes')], ['??', g('countdown.seconds')]],
   )
