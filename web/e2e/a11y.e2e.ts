@@ -62,6 +62,28 @@ test.describe('guest pages', () => {
     expect(await text(/^EN/)).not.toBe(await text(/^FR/))
   })
 
+  test('the focus ring of the current tab still shows in forced colors', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    await page.goto('/#/info')
+    const tab = page.locator('a[aria-current="page"]').first()
+    await tab.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(tab).toBeFocused()
+    // Computed styles report the same outline with or without the ring on Canvas: only the drawn pixels tell.
+    const png = (await tab.screenshot()).toString('base64')
+    const [edge, inside] = await page.evaluate(async (b64) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const at = (x: number) => ctx.getImageData(x, Math.round(img.height / 2), 1, 1).data.slice(0, 3).join()
+      return [at(3), at(9)]
+    }, png)
+    expect(edge).not.toBe(inside)
+  })
+
   test('an enlarged photo', async ({ page }) => {
     await page.goto('/#/gallery')
     await page.getByRole('button', { name: 'Enlarge: At the beach' }).click()

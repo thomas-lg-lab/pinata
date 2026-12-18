@@ -229,6 +229,14 @@ textarea { padding: 12px; resize: vertical; min-height: 96px; }
     background: Highlight !important;
     color: HighlightText !important;
   }
+  /*
+   * Outside the box, the focus ring sits on Canvas, where the forced palette may paint it in the very colour of the
+   * page. Inside, HighlightText on Highlight is a pair the palette keeps readable.
+   */
+  :is([aria-pressed='true'], [aria-current='page'], .chip.on, .mtab.on, .choice.on, .pill.on):is(:focus-visible, :has(:focus-visible)) {
+    outline-color: HighlightText !important;
+    outline-offset: -5px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
