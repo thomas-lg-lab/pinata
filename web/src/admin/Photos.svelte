@@ -12,6 +12,7 @@
   let error = $state('')
   let loadError = $state('')
   let uploading = $state(0)
+  let failed = $state<string[]>([])
   let era = $state<string>(eras(undefined, defaultLang())[0]?.id ?? '')
   let view = $state<Photo['status']>('approved')
   let firstLoad = true
@@ -67,7 +68,11 @@
     const order = [...items]
     ;[order[i], order[i + by]] = [order[i + by], order[i]]
     try {
-      await Promise.all(order.flatMap((p, n) => ((n + 1) * 10 !== p.sort ? [save(p, { sort: (n + 1) * 10 })] : [])))
+      // One at a time, and no further than the first refusal: the first move in an era renumbers every photo of it,
+      // and sent together those requests ran into the rate limit and left the order half saved.
+      for (const [n, p] of order.entries()) {
+        if ((n + 1) * 10 !== p.sort && !(await save(p, { sort: (n + 1) * 10 }))) break
+      }
     } finally {
       await load()
       moving = false
@@ -80,8 +85,9 @@
     const files = [...(input.files ?? [])]
     input.value = ''
     error = ''
+    failed = []
+    uploading = files.length
     for (const file of files) {
-      uploading += 1
       try {
         const data = new FormData()
         data.append('image', await shrinkImage(file))
@@ -89,7 +95,7 @@
         data.append('era', era)
         await pb.collection('photos').create(data)
       } catch (err) {
-        error = `${file.name}${a('common.colon')}${errorMessage(err)}`
+        failed.push(`${file.name}${a('common.colon')}${errorMessage(err)}`)
       } finally {
         uploading -= 1
       }
@@ -98,11 +104,14 @@
     await load()
   }
 
-  async function save(p: Photo, patch: Partial<Photo>) {
+  async function save(p: Photo, patch: Partial<Photo>): Promise<boolean> {
     try {
       Object.assign(p, await pb.collection('photos').update<Photo>(p.id, patch))
+      onpending?.(photos.filter((x) => x.status === 'pending').length)
+      return true
     } catch (err) {
       error = errorMessage(err)
+      return false
     }
   }
 
@@ -126,16 +135,18 @@
     if (!confirm(a('photos.deleteConfirm'))) return
     try {
       await pb.collection('photos').delete(p.id)
+      photos = photos.filter((x) => x.id !== p.id)
+      onpending?.(photos.filter((x) => x.status === 'pending').length)
     } catch (err) {
       notify(errorMessage(err), 'error')
     }
-    await load()
   }
 </script>
 
 <h1>{a('nav.photos')}</h1>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 {#if loadError}<p class="error" role="alert">{loadError}</p>{/if}
+{#if failed.length}<ul class="error failed" role="alert">{#each failed as line}<li>{line}</li>{/each}</ul>{/if}
 
 <section class="card">
   <h2>{a('photos.add')}</h2>
@@ -176,10 +187,11 @@
       <label class="field">{a('photos.year')}<input type="text" maxlength="10" value={p.year} onchange={(e) => save(p, { year: e.currentTarget.value })} /></label>
       <label class="field">{a('photos.caption')}<textarea rows="2" maxlength="200" value={p.caption} onchange={(e) => save(p, { caption: e.currentTarget.value })}></textarea></label>
       <label class="field">{a('photos.era')}{#if suggested}{' '}<span class="hint suggested">{a('photos.eraSuggested')}</span>{/if}<select class:suggested value={p.era || suggested} onchange={(e) => save(p, { era: e.currentTarget.value })}><option value="">{a('photos.noEra')}</option>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title}</option>{/each}</select></label>
+      {#if suggested && p.status === 'approved'}<button class="btn small" type="button" onclick={() => save(p, { era: suggested })}>{a('photos.useSuggested')}</button>{/if}
       <div class="acts">
-        {#if p.status !== 'approved'}<button class="btn small sun" type="button" onclick={() => save(p, { status: 'approved', era: p.era || suggested || eras(undefined, defaultLang()).filter((e) => e.id !== PARTY_ERA).at(-1)?.id || '' }).then(load)}>{a('photos.publish')}</button>{/if}
-        {#if p.status !== 'kept'}<button class="btn small" type="button" title={a('photos.keepHint')} onclick={() => save(p, { status: 'kept' }).then(load)}>{a('photos.keep')}</button>{/if}
-        {#if p.status !== 'rejected'}<button class="btn small" type="button" onclick={() => save(p, { status: 'rejected' }).then(load)}>{p.status === 'approved' ? a('photos.unpublish') : a('photos.reject')}</button>{/if}
+        {#if p.status !== 'approved'}<button class="btn small sun" type="button" onclick={() => save(p, { status: 'approved', era: p.era || suggested || eras(undefined, defaultLang()).filter((e) => e.id !== PARTY_ERA).at(-1)?.id || '' })}>{a('photos.publish')}</button>{/if}
+        {#if p.status !== 'kept'}<button class="btn small" type="button" title={a('photos.keepHint')} onclick={() => save(p, { status: 'kept' })}>{a('photos.keep')}</button>{/if}
+        {#if p.status !== 'rejected'}<button class="btn small" type="button" onclick={() => save(p, { status: 'rejected' })}>{p.status === 'approved' ? a('photos.unpublish') : a('photos.reject')}</button>{/if}
       </div>
       <div class="acts secondary">
         <button class="btn small" type="button" onclick={() => download(p)}>{a('photos.download')}</button>
@@ -210,4 +222,5 @@
   .hint.suggested { color: var(--plum); font-weight: 700; }
   .download-all { margin-left: auto; }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .failed { margin: 0; padding-left: 20px; }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { moveLabel } from './moveLabel'
   import { saveFrom } from '../lib/save'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
@@ -143,8 +144,8 @@
   {#each draft.infoItems as item, i}
     <div class="info-item">
       <div class="order">
-        <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(draft.infoItems, i, -1)}>↑</button>
-        <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === draft.infoItems.length - 1} onclick={() => swap(draft.infoItems, i, 1)}>↓</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Up', item.title)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(draft.infoItems, i, -1)}>↑</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Down', item.title)} title={a('eras.moveDown')} disabled={i === draft.infoItems.length - 1} onclick={() => swap(draft.infoItems, i, 1)}>↓</button>
       </div>
       <div class="info-body">
         <input type="text" maxlength="60" aria-label={a('infoItems.itemTitle')} placeholder={a('infoItems.itemTitle')} bind:value={item.title} />
@@ -195,8 +196,8 @@
   {#each draft.program as item, i}
     <div class="info-item">
       <div class="order">
-        <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(draft.program, i, -1)}>↑</button>
-        <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === draft.program.length - 1} onclick={() => swap(draft.program, i, 1)}>↓</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Up', item.label)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(draft.program, i, -1)}>↑</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Down', item.label)} title={a('eras.moveDown')} disabled={i === draft.program.length - 1} onclick={() => swap(draft.program, i, 1)}>↓</button>
       </div>
       <div class="fields">
         <label class="field small short">{a('contents.time')}<input type="text" placeholder={ex('ph.programTime')} bind:value={item.time} /></label>
@@ -220,8 +221,8 @@
   {#each draft.contacts as contact, i}
     <div class="info-item">
       <div class="order">
-        <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(draft.contacts, i, -1)}>↑</button>
-        <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === draft.contacts.length - 1} onclick={() => swap(draft.contacts, i, 1)}>↓</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Up', contact.name)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(draft.contacts, i, -1)}>↑</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Down', contact.name)} title={a('eras.moveDown')} disabled={i === draft.contacts.length - 1} onclick={() => swap(draft.contacts, i, 1)}>↓</button>
       </div>
       <div class="fields">
         <label class="field small short">{a('contents.contactName')}<input type="text" placeholder={ex('ph.contactName')} bind:value={contact.name} /></label>

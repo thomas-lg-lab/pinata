@@ -4,13 +4,16 @@
   import { config } from '../lib/site.svelte'
   import { errorMessage, isOrganizer } from '../lib/pb'
   import { href } from '../lib/router.svelte'
-  import { a, gIn, defaultLang } from '../i18n/index.svelte'
+  import { a, gIn, defaultLang, type Locale } from '../i18n/index.svelte'
 
   let { onblocking }: { onblocking?: (n: number) => void } = $props()
 
   let checks = $state<Check[] | null>(null)
   let code = $state('')
   let message = $state('')
+  let written = ''
+  let messageLang = $state<Locale>(defaultLang())
+  const offered = $derived(config()?.langs ?? [])
   let copied = $state(false)
   let error = $state('')
 
@@ -25,8 +28,7 @@
       onblocking?.(blocking(list))
       if (!message || access !== code) {
         code = access
-        const c = config()
-        message = gIn(defaultLang(), 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
+        write(messageLang, true)
       }
     } catch (err) {
       checks = null
@@ -34,6 +36,13 @@
     }
   }
   void refresh()
+
+  function write(lang: Locale, force = false) {
+    if (!force && message !== written && !confirm(a('ready.shareLangConfirm'))) return
+    const c = config()
+    messageLang = lang
+    message = written = gIn(lang, 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
+  }
 
   const todo = $derived(checks?.filter((x) => !x.ok && x.level === 'required') ?? [])
   const advised = $derived(checks?.filter((x) => !x.ok && x.level === 'recommended') ?? [])
@@ -93,7 +102,12 @@
     <h2>{a('ready.shareTitle')}</h2>
     <p class="muted">{a('ready.shareHelp')}</p>
     {#if local}<p class="warn">{a('ready.localWarning')}</p>{/if}
-    <textarea rows="4" bind:value={message} aria-label={a('ready.shareTitle')}></textarea>
+    {#if offered.length > 1}
+      <div class="langs" role="group" aria-label={a('ready.shareLang')}>
+        {#each offered as l}<button type="button" class="chip" aria-pressed={messageLang === l} onclick={() => write(l)}>{a(`langName.${l}`)}</button>{/each}
+      </div>
+    {/if}
+    <textarea rows="4" bind:value={message} lang={messageLang} aria-label={a('ready.shareTitle')}></textarea>
     <div class="acts">
       <button class="btn sun" type="button" onclick={copy}>{a('ready.copy')}</button>
       {#if copied}<span role="status"><strong>{a('ready.copied')}</strong></span>{/if}
@@ -102,6 +116,7 @@
 {/if}
 
 <style>
+  .langs { display: flex; gap: 6px; flex-wrap: wrap; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; margin: 18px 0 8px; }

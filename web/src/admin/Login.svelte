@@ -42,7 +42,8 @@
       await pb.collection('organizers').authWithPassword(email, password)
       onlogin()
     } catch (err) {
-      error = errorMessage(err)
+      // PocketBase answers a wrong password and an unknown address alike, with this message; its other 400s say why.
+      error = (err as { response?: { message?: string } })?.response?.message === 'Failed to authenticate.' ? a('login.wrong') : errorMessage(err)
     } finally {
       busy = false
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { localizeConfig, localizeQuestion, mergeTr, swapDefaultLang, untranslated } from '../translate'
+import { localizeConfig, localizeQuestion, mergeTr, swapDefaultLang, untranslated, untranslatedTexts } from '../translate'
 import { cleanQuestion } from '../quiz'
 import type { FormQuestion, SiteConfig } from '../types'
 
@@ -113,6 +113,12 @@ describe('untranslated', () => {
       rsvp: { maybe: true, maybeDeadline: '', form: [question] },
     })
     expect(untranslated(c, 'en')).toBe(3)
+  })
+
+  it('counts the site texts rewritten in the main language only', () => {
+    const c = party({ texts: { fr: { 'hero.title': 'Mia fête ses 30 ans', 'hero.lead': 'Viens', 'rsvp.title': ' ' }, en: { 'hero.lead': 'Come' } } })
+    expect(untranslatedTexts(c, 'en')).toBe(1)
+    expect(untranslatedTexts(party({}), 'en')).toBe(0)
   })
 })
 

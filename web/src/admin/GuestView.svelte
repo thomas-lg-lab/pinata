@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { moveLabel } from './moveLabel'
   import { layoutOf, LOCKED, LAYOUT_PAGES, playableGames } from '../lib/layout'
   import { config } from '../lib/site.svelte'
   import { href } from '../lib/router.svelte'
@@ -70,8 +71,8 @@
               {:else if waiting}<small class="warn">{a('guestView.gameNeedsBonk', { game: t('game.bonk.title') })}</small>{/if}
             </span>
           </label>
-          <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
-          <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Up', a(`blocks.${page}.${block.id}` as AdminKey))} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Down', a(`blocks.${page}.${block.id}` as AdminKey))} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
         </li>
       {/each}
     </ol>

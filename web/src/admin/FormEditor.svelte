@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { moveLabel } from './moveLabel'
   import { newQuestion, withOptions, questionsOf, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
   import { config } from '../lib/site.svelte'
   import type { FormItem, QuestionType } from '../lib/types'
@@ -31,8 +32,8 @@
   {#each items as item, i (item.kind === 'block' ? 'b:' + item.id : item.id)}
     <li class="item" class:off={item.kind === 'block' && !item.on} class:question={item.kind === 'question'}>
       <div class="order">
-        <button type="button" class="icon-btn" aria-label={a('eras.moveUp')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-        <button type="button" class="icon-btn" aria-label={a('eras.moveDown')} title={a('eras.moveDown')} disabled={i === items.length - 1} onclick={() => move(i, 1)}>↓</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Up', item.kind === 'block' ? a(`form.block.${item.id}`) : item.label)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Down', item.kind === 'block' ? a(`form.block.${item.id}`) : item.label)} title={a('eras.moveDown')} disabled={i === items.length - 1} onclick={() => move(i, 1)}>↓</button>
       </div>
       {#if item.kind === 'block'}
         <label class="check">

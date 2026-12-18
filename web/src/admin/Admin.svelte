@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { checkAccess } from '../lib/access.svelte'
   import '../i18n/adminTexts'
   import { confirmLeave } from '../lib/unsaved.svelte'
   import Notice from './Notice.svelte'
@@ -16,9 +17,11 @@
   import { brandLogo } from '../lib/person.svelte'
   import { pb, isOrganizer } from '../lib/pb'
   import { href } from '../lib/router.svelte'
-  import { a } from '../i18n/index.svelte'
+  import { a, g } from '../i18n/index.svelte'
 
-  let { tab = 'replies' }: { tab?: string } = $props()
+  let { tab: asked = '' }: { tab?: string } = $props()
+  let landing = $state('')
+  const tab = $derived(asked || landing)
   let logged = $state(isOrganizer())
 
   const ICONS: Record<string, string> = {
@@ -51,7 +54,9 @@
 
   $effect(() => {
     if (logged) {
-      pb.collection('organizers').authRefresh().catch(() => {
+      // Only a refusal ends the session: a network cut or a rate limit says nothing about the token.
+      pb.collection('organizers').authRefresh().catch((err: { status?: number }) => {
+        if (err?.status !== 401 && err?.status !== 403) return
         pb.authStore.clear()
         logged = false
       })
@@ -60,9 +65,25 @@
 
   let pending = $state(0)
   let todo = $state(0)
+  // Not state: the landing already counted what is left, and the tab it opens must not fetch the checks again.
+  let counted = false
+  $effect(() => {
+    if (!logged || asked || landing) return
+    loadChecks()
+      .then((list) => {
+        todo = blocking(list)
+        counted = true
+        landing = todo > 0 ? 'checklist' : 'replies'
+      })
+      .catch(() => (landing = 'replies'))
+  })
   $effect(() => {
     void tab
-    if (!logged || tab === 'checklist') return
+    if (!logged || !tab || tab === 'checklist') return
+    if (counted) {
+      counted = false
+      return
+    }
     loadChecks().then((list) => (todo = blocking(list))).catch(() => {})
   })
   $effect(() => {
@@ -78,6 +99,8 @@
     if (!confirmLeave() || !confirm(a('nav.logoutConfirm'))) return
     pb.authStore.clear()
     logged = false
+    // An organizer needs no code. Logged out, this tab must ask for it again before showing the site.
+    void checkAccess()
   }
 </script>
 
@@ -123,7 +146,8 @@
       </div>
     </nav>
     <main>
-      {#if tab === 'messages'}<Messages />
+      {#if !tab}<p class="muted">{g('common.loading')}</p>
+      {:else if tab === 'messages'}<Messages />
       {:else if tab === 'party'}<Party />
       {:else if tab === 'games'}<Games />
       {:else if tab === 'photos'}<Photos onpending={(n) => (pending = n)} />
