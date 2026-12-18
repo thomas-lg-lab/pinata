@@ -16,7 +16,10 @@ export function changedElsewhere(owned: (keyof SiteConfig)[], shown: SiteConfig,
   return owned.filter((key) => !sameValue(shown[key], fresh[key]))
 }
 
-/** Whether a translation of one of `keys` changed on the server since the tab showed it, in any language. */
+/**
+ * Every language counts, even one the tab never showed: typing a first translation in it makes the tab write all its
+ * keys for that language, which would erase the ones another organizer just saved there.
+ */
 export function translationsChangedElsewhere(keys: (keyof ConfigTexts)[], shown: Tr<ConfigTexts> | undefined, fresh: Tr<ConfigTexts> | undefined): boolean {
   const langs = new Set([...Object.keys(shown ?? {}), ...Object.keys(fresh ?? {})]) as Set<keyof Tr<ConfigTexts>>
   return [...langs].some((lang) => keys.some((key) => !sameValue(shown?.[lang]?.[key], fresh?.[lang]?.[key])))

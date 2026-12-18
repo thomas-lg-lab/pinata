@@ -102,7 +102,29 @@ test.describe('as an organizer', () => {
     await save.click()
     await expect(page.getByRole('alert').first()).toContainText('Another organizer')
     const [site] = await party.list('site')
-    expect(site.config).toMatchObject({ tr: { fr: { venueName: 'Le Vieux Moulin' } } })
+    expect(site.config).toMatchObject({ address: '1 Main Street', tr: { fr: { venueName: 'Le Vieux Moulin' } } })
+  })
+
+  test('refuses to drop a translated line another organizer just saved in Games', async ({ page, party, browser }) => {
+    const save = page.getByRole('button', { name: 'Save', exact: true }).first()
+    await page.goto('/#/backstage/games')
+    await page.getByLabel(/famous lines One per line/).fill('Ouch')
+    await page.getByLabel(/famous lines \(Français\)/).fill('Aïe')
+    await save.click()
+    await expect(save).toHaveText('Save')
+
+    const other = await browser.newContext({ baseURL: party.url, storageState: party.backstage, locale: 'en-US' })
+    const second = await other.newPage()
+    await second.goto('/#/backstage/games')
+    await second.getByLabel(/famous lines \(Français\)/).fill('Ouille')
+    await second.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(second.getByText('Saved. The site is up to date.')).toBeVisible()
+    await other.close()
+
+    await save.click()
+    await expect(page.getByRole('alert').first()).toContainText('Another organizer')
+    const [site] = await party.list('site')
+    expect(site.config).toMatchObject({ quotes: ['Ouch'], tr: { fr: { quotes: ['Ouille'] } } })
   })
 })
 
