@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedElsewhere, ownedKeys, sameValue } from '../configMerge'
+import { changedElsewhere, ownedKeys, sameValue, translationsChangedElsewhere } from '../configMerge'
 import type { SiteConfig } from '../types'
 
 const config = (extra: Record<string, unknown>) => extra as unknown as SiteConfig
@@ -30,5 +30,20 @@ describe('changedElsewhere', () => {
 describe('ownedKeys', () => {
   it('leaves out the shared translations', () => {
     expect(ownedKeys(config({ program: [], tr: {}, pages: {} }))).toEqual(['program', 'pages'])
+  })
+})
+
+describe('translationsChangedElsewhere', () => {
+  const shown = { en: { quotes: ['Ouch'], dressCode: 'Old' } }
+
+  it('reports a translation the tab writes that someone else saved, even in a language the tab never showed', () => {
+    expect(translationsChangedElsewhere(['dressCode', 'venueName'], shown, { en: { ...shown.en, venueName: 'The barn' } })).toBe(true)
+    expect(translationsChangedElsewhere(['dressCode'], shown, { ...shown, fr: { dressCode: 'Paillettes' } })).toBe(true)
+    expect(translationsChangedElsewhere(['dressCode'], shown, {})).toBe(true)
+  })
+
+  it('ignores the translations other tabs write', () => {
+    expect(translationsChangedElsewhere(['dressCode', 'venueName'], shown, { en: { quotes: ['Aw'], dressCode: 'Old' } })).toBe(false)
+    expect(translationsChangedElsewhere(['dressCode'], undefined, undefined)).toBe(false)
   })
 })

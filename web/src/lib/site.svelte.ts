@@ -1,10 +1,10 @@
 import { pb, fileUrl } from './pb'
-import type { SiteConfig } from './types'
+import type { ConfigTexts, SiteConfig } from './types'
 import { isLocale, type Locale } from '../i18n/locales'
 import { server as frServer } from '../i18n/fr/server'
 import { server as enServer } from '../i18n/en/server'
 import { uiLang } from '../i18n/index.svelte'
-import { changedElsewhere } from './configMerge'
+import { changedElsewhere, translationsChangedElsewhere } from './configMerge'
 
 interface SiteRecord {
   id: string
@@ -84,13 +84,14 @@ export async function saveSite(data: FormData): Promise<void> {
  * Each tab saves only the keys it owns, merged into the config as it is on the server right now,
  * so two organizers saving different tabs do not undo each other's changes. A key the tab owns that changed on the
  * server since the tab showed it means the same settings were edited twice: saving would erase the other edit. Keys
- * several tabs merge field by field (tr) are not owned by any.
+ * several tabs merge field by field (tr) are not owned by any: a tab names the translations it writes in `translated`,
+ * and they are held to the same rule.
  */
-export async function saveConfig(owned: (keyof SiteConfig)[], patch: (fresh: SiteConfig) => Partial<SiteConfig>): Promise<void> {
+export async function saveConfig(owned: (keyof SiteConfig)[], patch: (fresh: SiteConfig) => Partial<SiteConfig>, translated: (keyof ConfigTexts)[] = []): Promise<void> {
   if (!site.record) return
   const shown = site.record.config
   const fresh = normalize(await pb.collection('site').getOne<SiteRecord>(site.record.id))
-  if (changedElsewhere(owned, shown, fresh.config).length) throw staleSave()
+  if (changedElsewhere(owned, shown, fresh.config).length || translationsChangedElsewhere(translated, shown.tr, fresh.config.tr)) throw staleSave()
   const config = { ...fresh.config, ...patch(fresh.config) }
   site.record = normalize(await pb.collection('site').update<SiteRecord>(site.record.id, { config }, { headers: { 'X-Site-Version': fresh.updated } }))
 }
