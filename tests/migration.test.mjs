@@ -34,7 +34,7 @@ describe('option ids', () => {
       const get = async (path) => (await fetch(server.base + path, { headers: { Authorization: server.token } })).json()
       const site = (await get('/api/collections/site/records')).items[0]
       const replies = (await get('/api/collections/rsvps/records?sort=created')).items
-      return { site, form: site.config.rsvp.form, answers: replies.map((reply) => reply.answers.qsize) }
+      return { site, form: site.config.rsvp.form, answers: replies.map((reply) => reply.answers.qsize), updated: replies.map((reply) => reply.updated) }
     }
 
     let server = await startServer({ dataDir, migrationsDir: before })
@@ -49,7 +49,8 @@ describe('option ids', () => {
       const res = await fetch(server.base + '/api/party/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firstName: 'Al', presence: 'yes', answers: { qsize: answer } }) })
       assert.equal(res.status, 200, await res.text())
     }
-    assert.deepEqual((await state(server)).answers, ['Petit', 'Moyen', 'Moyen'])
+    const stored = await state(server)
+    assert.deepEqual(stored.answers, ['Petit', 'Moyen', 'Moyen'])
     server.stop()
 
     server = await startServer({ dataDir, migrationsDir: withIds })
@@ -58,6 +59,7 @@ describe('option ids', () => {
     assert.equal(new Set(ids).size, 2)
     assert.deepEqual(applied.form[0].options, ['Petit', 'Moyen'])
     assert.deepEqual(applied.answers, [ids[0], ids[1], ids[1]])
+    assert.deepEqual(applied.updated, stored.updated, 'a reply keeps the date of its last change')
     server.stop()
 
     migrate(dataDir, withIds, 'down', '1')
@@ -65,6 +67,7 @@ describe('option ids', () => {
     const reverted = await state(server)
     assert.equal(reverted.form[0].optionIds, undefined)
     assert.deepEqual(reverted.answers, ['Petit', 'Moyen', 'Moyen'])
+    assert.deepEqual(reverted.updated, stored.updated)
     server.stop()
 
     server = await startServer({ dataDir, migrationsDir: withIds })

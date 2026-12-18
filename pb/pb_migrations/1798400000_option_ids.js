@@ -22,8 +22,8 @@ function eachAnswer(app, questions, convert) {
       }
     }
     if (changed) {
-      record.set('answers', answers)
-      app.save(record)
+      // Not app.save: it would stamp every reply as updated today, and organizers read that date as the guest's last change.
+      app.db().newQuery('UPDATE rsvps SET answers = {:answers} WHERE id = {:id}').bind({ answers: JSON.stringify(answers), id: record.id }).execute()
     }
   }
 }
