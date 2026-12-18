@@ -95,6 +95,40 @@ test.describe('as an organizer', () => {
     await expect(page.getByText('No reply matches this search.')).toBeVisible()
   })
 
+  test('keeps an answer readable once its option, then its question, is removed', async ({ page, party }) => {
+    type Question = { id: string; label: string; optionIds: string[]; retired?: Record<string, string> }
+    const rsvp = async () => ((await party.list('site'))[0].config as { rsvp: { form: Question[]; removedQuestions?: Question[] } }).rsvp
+    // The notice of the save before can still be on screen: the response is what tells this one is done.
+    const save = async () => {
+      const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/collections/site/records/'))
+      await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+      expect((await saved).ok()).toBe(true)
+    }
+    const choices = page.getByLabel('Choices, one per line', { exact: true }).first()
+
+    await page.goto('/#/backstage/party')
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await page.getByLabel('Question type').last().selectOption('choice')
+    await page.getByPlaceholder('E.g. Joining the pyjama brunch').last().fill('Menu')
+    await choices.fill('Meat\nFish\nVeggie')
+    await save()
+    const menu = (await rsvp()).form.find((q) => q.label === 'Menu')!
+    const fish = menu.optionIds[1]
+    await party.addReply({ firstName: 'Fanny', presence: 'yes', answers: { [menu.id]: fish } })
+
+    await choices.fill('Meat\nVeggie')
+    await save()
+    expect((await rsvp()).form.find((q) => q.id === menu.id)!.retired).toEqual({ [fish]: 'Fish' })
+    await page.goto('/#/backstage/replies')
+    await expect(page.getByRole('row', { name: /Fanny/ }).getByRole('cell', { name: 'Fish', exact: true })).toBeVisible()
+
+    await page.goto('/#/backstage/party')
+    page.once('dialog', (dialog) => void dialog.accept())
+    await page.getByRole('button', { name: 'Delete this question' }).last().click()
+    await save()
+    expect((await rsvp()).removedQuestions).toMatchObject([{ id: menu.id, label: 'Menu', retired: { [fish]: 'Fish' } }])
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')

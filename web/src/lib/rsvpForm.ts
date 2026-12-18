@@ -91,14 +91,38 @@ export function cleanFormQuestion(q: FormQuestion): FormQuestion {
   return out
 }
 
-/** `q` with the options it lost since `saved` remembered by their text; one that came back is forgotten again. */
-export function withRetired(q: FormQuestion, saved: FormQuestion | undefined): FormQuestion {
+type Answered = { answers?: Record<string, string | boolean> }
+
+/** The option ids the replies picked for `q`, to tell which removed options are still worth remembering. */
+export function pickedOptions(q: FormQuestion, replies: Answered[]): Set<string> {
+  return new Set(replies.map((r) => optionId(q, r.answers?.[q.id])).filter((id) => typeof id === 'string'))
+}
+
+/**
+ * `q` with the options it lost since `saved` remembered by their text; one that came back is forgotten again, and so
+ * is one that no reply picked, when `picked` tells.
+ */
+export function withRetired(q: FormQuestion, saved: FormQuestion | undefined, picked?: ReadonlySet<string>): FormQuestion {
   if (!saved) return q
   const current = new Set(optionIdsOf(q))
   const retired = { ...saved.retired, ...Object.fromEntries(optionIdsOf(saved).map((id, i) => [id, saved.options[i]])) }
-  for (const id of Object.keys(retired)) if (current.has(id)) delete retired[id]
+  for (const id of Object.keys(retired)) if (current.has(id) || (picked && !picked.has(id))) delete retired[id]
   const { retired: _, ...rest } = q
   return Object.keys(retired).length ? { ...rest, retired } : rest
+}
+
+/**
+ * The questions `form` lost since `saved`, with those lost before, so their answers keep a wording in the export.
+ * When `replies` tells, a question nobody answered is forgotten.
+ */
+export function removedQuestions(form: FormItem[], saved: Pick<SiteConfig, 'rsvp'>, replies?: Answered[]): FormQuestion[] {
+  const kept = new Set(form.filter((i) => i.kind === 'question').map((i) => i.id))
+  const answered = replies && new Set(replies.flatMap((r) => Object.keys(r.answers ?? {})))
+  const lost = new Map<string, FormQuestion>()
+  for (const q of [...(saved.rsvp.removedQuestions ?? []), ...questionsOf(saved)]) {
+    if (!kept.has(q.id) && (!answered || answered.has(q.id))) lost.set(q.id, q)
+  }
+  return [...lost.values()]
 }
 
 /** The form as guests will get it once saved: questions cleaned, and those without a label left out since saving refuses them. */
@@ -132,6 +156,8 @@ export function answerText(q: FormQuestion, value: string | boolean | undefined,
   if (value === undefined || value === '') return ''
   if (q.type === 'yesno') return value === true ? yes : value === false ? no : ''
   const id = optionId(q, value)
-  const i = q.type === 'choice' && typeof id === 'string' ? optionIdsOf(q).indexOf(id) : -1
-  return i === -1 ? (q.retired?.[String(id)] ?? String(value)) : q.options[i]
+  if (q.type !== 'choice' || typeof id !== 'string') return String(value)
+  const i = optionIdsOf(q).indexOf(id)
+  if (i !== -1) return q.options[i]
+  return q.retired && Object.hasOwn(q.retired, id) ? q.retired[id] : String(value)
 }

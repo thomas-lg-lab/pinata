@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, optionId, optionIdsOf, previewForm, questionsOf, withOptions, withRetired } from '../rsvpForm'
+import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, optionId, optionIdsOf, pickedOptions, previewForm, questionsOf, removedQuestions, withOptions, withRetired } from '../rsvpForm'
 import type { FormItem, FormQuestion, SiteConfig } from '../types'
 
 const cfg = (form?: FormItem[]) => ({ rsvp: { maybe: true, form } }) as unknown as Pick<SiteConfig, 'rsvp'>
@@ -147,5 +147,35 @@ describe('withRetired', () => {
     expect('retired' in withRetired(saved, saved)).toBe(false)
     expect('retired' in withRetired(saved, undefined)).toBe(false)
     expect('retired' in withRetired(saved, { ...saved, options: ['Meat'], optionIds: ['a'], retired: { b: 'Fish' } })).toBe(false)
+  })
+
+  it('forgets a removed option that no reply picked', () => {
+    const edited = { ...saved, options: ['Meat'], optionIds: ['a'] }
+    expect(withRetired(edited, saved, pickedOptions(saved, [{ answers: { q: 'Fish' } }])).retired).toEqual({ b: 'Fish' })
+    expect('retired' in withRetired(edited, saved, pickedOptions(saved, [{ answers: { q: 'a' } }, {}]))).toBe(false)
+  })
+
+  it('shows a typed answer as typed, even one named like a built-in property', () => {
+    const text: FormQuestion = { ...saved, type: 'text', options: [], optionIds: [], retired: { b: 'Fish' } }
+    expect(answerText(text, 'constructor', 'yes', 'no')).toBe('constructor')
+    expect(answerText(text, 'b', 'yes', 'no')).toBe('b')
+    expect(answerText({ ...saved, retired: { b: 'Fish' } }, 'toString', 'yes', 'no')).toBe('toString')
+  })
+})
+
+describe('removedQuestions', () => {
+  const menu: FormQuestion = { kind: 'question', id: 'menu', type: 'choice', label: 'Menu', options: ['Meat', 'Fish'], optionIds: ['a', 'b'], comingOnly: false }
+  const brunch: FormQuestion = { kind: 'question', id: 'brunch', type: 'yesno', label: 'Brunch', options: [], comingOnly: false }
+
+  it('keeps the questions taken off the form, now and before, until one comes back', () => {
+    const saved = { rsvp: { maybe: true, maybeDeadline: '', form: [menu], removedQuestions: [brunch] } }
+    expect(removedQuestions([], saved).map((q) => q.id)).toEqual(['brunch', 'menu'])
+    expect(removedQuestions([menu], saved).map((q) => q.id)).toEqual(['brunch'])
+    expect(removedQuestions([menu, brunch], saved)).toEqual([])
+  })
+
+  it('forgets a question no reply answered', () => {
+    const saved = { rsvp: { maybe: true, maybeDeadline: '', form: [menu, brunch] } }
+    expect(removedQuestions([], saved, [{ answers: { menu: 'b' } }, {}]).map((q) => q.id)).toEqual(['menu'])
   })
 })

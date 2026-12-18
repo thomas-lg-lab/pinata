@@ -7,8 +7,8 @@
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
-  import { errorMessage } from '../lib/pb'
-  import { formOf, cleanFormQuestion, previewForm, questionsOf, withRetired } from '../lib/rsvpForm'
+  import { errorMessage, pb } from '../lib/pb'
+  import { formOf, cleanFormQuestion, pickedOptions, previewForm, questionsOf, removedQuestions, withRetired } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
@@ -16,7 +16,7 @@
   import GuestView from './GuestView.svelte'
   import PhonePreview from './PhonePreview.svelte'
   import { layoutsOf } from '../lib/layout'
-  import type { LayoutBlock, LayoutPage } from '../lib/types'
+  import type { LayoutBlock, LayoutPage, RsvpRecord } from '../lib/types'
   import { TRANSLATED_FIELDS, type SiteConfig, type TranslatedField } from '../lib/types'
   import { a, gIn, defaultLang, type AdminKey, type Locale } from '../i18n/index.svelte'
 
@@ -89,19 +89,25 @@
   async function save() {
     saving = true
     error = ''
-    const savedQuestions = questionsOf(config()!)
-    const form = $state.snapshot(draft.rsvp.form ?? []).map((i) =>
-      i.kind === 'question' ? withRetired(cleanFormQuestion(i), savedQuestions.find((q) => q.id === i.id)) : i,
-    )
-    const invalid = form.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
-      : form.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
+    const cleaned = $state.snapshot(draft.rsvp.form ?? []).map((i) => (i.kind === 'question' ? cleanFormQuestion(i) : i))
+    const invalid = cleaned.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
+      : cleaned.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
     if (invalid) {
       error = a(invalid)
       notify(error, 'error')
       saving = false
       return
     }
-    draft.rsvp.form = form
+    // Without the replies, nothing says which removed options and questions are still answered: all of them are kept.
+    const replies = await pb.collection('rsvps').getFullList<Pick<RsvpRecord, 'answers'>>({ fields: 'answers' }).catch(() => undefined)
+    const savedQuestions = questionsOf(config()!)
+    draft.rsvp.form = cleaned.map((i) => {
+      const saved = i.kind === 'question' ? savedQuestions.find((q) => q.id === i.id) : undefined
+      return i.kind === 'question' && saved ? withRetired(i, saved, replies && pickedOptions(saved, replies)) : i
+    })
+    const removed = removedQuestions(cleaned, config()!, replies)
+    if (removed.length) draft.rsvp.removedQuestions = removed
+    else delete draft.rsvp.removedQuestions
     try {
       const mine = { ...$state.snapshot(draft), ...when() }
       baseline = await saveFrom(snapshot(), () => saveConfig(ownedKeys(mine), (fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) }), [...TRANSLATED_FIELDS]))
