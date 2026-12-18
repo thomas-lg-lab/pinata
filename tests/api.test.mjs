@@ -892,7 +892,11 @@ describe('rate limits', () => {
     const hero = (await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).json.hero
     try {
       const quota = (await api('GET', '/api/settings', { token: adminToken })).json.rateLimits.rules.find((rule) => rule.label === '/api/').maxRequests
-      const statuses = await Promise.all(Array.from({ length: quota + 10 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))
+      // In waves: opening them all at once overflows the queue of pending connections and resets some.
+      const statuses = []
+      for (let sent = 0; sent < quota + 10; sent += 50) {
+        statuses.push(...(await Promise.all(Array.from({ length: 50 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))))
+      }
       assert.deepEqual([...new Set(statuses)], [200])
     } finally {
       assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null } })).status, 200)

@@ -56,7 +56,7 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | `OIDC_DISPLAY_NAME` | Label of the login button: "Log in with …" (default `SSO`) |
 | `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | Only for a provider without a discovery document |
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password, next to the SSO button if SSO is set |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying. `SMTP_SENDER`, the address emails come from, is required with `SMTP_HOST` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email, within a minute of the reply; a restart in that minute drops the email and says so in the log. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying. `SMTP_SENDER`, the address emails come from, is required with `SMTP_HOST` |
 | `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups to `/data/backups` (e.g. `0 3 * * *` and `7`); copy them elsewhere, see [Backups](#backups) |
 | `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) and its superuser API; manage superusers with `pocketbase superuser` in the container |
 | `PARTY_GATE_MAX_FAILURES` | Wrong access codes accepted in 10 minutes, from all addresses together, before every attempt waits (default `300`) |

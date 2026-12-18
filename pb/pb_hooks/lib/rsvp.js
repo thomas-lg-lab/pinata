@@ -119,16 +119,62 @@ function findByToken(app, token) {
   }
 }
 
+const MAIL_QUEUE = 'pinata.replyMails'
+
+function wantsMail(app, record) {
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(record.getString('contact')) && app.settings().smtp.enabled && !!appUrl()
+}
+
+/**
+ * The mail leaves a little later, from a scheduled job (rsvp.pb.js): sent inside the request, a slow or unreachable
+ * mail server kept the guest on "Sending…" until they retried and replied twice. The queue is in memory: a restart in
+ * that minute loses the mail, and the guest still has the link shown on the thanks page.
+ */
+function queueEditLink(app, record) {
+  if (!wantsMail(app, record)) {
+    return
+  }
+  const id = record.id
+  app.store().setFunc(MAIL_QUEUE, (waiting) => (waiting || []).concat(id))
+}
+
+function takeQueuedLinks(app) {
+  let ids = []
+  app.store().setFunc(MAIL_QUEUE, (waiting) => {
+    ids = waiting || []
+    return []
+  })
+  return ids
+}
+
+function sendQueuedLinks(app) {
+  for (const id of takeQueuedLinks(app)) {
+    try {
+      // Not findRecordById: it throws for a reply deleted since, which is not a failure.
+      const found = app.findRecordsByIds('rsvps', [id])
+      if (found.length) {
+        sendEditLink(app, found[0])
+      }
+    } catch (err) {
+      log.error(app, 'A reply link email could not be prepared (details in the PocketBase logs)', { error: err }, { privateDetails: true })
+    }
+  }
+}
+
+function warnOfLostLinks(app) {
+  const lost = takeQueuedLinks(app).length
+  if (lost) {
+    log.warn(app, `The server stopped before sending ${lost} reply link email(s): these guests only have the link shown after their reply.`)
+  }
+}
+
 function sendEditLink(app, record) {
   const contact = record.getString('contact')
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) {
+  if (!wantsMail(app, record) || !mailAllowed(app, contact)) {
     return
   }
   const settings = app.settings()
   const appURL = appUrl()
-  if (!settings.smtp.enabled || !appURL || !mailAllowed(app, contact)) {
-    return
-  }
   const link = appURL + '/#/reply/' + record.getString('token')
   const name = record.getString('firstName')
   const config = siteConfig(app).config
@@ -147,4 +193,4 @@ function sendEditLink(app, record) {
   }
 }
 
-module.exports = { applyRsvp, publicRsvp, findByToken, sendEditLink }
+module.exports = { applyRsvp, publicRsvp, findByToken, queueEditLink, sendQueuedLinks, warnOfLostLinks }
