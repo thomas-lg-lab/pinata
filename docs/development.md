@@ -90,7 +90,8 @@ the Chrome already installed; `E2E_CHANNEL=msedge` picks Edge. Each spec file ha
   catchphrases) line up with the main list by index; a choice answer is stored as the main option.
 - **Backstage tabs save only what they own.** `saveConfig(owned, patch)` merges a tab's keys into the
   config as it is on the server, and refuses the save when one of the owned keys changed there since the
-  tab showed it. A new tab names its keys; a key several tabs merge field by field (`tr`) is owned by none.
+  tab showed it. A new tab names its keys; a key several tabs merge field by field (`tr`) is owned by none:
+  a tab passes the translations it writes as `saveConfig`'s third argument, and they are checked the same way.
 - **Migrations are forever.** Never edit one that has shipped: add a new file with a later
   timestamp, with a `down` function that undoes it.
 - **Rules live in the schema.** Who may read or write a collection is set by its rules in the

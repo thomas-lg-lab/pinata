@@ -23,7 +23,16 @@ function accessToken(record) {
   return $security.hs256(normalizeCode(record.getString('code')), record.getString('salt'))
 }
 
-/** An organizer taken off the list keeps a valid token until it expires: the list is checked on every request. */
+/**
+ * An organizer taken off the list keeps a valid token until it expires, and the collection rules only ask whether the
+ * token is an organizer's. Dropping it here, before any rule runs, leaves them the rights of a guest.
+ */
+function dropRemovedOrganizer(e) {
+  if (e.auth && e.auth.collection().name === 'organizers' && !isAllowedOrganizer(e.auth.email())) {
+    e.auth = null
+  }
+}
+
 function isTrusted(e) {
   return !!e.auth && (e.hasSuperuserAuth() || (e.auth.collection().name === 'organizers' && isAllowedOrganizer(e.auth.email())))
 }
@@ -60,4 +69,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, codeRequired, isTrusted, hasAccess, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, dropRemovedOrganizer, isTrusted, hasAccess, grantAccess }

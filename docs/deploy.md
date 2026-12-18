@@ -50,17 +50,21 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | --- | --- |
 | `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag. Without it, guests get no edit link by email, shared links show no image and the cookie is not `Secure`; the container log warns about it at start |
 | `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, rate limits see every guest as the proxy |
-| `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage, through SSO or a password. Removing an address ends that person's sessions at the next restart |
+| `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage, through SSO or a password. Someone taken off the list loses the backstage on their next request, and a page they left open stops receiving replies (a `_FILE` is read each time, the variable at start); their sessions end at the next restart |
 | `OIDC_ISSUER` | Your identity provider. With `OIDC_CLIENT_ID`, enables the SSO button. Endpoints are read from `<issuer>/.well-known/openid-configuration` |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The OIDC client. Each can be read from a file with the `_FILE` suffix (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`). A `_FILE` that does not exist yet reads as empty, with a warning in the log; for `ORGANIZER_EMAILS_FILE` that lets nobody into the backstage |
 | `OIDC_DISPLAY_NAME` | Label of the login button: "Log in with …" (default `SSO`) |
 | `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | Only for a provider without a discovery document |
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password, next to the SSO button if SSO is set |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying. `SMTP_SENDER`, the address emails come from, is required with `SMTP_HOST` |
 | `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups to `/data/backups` (e.g. `0 3 * * *` and `7`); copy them elsewhere, see [Backups](#backups) |
 | `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) and its superuser API; manage superusers with `pocketbase superuser` in the container |
 | `PARTY_GATE_MAX_FAILURES` | Wrong access codes accepted in 10 minutes, from all addresses together, before every attempt waits (default `300`) |
 | `TZ` | Time zone of the container (default `Europe/Paris`) |
+
+A value the server cannot use in `APP_URL`, `TRUSTED_IP_HEADER`, the `SMTP_*` variables or the `BACKUP_*` ones
+(`SMTP_PORT=abc`, `SMTP_HOST` without `SMTP_SENDER`, a `BACKUP_CRON` that is not a schedule) does not stop the
+start: what it configures is off, and a line starting with `ERROR` in the container log names the variable.
 
 ## 3. Run
 
@@ -88,7 +92,8 @@ docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.
 On Unraid, the Docker template has no field for these: paste them into **Extra Parameters** (advanced view):
 `--read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256`.
 
-The container listens on port 8080 and answers `/healthz`, without the access code. Docker uses it as
+The container listens on port 8080 and answers `/healthz`, without the access code: 200, or 503 when the server's generated texts
+(`pb_hooks/lib/i18n.js`) are missing, which fails every page. Docker uses it as
 a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
 
 Under Kubernetes, the same holds: a read-only root filesystem works as long as `/data` and `/tmp` are
