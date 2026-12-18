@@ -5,6 +5,7 @@ import { server as frServer } from '../i18n/fr/server'
 import { server as enServer } from '../i18n/en/server'
 import { uiLang } from '../i18n/index.svelte'
 import { changedElsewhere, translationsChangedElsewhere } from './configMerge'
+import { INFO_FIELDS } from './infoFields'
 
 interface SiteRecord {
   id: string
@@ -27,10 +28,7 @@ export async function loadSite(): Promise<void> {
   }
 }
 
-const TEXT_FIELDS = [
-  'eventDate', 'timeZone', 'dateLabel', 'startLabel', 'endLabel', 'venueName', 'address', 'city', 'mapsUrl', 'wazeUrl',
-  'dressCode', 'dressCodeText', 'rsvpDeadline', 'signature', 'messagesRevealDate',
-] as const satisfies readonly (keyof SiteConfig)[]
+const TEXT_FIELDS = [...INFO_FIELDS, 'eventDate', 'timeZone', 'messagesRevealDate'] as const satisfies readonly (keyof SiteConfig)[]
 
 function normalize(record: SiteRecord): SiteRecord {
   const c = record.config as Partial<SiteConfig>

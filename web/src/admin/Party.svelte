@@ -1,13 +1,14 @@
 <script lang="ts">
   import { saveFrom } from '../lib/save'
-  import { notify, notice } from '../lib/notify.svelte'
+  import { useSave } from './save.svelte'
+  import SaveButton from './SaveButton.svelte'
   import { placeholder } from '../lib/placeholders'
-  import { autoValue, whenEmpty } from '../lib/infoFields'
+  import { INFO_FIELDS, autoValue, whenEmpty, type InfoField } from '../lib/infoFields'
   import { infoLink } from '../lib/spotlight'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
-  import { errorMessage, pb } from '../lib/pb'
+  import { pb } from '../lib/pb'
   import { formOf, cleanFormQuestion, pickedOptions, previewForm, questionsOf, removedQuestions, withRetired } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
@@ -16,25 +17,11 @@
   import GuestView from './GuestView.svelte'
   import PhonePreview from './PhonePreview.svelte'
   import { layoutsOf } from '../lib/layout'
-  import type { LayoutBlock, LayoutPage, RsvpRecord } from '../lib/types'
+  import type { FormItem, LayoutBlock, LayoutPage, RsvpRecord } from '../lib/types'
   import { TRANSLATED_FIELDS, type SiteConfig, type TranslatedField } from '../lib/types'
   import { a, gIn, defaultLang, type AdminKey, type Locale } from '../i18n/index.svelte'
 
-  const text = [
-    'dateLabel',
-    'startLabel',
-    'endLabel',
-    'rsvpDeadline',
-    'venueName',
-    'address',
-    'city',
-    'mapsUrl',
-    'wazeUrl',
-    'dressCode',
-    'dressCodeText',
-    'signature',
-  ] as const satisfies readonly (keyof SiteConfig)[]
-  type TextField = (typeof text)[number]
+  type TextField = InfoField
   const groups: { title: AdminKey; fields: TextField[] }[] = [
     { title: 'contents.groupWhen', fields: ['dateLabel', 'startLabel', 'endLabel'] },
     { title: 'contents.groupWhere', fields: ['venueName', 'address', 'city', 'mapsUrl', 'wazeUrl'] },
@@ -45,7 +32,7 @@
 
   function read(): Draft {
     const c: SiteConfig = $state.snapshot(config()!)
-    return { ...(Object.fromEntries(text.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages }, tr: c.tr }
+    return { ...(Object.fromEntries(INFO_FIELDS.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages }, tr: c.tr }
   }
 
 
@@ -68,7 +55,7 @@
   const savedZone = validZone(config()!.timeZone) ?? deviceZone()
   let zone = $state(savedZone)
   let eventLocal = $state(toZonedInput(config()!.eventDate, savedZone))
-  let saving = $state(false)
+  const saving = useSave()
   let previewGo = $state({ path: '' })
   const when = () => ({ eventDate: eventLocal ? fromZonedInput(eventLocal, zone) : '', timeZone: eventLocal ? zone : '' })
   const info = $derived({ ...draft, ...when() })
@@ -80,24 +67,20 @@
     if (j < 0 || j >= list.length) return
     ;[list[i], list[j]] = [list[j], list[i]]
   }
-  let error = $state('')
 
   const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), eventLocal, zone: eventLocal ? zone : '' })
   let baseline = snapshot()
   guardUnsaved(() => snapshot() !== baseline)
 
-  async function save() {
-    saving = true
-    error = ''
+  function save() {
     const cleaned = $state.snapshot(draft.rsvp.form ?? []).map((i) => (i.kind === 'question' ? cleanFormQuestion(i) : i))
     const invalid = cleaned.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
       : cleaned.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
-    if (invalid) {
-      error = a(invalid)
-      notify(error, 'error')
-      saving = false
-      return
-    }
+    if (invalid) return saving.refuse(a(invalid))
+    void saving.run(() => saveForm(cleaned))
+  }
+
+  async function saveForm(cleaned: FormItem[]) {
     // Without the replies, nothing says which removed options and questions are still answered: all of them are kept.
     const replies = await pb.collection('rsvps').getFullList<Pick<RsvpRecord, 'answers'>>({ fields: 'answers' }).catch(() => undefined)
     const savedQuestions = questionsOf(config()!)
@@ -108,24 +91,16 @@
     const removed = removedQuestions(cleaned, config()!, replies)
     if (removed.length) draft.rsvp.removedQuestions = removed
     else delete draft.rsvp.removedQuestions
-    try {
-      const mine = { ...$state.snapshot(draft), ...when() }
-      baseline = await saveFrom(snapshot(), () => saveConfig(ownedKeys(mine), (fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) }), [...TRANSLATED_FIELDS]))
-      notify(a('common.saved'))
-    } catch (err) {
-      error = errorMessage(err)
-      notify(error, 'error')
-    } finally {
-      saving = false
-    }
+    const mine = { ...$state.snapshot(draft), ...when() }
+    baseline = await saveFrom(snapshot(), () => saveConfig(ownedKeys(mine), (fresh) => ({ ...mine, tr: mergeTr(fresh.tr, mine.tr, [...TRANSLATED_FIELDS]) }), [...TRANSLATED_FIELDS]))
   }
 </script>
 
 <div class="head">
   <h1>{a('nav.party')}</h1>
-  <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+  <SaveButton save={saving} onclick={save} />
 </div>
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if saving.error}<p class="error" role="alert">{saving.error}</p>{/if}
 
 <div class="split">
 <div class="list">
@@ -263,7 +238,7 @@
 <PhonePreview config={preview} go={previewGo} />
 </div>
 
-<button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+<SaveButton save={saving} onclick={save} />
 
 <style>
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 20px; align-items: start; }

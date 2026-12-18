@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changedElsewhere, ownedKeys, sameValue, translationsChangedElsewhere } from '../configMerge'
+import { formOf } from '../rsvpForm'
 import type { SiteConfig } from '../types'
 
 const config = (extra: Record<string, unknown>) => extra as unknown as SiteConfig
@@ -24,6 +25,14 @@ describe('changedElsewhere', () => {
   it('ignores keys other tabs own, and a reordered but equal value', () => {
     const fresh = config({ ...shown, quotes: ['b'], rsvp: { form: [], maybe: true } })
     expect(changedElsewhere(['program', 'rsvp'], shown, fresh)).toEqual([])
+  })
+
+  it('takes a form never saved and the default form written out for the same thing', () => {
+    const unsaved = config({ rsvp: { maybe: true, form: null } })
+    const written = config({ rsvp: { maybe: true, form: formOf(unsaved) } })
+    expect(changedElsewhere(['rsvp'], unsaved, written)).toEqual([])
+    const switchedOff = config({ rsvp: { maybe: true, form: formOf(unsaved).map((item, i) => (i === 0 ? { ...item, on: false } : item)) } })
+    expect(changedElsewhere(['rsvp'], unsaved, switchedOff)).toEqual(['rsvp'])
   })
 })
 
