@@ -155,6 +155,33 @@ test.describe('as an organizer', () => {
     await expect(page.getByText('This text isn’t shown on this page right now', { exact: false })).toBeVisible()
   })
 
+  test('shows an unsaved text, and what no page shows, in the preview of the texts tab', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 })
+    await page.goto('/#/backstage/texts')
+    const field = page.locator('.text textarea').first()
+    await field.fill('Typed and not saved')
+    const preview = page.getByRole('complementary', { name: 'Site preview' })
+    await expect(preview.frameLocator('iframe').getByText('Typed and not saved').first()).toBeVisible()
+    await page.getByLabel('Confirmation e-mail subject').focus()
+    await expect(preview.locator('.cover')).toBeVisible()
+    await expect(preview.locator('iframe')).toBeHidden()
+  })
+
+  test('opens the preview as a dialog on a small screen and gives the page back on Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/#/backstage/texts')
+    const toggle = page.getByRole('button', { name: 'Preview', exact: true })
+    await toggle.click()
+    const dialog = page.getByRole('dialog', { name: 'Site preview' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
+    expect(await page.locator('.text textarea').first().evaluate((el) => el.closest('[inert]') !== null)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(toggle).toBeFocused()
+    expect(await page.locator('[inert]').count()).toBe(0)
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')

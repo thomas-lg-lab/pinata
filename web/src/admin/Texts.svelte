@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhonePreview from './PhonePreview.svelte'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
   import { withPlaceholders } from '../lib/placeholders'
@@ -40,8 +41,6 @@
   const party = (key: AdminKey, vars: Record<string, string> = {}) => aIn(lang, key, vars)
 
   const SAMPLE = { score: 12, moves: 9 }
-  let frame = $state<HTMLIFrameElement>()
-  let ready = $state(false)
   let active = $state<TextKey | null>(null)
   let gated = $state(false)
 
@@ -58,43 +57,24 @@
     return fill(texts[key].trim() || defaultText(key, lang), { ...SAMPLE, n: config()?.quiz.length ?? 0 }, undefined, lang)
   }
 
-  function post(message: unknown) {
-    frame?.contentWindow?.postMessage(message, location.origin)
-  }
-
   function draft(): SiteConfig['texts'] {
     const mine = $state.snapshot(all)
     return { ...(config()?.texts ?? {}), ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) }
   }
 
+  let shown = $state<{ key: TextKey; path: string } | null>(null)
   function show(key: TextKey) {
     active = key
     const place = placeOf(key)
-    if (ready && 'path' in place) post({ type: 'preview:show', key, path: place.path })
+    shown = 'path' in place ? { key, path: place.path } : null
   }
 
-  $effect(() => {
-    function onMessage(e: MessageEvent) {
-      if (e.origin !== location.origin || e.source !== frame?.contentWindow) return
-      if ((e.data as { type?: string })?.type !== 'preview:ready') return
-      ready = true
-      post({ type: 'preview:config', config: { texts: draft(), layout: $state.snapshot(layout) }, lang })
-      if (active) show(active)
-    }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
-  })
-
-  $effect(() => {
-    const preview = { texts: draft(), layout: $state.snapshot(layout) }
-    if (ready) post({ type: 'preview:config', config: preview, lang })
-  })
+  const preview = $derived({ texts: draft(), layout: $state.snapshot(layout) })
 
   const save = () => saving.run(async () => {
     const mine = $state.snapshot(all)
     await saveConfig(['texts'], (fresh) => ({ texts: { ...fresh.texts, ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) } }))
   })
-  let previewOpen = $state(false)
 </script>
 
 <div class="head">
@@ -150,64 +130,45 @@
 {/each}
 </div>
 
-<button type="button" class="btn sun preview-toggle" aria-expanded={previewOpen} onclick={() => (previewOpen = true)}>{a('texts.previewOpen')}</button>
-
-<aside class="preview" class:open={previewOpen} aria-label={a('texts.preview')}>
-  <div class="preview-head">
-    <p>
-      <strong>{a('texts.previewTitle')}</strong>
-      <span>{active ? labels[active].label : a('texts.previewEmpty')}</span>
-    </p>
-    <button type="button" class="btn small close" onclick={() => (previewOpen = false)}>{a('texts.previewClose')}</button>
-  </div>
-  <div class="phone">
-    <iframe bind:this={frame} class:hidden={!!mock} src="{location.pathname}#/" title={a('texts.preview')}></iframe>
-    {#if mock === 'share'}
-      <div class="mock">
-        <p class="mock-label">{a('texts.mockTab')}</p>
-        <div class="tab"><span class="fav">{brandLogo()}</span>{render('share.title')}</div>
-        <p class="mock-label">{a('texts.mockShare')}</p>
-        {#if gated}<p class="gated">{a('texts.mockGated')}</p>{/if}
-        <div class="bubble">
-          <div class="link">
-            {#if !gated && siteImage('hero', '800x0')}<img src={siteImage('hero', '800x0')} alt="" />{/if}
-            <strong>{render(gated ? 'gate.title' : 'share.ogTitle')}</strong>
-            <span>{render(gated ? 'gate.text' : 'share.description')}</span>
-            <small>{location.host}</small>
-          </div>
-          <span class="url">{location.origin}/</span>
-        </div>
+{#snippet mocks()}
+  {#if mock === 'share'}
+    <p class="mock-label">{a('texts.mockTab')}</p>
+    <div class="tab"><span class="fav">{brandLogo()}</span>{render('share.title')}</div>
+    <p class="mock-label">{a('texts.mockShare')}</p>
+    {#if gated}<p class="gated">{a('texts.mockGated')}</p>{/if}
+    <div class="bubble">
+      <div class="link">
+        {#if !gated && siteImage('hero', '800x0')}<img src={siteImage('hero', '800x0')} alt="" />{/if}
+        <strong>{render(gated ? 'gate.title' : 'share.ogTitle')}</strong>
+        <span>{render(gated ? 'gate.text' : 'share.description')}</span>
+        <small>{location.host}</small>
       </div>
-    {:else if mock === 'mail'}
-      <div class="mock">
-        <p class="mock-label">{a('texts.mockMail')}</p>
-        <div class="mail">
-          <p><small>{a('texts.mailFrom')}</small> {render('mail.sender')}</p>
-          <p><small>{a('texts.mailSubject')}</small> <strong>{render('mail.subject')}</strong></p>
-          <hr />
-          <p>{party('texts.mailThanks', { name: 'Camille' })}</p>
-          <p>{party('texts.mailLink')} <u>{location.origin}/#/reply/…</u></p>
-          <p>{party('texts.mailPrivate')}</p>
-        </div>
-      </div>
-    {:else if mock === 'calendar'}
-      {@const shown = withPlaceholders(config()!)}
-      <div class="mock">
-        <p class="mock-label">{a('texts.mockCalendar')}</p>
-        <div class="event">
-          <strong>{render('calendar.summary')}</strong>
-          <span>{shown.dateLabel} · {shown.startLabel}</span>
-          <span>{[shown.venueName, shown.city].filter(Boolean).join(', ')}</span>
-        </div>
-      </div>
-    {:else if mock === 'end' && active}
-      <div class="mock">
-        <p class="mock-label">{a('texts.mockEnd', SAMPLE)}</p>
-        <p class="end card">{render(active)}</p>
-      </div>
-    {/if}
-  </div>
-</aside>
+      <span class="url">{location.origin}/</span>
+    </div>
+  {:else if mock === 'mail'}
+    <p class="mock-label">{a('texts.mockMail')}</p>
+    <div class="mail">
+      <p><small>{a('texts.mailFrom')}</small> {render('mail.sender')}</p>
+      <p><small>{a('texts.mailSubject')}</small> <strong>{render('mail.subject')}</strong></p>
+      <hr />
+      <p>{party('texts.mailThanks', { name: 'Camille' })}</p>
+      <p>{party('texts.mailLink')} <u>{location.origin}/#/reply/…</u></p>
+      <p>{party('texts.mailPrivate')}</p>
+    </div>
+  {:else if mock === 'calendar'}
+    {@const shown = withPlaceholders(config()!)}
+    <p class="mock-label">{a('texts.mockCalendar')}</p>
+    <div class="event">
+      <strong>{render('calendar.summary')}</strong>
+      <span>{shown.dateLabel} · {shown.startLabel}</span>
+      <span>{[shown.venueName, shown.city].filter(Boolean).join(', ')}</span>
+    </div>
+  {:else if mock === 'end' && active}
+    <p class="mock-label">{a('texts.mockEnd', SAMPLE)}</p>
+    <p class="end card">{render(active)}</p>
+  {/if}
+{/snippet}
+<PhonePreview config={preview} {lang} show={shown} note={active ? labels[active].label : a('texts.previewEmpty')} cover={mock ? mocks : undefined} />
 </div>
 
 <style>
@@ -215,15 +176,6 @@
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 20px; align-items: start; }
   .list { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .text.active { background: var(--lilac-2); margin: 0 -12px; padding: 8px 12px; border-radius: 12px; }
-  .preview { position: sticky; top: 64px; display: flex; flex-direction: column; gap: 8px; }
-  .preview-head { display: flex; align-items: center; gap: 10px; }
-  .preview-head p { display: flex; flex-direction: column; font-size: 13px; margin: 0; flex: 1; }
-  .preview-head span { color: var(--ink-soft); }
-  .preview-toggle, .close { display: none; }
-  .phone { position: relative; width: 392px; height: min(760px, calc(100vh - 140px)); border: 3px solid var(--ink); border-radius: 28px; overflow: hidden; background: var(--ground); box-shadow: 6px 6px 0 var(--ink); }
-  iframe { width: 100%; height: 100%; border: 0; display: block; }
-  iframe.hidden { visibility: hidden; }
-  .mock { position: absolute; inset: 0; padding: 20px 16px; display: flex; flex-direction: column; gap: 10px; overflow: auto; background: var(--ground); }
   .mock-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); margin: 8px 0 0; }
   .tab { display: flex; gap: 8px; align-items: center; background: var(--white); border: 2px solid var(--ink); border-radius: 10px 10px 0 0; padding: 8px 12px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fav { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--pink); border: 2px solid var(--ink); font-size: 8px; font-weight: 900; }
@@ -240,18 +192,7 @@
   .event { border-left: 8px solid var(--pink); }
   .gated { font-size: 13px; background: var(--sun-soft); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .end { font-size: 18px; font-weight: 700; text-align: center; }
-  @media (max-width: 1180px) {
-    .split { grid-template-columns: minmax(0, 1fr); }
-    .preview { display: none; }
-    .preview.open { display: flex; position: fixed; inset: 0; z-index: 40; padding: 16px; align-items: center; justify-content: center; background: color-mix(in srgb, var(--ink) 55%, transparent); }
-    .preview.open .preview-head { width: min(392px, 100%); background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 8px 8px 12px; }
-    .preview.open .phone { width: min(392px, 100%); height: min(760px, calc(100dvh - 120px)); }
-    .preview-toggle { display: inline-flex; position: fixed; right: 20px; bottom: 20px; z-index: 20; box-shadow: 4px 4px 0 var(--ink); }
-    .close { display: inline-flex; }
-  }
-  @media (max-width: 760px) {
-    .preview-toggle { bottom: 96px; right: 16px; }
-  }
+  @media (max-width: 1180px) { .split { grid-template-columns: minmax(0, 1fr); } }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }
