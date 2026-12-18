@@ -167,8 +167,9 @@ export const guest = {
 
   'bonk.score': 'Score :',
   'bonk.time': 'Temps :',
-  'bonk.hit': 'Taper la tête {de}{prenom}',
-  'bonk.empty': 'Trou vide',
+  'bonk.hit': 'Trou {n} : taper la tête {de}{prenom}',
+  'bonk.empty': 'Trou {n}, vide',
+  'bonk.relaxed': 'Rythme tranquille : la tête attend qu’on la tape',
   'bonk.defaultQuote': 'Aïe.',
 
   'catch.catch': 'Attraper la tête {de}{prenom}',
@@ -177,7 +178,12 @@ export const guest = {
   'memory.title': 'Memory',
   'memory.notEnough': 'Il faut au moins 3 photos dans la galerie pour jouer. Patience, elles arrivent.',
   'memory.moves': (v: Vars) => `${v.n} ${plural('fr', v.n, 'coup', 'coups')}`,
-  'memory.hidden': 'Carte retournée',
+  'memory.hidden': 'Carte {n}, face cachée',
+  'memory.shown': 'Carte {n} : {photo}',
+  'memory.found': 'Carte {n} : {photo}, paire trouvée',
+  'memory.photo': 'Photo {n}',
+  'memory.pair': 'Une paire : {photo} !',
+  'memory.noPair': 'Pas une paire : {first} et {second}.',
   'memory.newGame': 'Nouvelle partie',
 
   'quiz.empty': 'Le quiz est en préparation.',

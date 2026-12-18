@@ -166,8 +166,9 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'bonk.score': 'Score:',
   'bonk.time': 'Time:',
-  'bonk.hit': 'Bonk {name}’s head',
-  'bonk.empty': 'Empty hole',
+  'bonk.hit': 'Hole {n}: bonk {name}’s head',
+  'bonk.empty': 'Hole {n}, empty',
+  'bonk.relaxed': 'Relaxed pace: the head waits to be bonked',
   'bonk.defaultQuote': 'Ouch.',
 
   'catch.catch': 'Catch {name}’s head',
@@ -176,7 +177,12 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'memory.title': 'Memory',
   'memory.notEnough': 'We need at least 3 photos in the gallery to play. Hang tight, they’re on their way.',
   'memory.moves': (v) => `${v.n} ${plural('en', v.n, 'move', 'moves')}`,
-  'memory.hidden': 'Face-down card',
+  'memory.hidden': 'Card {n}, face down',
+  'memory.shown': 'Card {n}: {photo}',
+  'memory.found': 'Card {n}: {photo}, pair found',
+  'memory.photo': 'Photo {n}',
+  'memory.pair': 'A pair: {photo}!',
+  'memory.noPair': 'Not a pair: {first} and {second}.',
   'memory.newGame': 'New game',
 
   'quiz.empty': 'The quiz is still in the oven.',

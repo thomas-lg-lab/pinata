@@ -95,7 +95,7 @@
     <div class="top"><h1>{t('game.catch.title')}</h1><span class="stats">{score} · 0:{String(left).padStart(2, '0')}</span></div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="arena" class:miss={missed} bind:this={arena} onpointerdown={miss}>
-      <button type="button" class="ball" style:transform="translate({x}px, {y}px)" aria-label={fill(g('catch.catch'))} onpointerdown={hit} onclick={(e) => { if (e.detail === 0) hit() }}>
+      <button type="button" class="ball" style:transform="translate({x}px, {y}px)" aria-label={fill(g('catch.catch'))} onpointerdown={hit} onclick={(e) => { if (e.detail === 0) hit() }} onkeydown={(e) => { if (e.repeat) e.preventDefault() }}>
         <Face size={SIZE} label="" />
       </button>
     </div>
@@ -119,7 +119,7 @@
   .top { display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 28px; }
   .stats { font-weight: 700; color: var(--sun); font-size: 18px; }
-  .arena { position: relative; height: 360px; border-radius: 18px; background: var(--night-2); border: 3px solid var(--plum); overflow: hidden; touch-action: manipulation; }
+  .arena { position: relative; height: 360px; border-radius: 18px; background: var(--night-2); border: 3px solid var(--on-night); overflow: hidden; touch-action: manipulation; }
   .arena.miss { border-color: var(--red); animation: shake 0.3s; }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .ball { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }

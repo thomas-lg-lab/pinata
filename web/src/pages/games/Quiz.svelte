@@ -63,7 +63,7 @@
 </div>
 
 <style>
-  h1 { font-size: 40px; }
+  h1 { font-size: 44px; }
   h2 { font-size: 22px; }
   .answers { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
   .answer { justify-content: flex-start; text-align: left; min-height: 56px; }
