@@ -7,9 +7,10 @@ import { cleanUp, root, startServer, tempDir } from './helpers.mjs'
 
 after(cleanUp)
 
-async function startWith(env) {
-  const server = await startServer({ env })
+async function startWith(env, dataDir) {
+  const server = await startServer({ env, dataDir })
   const settings = await (await fetch(server.base + '/api/settings', { headers: { Authorization: server.token } })).json()
+  server.stop()
   return { settings, log: server.output() }
 }
 
@@ -29,7 +30,33 @@ describe('wrong environment variables', () => {
   it('starts without emails when SMTP_SENDER is not an address', async () => {
     const { settings, log } = await startWith({ SMTP_HOST: 'smtp.example.test', SMTP_SENDER: 'not an address' })
     assert.equal(settings.smtp.enabled, false)
-    assert.match(log, /ERROR The SMTP_\* variables were refused/)
+    assert.match(log, /ERROR SMTP_HOST or SMTP_SENDER was refused/)
+    assert.equal(settings.meta.senderAddress, 'support@example.com')
+  })
+
+  it('starts without emails when SMTP_HOST is not a host name', async () => {
+    const { settings, log } = await startWith({ SMTP_HOST: 'smtp example', SMTP_SENDER: 'party@example.test' })
+    assert.equal(settings.smtp.enabled, false)
+    assert.match(log, /ERROR SMTP_HOST or SMTP_SENDER was refused/)
+  })
+
+  it('turns off the emails of a previous start when a variable goes wrong', async () => {
+    const dataDir = tempDir()
+    const right = { SMTP_HOST: 'smtp.example.test', SMTP_SENDER: 'party@example.test' }
+    assert.equal((await startWith(right, dataDir)).settings.smtp.enabled, true)
+    const { settings, log } = await startWith({ ...right, SMTP_HOST: 'smtp example' }, dataDir)
+    assert.deepEqual([settings.smtp.enabled, settings.smtp.host, settings.meta.senderAddress], [false, 'smtp.example.test', 'party@example.test'])
+    assert.match(log, /ERROR SMTP_HOST or SMTP_SENDER was refused/)
+  })
+
+  it('reads a port followed by a comment, as an env file gives it', async () => {
+    const { settings } = await startWith({ SMTP_HOST: ' smtp.example.test ', SMTP_PORT: '2525 # submission', SMTP_SENDER: 'party@example.test' })
+    assert.deepEqual([settings.smtp.enabled, settings.smtp.host, settings.smtp.port], [true, 'smtp.example.test', 2525])
+  })
+
+  it('starts when APP_URL is not an address', async () => {
+    const { log } = await startWith({ APP_URL: 'https://party example.test' })
+    assert.match(log, /ERROR APP_URL is not a valid address/)
   })
 
   it('sends emails when the SMTP variables are right', async () => {
@@ -57,6 +84,8 @@ describe('/healthz', () => {
     cpSync(join(root, 'pb', 'pb_hooks'), hooksDir, { recursive: true })
     rmSync(join(hooksDir, 'lib', 'i18n.js'))
     const server = await startServer({ hooksDir })
-    assert.equal((await fetch(server.base + '/healthz')).status, 503)
+    const res = await fetch(server.base + '/healthz')
+    assert.deepEqual([res.status, await res.text()], [503, 'unavailable'])
+    assert.match(server.output(), /ERROR The server texts/)
   })
 })

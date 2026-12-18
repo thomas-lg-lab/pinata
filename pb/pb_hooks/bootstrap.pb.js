@@ -28,36 +28,51 @@ onBootstrap((e) => {
   e.app.save(organizers)
 
   const settings = e.app.settings()
-  const appURL = appUrl()
-  if (appURL) {
-    settings.meta.appURL = appURL
-  }
-  const ipHeader = env('TRUSTED_IP_HEADER', '')
-  settings.trustedProxy.headers = ipHeader ? [ipHeader] : []
-  e.app.save(settings)
-
   // A value PocketBase refuses would stop the start, and a container that restarts on failure then loops with an
   // error that names a setting, not the variable: the feature is turned off instead, and the log says which one.
+  // Each step saves on its own, and undoes all it wrote: a refused value left in memory would fail every later save.
   const applyOrTurnOff = (apply, turnOff, problem) => {
     try {
       apply()
       e.app.save(settings)
     } catch (err) {
-      turnOff()
-      e.app.save(settings)
       log.error(e.app, problem, { error: err })
+      try {
+        turnOff()
+        e.app.save(settings)
+      } catch (again) {
+        log.error(e.app, 'The settings could not be saved after that.', { error: again })
+      }
     }
   }
-  const smtpHost = env('SMTP_HOST', '')
-  const smtpPort = Number(env('SMTP_PORT', '587'))
+  const appURL = appUrl()
+  const previousAppURL = settings.meta.appURL
+  applyOrTurnOff(() => {
+    if (appURL) {
+      settings.meta.appURL = appURL
+    }
+  }, () => {
+    settings.meta.appURL = previousAppURL
+  }, 'APP_URL is not a valid address: the links sent to guests keep the previous one.')
+  const ipHeader = env('TRUSTED_IP_HEADER', '').trim()
+  applyOrTurnOff(() => {
+    settings.trustedProxy.headers = ipHeader ? [ipHeader] : []
+  }, () => {
+    settings.trustedProxy.headers = []
+  }, 'TRUSTED_IP_HEADER was refused: every guest counts as one address for the rate limits.')
+
+  const smtpHost = env('SMTP_HOST', '').trim()
+  // parseInt, as before: an env file keeps a trailing comment in the value ("587 # submission").
+  const smtpPort = parseInt(env('SMTP_PORT', '587'), 10)
   const sender = env('SMTP_SENDER', '').trim()
+  const previousSmtp = { host: settings.smtp.host, port: settings.smtp.port, username: settings.smtp.username, password: settings.smtp.password }
   const previousSender = settings.meta.senderAddress
   const smtpOff = () => {
-    settings.smtp.enabled = false
+    Object.assign(settings.smtp, previousSmtp, { enabled: false })
     settings.meta.senderAddress = previousSender
   }
   let smtpProblem = ''
-  if (smtpHost && (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)) {
+  if (smtpHost && !(smtpPort >= 1 && smtpPort <= 65535)) {
     smtpProblem = 'SMTP_PORT is not a port number: emails are off.'
   } else if (smtpHost && !sender) {
     smtpProblem = 'SMTP_HOST is set without SMTP_SENDER, the address emails are sent from: emails are off.'
@@ -75,7 +90,7 @@ onBootstrap((e) => {
     settings.smtp.username = env('SMTP_USERNAME', '')
     settings.smtp.password = readSecret('SMTP_PASSWORD')
     settings.meta.senderAddress = sender
-  }, smtpOff, 'The SMTP_* variables were refused: emails are off.')
+  }, smtpOff, 'SMTP_HOST or SMTP_SENDER was refused: emails are off.')
 
   const keep = Number(env('BACKUP_KEEP', '7'))
   const keepValid = Number.isInteger(keep) && keep > 0
