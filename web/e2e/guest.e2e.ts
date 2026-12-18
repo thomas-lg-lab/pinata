@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, PHONE, PHOTO, test } from './fixtures'
 
 test.use({ viewport: PHONE })
@@ -92,10 +93,13 @@ test('sends a photo, which waits for review', async ({ page, party }) => {
   await page.goto('/#/gallery')
   await page.getByRole('button', { name: 'Send in a photo' }).click()
   await page.getByLabel(/Choose photos/).setInputFiles(PHOTO)
+  await expect(page.getByLabel('Your first name')).toHaveAttribute('autocomplete', 'given-name')
   await page.getByLabel('Your first name').fill('Zoé')
   await page.getByLabel('A caption').fill('At the beach')
+  // A live region is announced reliably only if it is already there, empty, when its text arrives.
+  await expect(page.getByRole('status')).toHaveText('')
   await page.getByRole('button', { name: 'Send the photo' }).click()
-  await expect(page.getByText('Photo received!').first()).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('Photo received!')
 
   expect(await party.list('photos')).toEqual([expect.objectContaining({ caption: 'At the beach', status: 'pending', submittedBy: 'Zoé' })])
   await page.reload()
@@ -106,6 +110,7 @@ test('sends a photo, which waits for review', async ({ page, party }) => {
 test('plays the quiz to the score', async ({ page }) => {
   await page.goto('/#/games')
   await page.getByRole('link', { name: 'Who knows Mia?' }).click()
+  await expect(page.getByRole('status')).toHaveText('')
   await page.getByRole('button', { name: 'Lyon' }).click()
   await expect(page.getByRole('status')).toHaveText('Spot on!')
   await page.getByRole('button', { name: 'Next question' }).click()
@@ -127,6 +132,91 @@ test('keeps the keyboard where the game goes on, each time the pressed button go
   await expect(page.getByRole('button', { name: 'Start over' })).toBeFocused()
 })
 
+test('plays memory to the end with the keyboard, hearing each turn', async ({ page, party }) => {
+  for (const caption of ['Cake', 'Dance', 'Nap']) await party.addPhoto({ caption, status: 'approved', year: '2012' })
+  // With this shuffle the first two cards are never a pair, so the first turn is always a miss.
+  await page.addInitScript(() => (Math.random = () => 0))
+  await page.goto('/#/games/memory')
+  const status = page.getByRole('status')
+  const card = (n: number) => page.getByRole('button', { name: new RegExp(`^Card ${n}[:,]`) })
+  const photoOn = async (n: number) => (await card(n).getAttribute('aria-label'))!.replace(/^Card \d+: /, '').replace(/, pair found$/, '')
+  await expect(card(1)).toHaveAccessibleName('Card 1, face down')
+  const total = await page.getByRole('button', { name: /^Card \d+, face down$/ }).count()
+  expect(total).toBeGreaterThanOrEqual(6)
+
+  const photos = new Map<number, string>()
+  const found = new Set<number>()
+  let misses = 0
+  const turn = async (a: number, b: number) => {
+    await card(a).press('Enter')
+    photos.set(a, await photoOn(a))
+    await expect(status).toHaveText(photos.get(a)!)
+    await card(b).press('Enter')
+    photos.set(b, await photoOn(b))
+    if (photos.get(a) === photos.get(b)) {
+      found.add(a).add(b)
+      await expect(status).toContainText(`A pair: ${photos.get(a)}!`)
+    } else {
+      misses += 1
+      await expect(status).toHaveText(`Not a pair: ${photos.get(a)} and ${photos.get(b)}.`)
+      await page.waitForTimeout(1500)
+      await expect(card(a)).toHaveAccessibleName(`Card ${a}: ${photos.get(a)}`)
+      await expect(card(b)).toHaveAccessibleName(`Card ${b}: ${photos.get(b)}`)
+    }
+  }
+
+  for (let n = 1; n + 1 <= total; n += 2) await turn(n, n + 1)
+  for (let n = 1; n <= total; n++) {
+    if (found.has(n)) continue
+    const twin = [...photos].find(([m, photo]) => m !== n && !found.has(m) && photo === photos.get(n))![0]
+    await turn(n, twin)
+  }
+  expect(misses).toBeGreaterThan(0)
+  await expect(status).toContainText('Won in')
+  await expect(card(1)).toHaveAccessibleName(/, pair found$/)
+})
+
+test('counts a held Enter key once in catch', async ({ page }) => {
+  await page.goto('/#/games/catch')
+  await page.getByRole('button', { name: 'Let’s go' }).click()
+  await page.getByRole('button', { name: 'Catch Mia’s head' }).focus()
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /^Caught/ })).toHaveText(/^Caught 1 time\./)
+})
+
+/** Points the site at a face image the server does not have, as when the file fails to load. */
+async function breakFace(page: Page): Promise<void> {
+  await page.route('**/api/collections/site/records?*', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as { items: Record<string, unknown>[] }
+    await route.fulfill({ response, json: { ...body, items: body.items.map((item) => ({ ...item, face: 'missing.png' })) } })
+  })
+}
+
+test('keeps catch playable when the face image fails to load', async ({ page }) => {
+  await breakFace(page)
+  const failed = page.waitForResponse((response) => response.url().includes('missing.png') && response.status() === 404)
+  await page.goto('/#/games/catch')
+  await failed
+  await page.getByRole('button', { name: 'Let’s go' }).click()
+  const ball = page.getByRole('button', { name: 'Catch Mia’s head' })
+  await expect(ball).toBeVisible()
+  await expect(ball).toContainText('Mia')
+  await ball.press('Enter')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /^Caught/ })).toHaveText(/^Caught 1 time\./)
+})
+
+test('still downloads the dress-up when the face image fails to load', async ({ page }) => {
+  await breakFace(page)
+  await page.goto('/#/games/dress-up')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download the masterpiece' }).click()
+  expect((await download).suggestedFilename()).toBe('mia-makeover.png')
+})
+
 test('gives focus back to the photo when its viewer is closed, and reads the tab bar after the page', async ({ page, party }) => {
   await party.addPhoto({ caption: 'At the beach', status: 'approved', year: '2010' })
   await page.goto('/#/gallery')
@@ -136,6 +226,49 @@ test('gives focus back to the photo when its viewer is closed, and reads the tab
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(photo).toBeFocused()
   expect(await page.evaluate(() => !!(document.querySelector('main')!.compareDocumentPosition(document.querySelector('nav.gbar')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
+})
+
+test.describe('on a small phone held sideways', () => {
+  test.use({ viewport: { width: 568, height: 320 } })
+
+  test('lets the whole photo be seen in its viewer, under a long caption', async ({ page, party }) => {
+    const caption = 'The whole family on the pier, the summer the boat sank and nobody minded, with the dog, the three cousins, grandma in her hat and a cake that had seen better days'
+    await party.addPhoto({ caption, status: 'approved', year: '2011' })
+    await party.addPhoto({ caption: 'The next one', status: 'approved', year: '2012' })
+    // The fixture's photo is a single pixel: a large one is what has to fit.
+    await page.route('**/api/files/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="teal"/></svg>' }))
+    await page.goto('/#/gallery')
+    await page.getByRole('button', { name: /The whole family on the pier/ }).click()
+    const photo = page.getByRole('dialog').getByRole('img', { name: caption })
+    await photo.scrollIntoViewIfNeeded()
+    await expect(photo).toBeInViewport({ ratio: 1 })
+  })
+})
+
+test('tells the guest when the browser refuses to copy their link, and selects it to copy by hand', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Inès', presence: 'yes' })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')) } })
+  })
+  await page.goto(`/#/thanks/${token}`)
+  await expect(page.getByRole('status')).toHaveText('')
+  await page.getByRole('button', { name: 'Copy my link' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your browser refused to copy the link: it is selected above, copy it by hand.')
+  await expect(page.getByRole('status')).toBeVisible()
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(`#/reply/${token}`)
+})
+
+test('tells the guest that a site on plain http cannot copy their link, and selects it to copy by hand', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Inès', presence: 'yes' })
+  // The test site runs on localhost, which browsers treat as secure: this is what a party served over http looks like.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'isSecureContext', { value: false })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto(`/#/thanks/${token}`)
+  await page.getByRole('button', { name: 'Copy my link' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your browser only copies on an https address: the link is selected above, copy it by hand.')
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(`#/reply/${token}`)
 })
 
 test('downloads none of the backstage\'s texts as a guest', async ({ page }) => {
@@ -161,6 +294,16 @@ test('keeps the chosen language from page to page', async ({ page }) => {
   await page.getByRole('link', { name: 'Galerie' }).click()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Proposer une photo' })).toBeVisible()
+})
+
+test('counts down in the singular for one of a unit, in each language', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-04-16T16:58:30.000Z'))
+  await page.goto('/')
+  const cells = page.getByRole('region', { name: 'Countdown' }).locator('.grid > div')
+  await expect(cells).toHaveText(['1 day', '1 hour', '1 minute', '30 seconds'], { useInnerText: true })
+
+  await page.getByRole('button', { name: 'FR – Français' }).click()
+  await expect(page.getByRole('region', { name: 'Compte à rebours' }).locator('.grid > div')).toHaveText(['1 jour', '1 heure', '1 minute', '30 secondes'], { useInnerText: true })
 })
 
 test('shows a way home on an unknown page', async ({ page }) => {

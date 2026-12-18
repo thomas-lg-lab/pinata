@@ -1,18 +1,19 @@
 <script lang="ts">
-  import { t, fill, brandLogo } from '../../lib/person.svelte'
+  import { t, brandLogo } from '../../lib/person.svelte'
   import BackHome from '../../components/BackHome.svelte'
   import { pb, fileUrl, errorMessage } from '../../lib/pb'
   import type { Photo } from '../../lib/types'
   import { g } from '../../i18n/index.svelte'
 
-  interface Card { key: number; photo: Photo; open: boolean; done: boolean }
+  interface Card { key: number; pair: number; open: boolean; done: boolean }
 
   let photos = $state<Photo[]>([])
   let loaded = $state(false)
   let loadError = $state('')
+  let picked = $state<Photo[]>([])
   let cards = $state<Card[]>([])
   let moves = $state(0)
-  let lock = false
+  let announcement = $state('')
 
   $effect(() => {
     pb.collection('photos')
@@ -35,25 +36,45 @@
   }
 
   function deal() {
-    const picked = shuffle(photos).slice(0, 6)
-    cards = shuffle(picked.flatMap((p, i) => [{ key: i * 2, photo: p, open: false, done: false }, { key: i * 2 + 1, photo: p, open: false, done: false }]))
+    picked = shuffle(photos).slice(0, 6)
+    cards = shuffle(picked.flatMap((_, i) => [{ key: i * 2, pair: i, open: false, done: false }, { key: i * 2 + 1, pair: i, open: false, done: false }]))
     moves = 0
+    announcement = ''
   }
 
+  /** A screen reader tells the photos apart by this name alone: a caption another photo also has would pass two photos for a pair. */
+  function photoName(pair: number): string {
+    const caption = picked[pair].caption.trim()
+    const shared = picked.some((p, i) => i !== pair && p.caption.trim() === caption)
+    return caption && !shared ? caption : g('memory.photo', { n: pair + 1 })
+  }
+
+  function cardName(card: Card, n: number): string {
+    if (card.done) return g('memory.found', { n, photo: photoName(card.pair) })
+    if (card.open) return g('memory.shown', { n, photo: photoName(card.pair) })
+    return g('memory.hidden', { n })
+  }
+
+  // A miss stays face up until the next card is turned, so nobody has to memorise two photos against a clock.
   function flip(card: Card) {
-    if (lock || card.open || card.done) return
+    if (card.done) return
+    const shown = cards.filter((c) => c.open && !c.done)
+    if (shown.length === 2) shown.forEach((c) => (c.open = false))
+    if (card.open) return
     card.open = true
     const open = cards.filter((c) => c.open && !c.done)
-    if (open.length < 2) return
+    if (open.length < 2) {
+      announcement = photoName(card.pair)
+      return
+    }
     moves += 1
-    if (open[0].photo.id === open[1].photo.id) {
+    const [first, second] = open
+    if (first.pair === second.pair) {
       open.forEach((c) => (c.done = true))
+      const pair = g('memory.pair', { photo: photoName(first.pair) })
+      announcement = cards.every((c) => c.done) ? `${pair} ${t('game.memory.won', { moves })}` : pair
     } else {
-      lock = true
-      setTimeout(() => {
-        open.forEach((c) => (c.open = false))
-        lock = false
-      }, 800)
+      announcement = g('memory.noPair', { first: photoName(first.pair), second: photoName(second.pair) })
     }
   }
 
@@ -65,15 +86,18 @@
   <h1>{g('memory.title')}</h1>
   {#if loadError}
     <p class="card error" role="alert">{loadError}</p>
-  {:else if loaded && photos.length < 3}
+  {:else if !loaded}
+    <p class="muted">{g('common.loading')}</p>
+  {:else if photos.length < 3}
     <p class="card">{g('memory.notEnough')}</p>
   {:else}
-    <p aria-live="polite">{won ? t('game.memory.won', { moves }) : g('memory.moves', { n: moves })}</p>
+    <p>{won ? t('game.memory.won', { moves }) : g('memory.moves', { n: moves })}</p>
+    <p class="sr-only" role="status">{announcement}</p>
     <div class="grid">
-      {#each cards as card (card.key)}
-        <button type="button" class="tile" class:open={card.open || card.done} onclick={() => flip(card)} aria-label={card.open || card.done ? card.photo.caption || fill(g('common.personName')) : g('memory.hidden')}>
+      {#each cards as card, i (card.key)}
+        <button type="button" class="tile" class:open={card.open || card.done} onclick={() => flip(card)} aria-label={cardName(card, i + 1)}>
           {#if card.open || card.done}
-            <img src={fileUrl(card.photo, card.photo.image, '480x0')} alt="" />
+            <img src={fileUrl(picked[card.pair], picked[card.pair].image, '480x0')} alt="" />
           {:else}
             <span class="back" data-logo={brandLogo()}></span>
           {/if}

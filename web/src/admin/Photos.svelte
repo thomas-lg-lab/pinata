@@ -155,7 +155,7 @@
     <label class="field">{a('photos.era')}<select bind:value={era}>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title} ({e.years})</option>{/each}</select></label>
     <label class="btn sun">{a('photos.choose')}<input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange={upload} /></label>
   </div>
-  {#if uploading}<p role="status">{a('photos.uploading', { n: uploading })}</p>{/if}
+  <p role="status" class:sr-only={!uploading}>{uploading ? a('photos.uploading', { n: uploading }) : ''}</p>
 </section>
 
 <Eras {photos} onchange={load} />

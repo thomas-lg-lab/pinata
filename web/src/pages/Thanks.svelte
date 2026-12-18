@@ -12,6 +12,8 @@
 
   const link = $derived(`${location.origin}${location.pathname}#/reply/${token}`)
   let copied = $state(false)
+  let copyError = $state('')
+  let linkBox = $state<HTMLElement>()
   let firstName = $state('')
 
   const c = $derived(config())
@@ -24,11 +26,15 @@
   })
 
   async function copy() {
+    copyError = ''
     try {
       await navigator.clipboard.writeText(link)
       copied = true
     } catch {
+      // Over plain http navigator.clipboard is undefined: that TypeError lands here too.
       copied = false
+      copyError = g(window.isSecureContext ? 'thanks.copyFailed' : 'thanks.copyNeedsHttps')
+      if (linkBox) getSelection()?.selectAllChildren(linkBox)
     }
   }
 
@@ -56,8 +62,9 @@
     <div class="card left">
       <strong>{g('thanks.keepTitle')}</strong>
       <span>{g('thanks.keepText')}</span>
-      <code>{link}</code>
+      <code bind:this={linkBox}>{link}</code>
       <button class="btn small sun" type="button" onclick={copy}>{copied ? g('thanks.copied') : g('thanks.copy')}</button>
+      <p role="status" class="error" class:sr-only={!copyError}>{copyError || (copied ? g('thanks.copied') : '')}</p>
     </div>
     <div class="actions">
       {#if games?.bonk}

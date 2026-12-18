@@ -10,7 +10,7 @@
   import { config, saveConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
   import { pb } from '../lib/pb'
-  import { formOf, cleanFormQuestion, pickedOptions, previewForm, questionsOf, removedQuestions, withRetired } from '../lib/rsvpForm'
+  import { formOf, cleanFormQuestion, formProblems, pickedOptions, previewForm, questionsOf, removedQuestions, withRetired } from '../lib/rsvpForm'
   import FormEditor from './FormEditor.svelte'
   import TrField from './TrField.svelte'
   import { mergeTr } from '../lib/translate'
@@ -69,15 +69,25 @@
     ;[list[i], list[j]] = [list[j], list[i]]
   }
 
+  let checked = $state(false)
+  const problems = $derived(checked ? formProblems($state.snapshot(draft.rsvp.form ?? [])) : {})
+
   const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), eventLocal, zone: eventLocal ? zone : '' })
   let baseline = snapshot()
   guardUnsaved(() => snapshot() !== baseline)
 
   function save() {
-    const cleaned = $state.snapshot(draft.rsvp.form ?? []).map((i) => (i.kind === 'question' ? cleanFormQuestion(i) : i))
-    const invalid = cleaned.some((i) => i.kind === 'question' && !i.label) ? 'form.needLabel'
-      : cleaned.some((i) => i.kind === 'question' && i.type === 'choice' && i.options.length < 2) ? 'form.needOptions' : ''
-    if (invalid) return saving.refuse(a(invalid))
+    const form = $state.snapshot(draft.rsvp.form ?? [])
+    const [first] = Object.entries(formProblems(form))
+    if (first) {
+      // The field says what is wrong once, as it takes focus: no alert or toast on top to read it again.
+      checked = true
+      saving.error = ''
+      document.getElementById(`question-${first[0]}-${first[1]}`)?.focus()
+      return
+    }
+    checked = false
+    const cleaned = form.map((i) => (i.kind === 'question' ? cleanFormQuestion(i) : i))
     void saving.run(() => saveForm(cleaned))
   }
 
@@ -187,7 +197,7 @@
     {/if}
   </div>
   <h3>{a('form.title')}</h3>
-  <FormEditor bind:items={draft.rsvp.form!} {others} />
+  <FormEditor bind:items={draft.rsvp.form!} {others} {problems} />
 </section>
 
 <section class="card">

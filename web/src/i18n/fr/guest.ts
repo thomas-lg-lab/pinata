@@ -1,3 +1,5 @@
+import { plural } from '../plural'
+
 type Vars = Record<string, string | number>
 
 // Values containing {prenom}, {sa} etc. are passed through fill(), which knows the French grammar placeholders.
@@ -36,10 +38,10 @@ export const guest = {
   'countdown.label': 'Compte à rebours',
   'countdown.today': 'C\'est aujourd\'hui !',
   'countdown.before': 'Avant le grand jour',
-  'countdown.days': 'jours',
-  'countdown.hours': 'heures',
-  'countdown.minutes': 'minutes',
-  'countdown.seconds': 'secondes',
+  'countdown.days': (v: Vars) => plural('fr', v.n, 'jour', 'jours'),
+  'countdown.hours': (v: Vars) => plural('fr', v.n, 'heure', 'heures'),
+  'countdown.minutes': (v: Vars) => plural('fr', v.n, 'minute', 'minutes'),
+  'countdown.seconds': (v: Vars) => plural('fr', v.n, 'seconde', 'secondes'),
   'countdown.until': 'Compte à rebours jusqu\'au {label}',
 
   'leaderboard.title': 'Classement',
@@ -121,6 +123,8 @@ export const guest = {
   'thanks.keepText': 'Garde ce lien précieusement : il ne marche que pour toi. Si tu as laissé ton e-mail, il t’a peut-être aussi été envoyé.',
   'thanks.copied': 'Lien copié',
   'thanks.copy': 'Copier mon lien',
+  'thanks.copyFailed': 'Ton navigateur a refusé de copier le lien : il est sélectionné au-dessus, copie-le à la main.',
+  'thanks.copyNeedsHttps': 'Ton navigateur ne copie que sur une adresse en https : le lien est sélectionné au-dessus, copie-le à la main.',
   'thanks.ctaGames': 'En attendant, va au coin des jeux',
 
   'gallery.eras': 'Époques',
@@ -138,13 +142,13 @@ export const guest = {
   'gallery.choose': 'Choisir des photos',
   'gallery.addMore': 'En ajouter',
   'gallery.removePhoto': 'Retirer cette photo',
-  'gallery.sendN': (v: Vars) => (Number(v.n) > 1 ? `Envoyer les ${v.n} photos` : 'Envoyer la photo'),
+  'gallery.sendN': (v: Vars) => plural('fr', v.n, 'Envoyer la photo', `Envoyer les ${v.n} photos`),
   'gallery.sendingN': (v: Vars) => `Envoi ${v.done}/${v.n}…`,
   'gallery.tooMany': 'Pas plus de 10 photos par envoi, et 10 par heure.',
-  'gallery.receivedN': (v: Vars) => (Number(v.n) > 1 ? `${v.n} photos reçues !` : 'Photo reçue !'),
+  'gallery.receivedN': (v: Vars) => plural('fr', v.n, 'Photo reçue !', `${v.n} photos reçues !`),
   'gallery.receivedTextMany': 'Merci, elles passent en commission de censure.',
   'gallery.stamp': 'Reçu',
-  'gallery.partial': (v: Vars) => `${v.ok} envoyée${Number(v.ok) > 1 ? 's' : ''}, ${v.ko} en échec : ${v.error}`,
+  'gallery.partial': (v: Vars) => `${v.ok} ${plural('fr', v.ok, 'envoyée', 'envoyées')}, ${v.ko} en échec : ${v.error}`,
   'gallery.sendMore': 'En envoyer d’autres',
   'gallery.lightbox': 'Photo agrandie',
   'gallery.close': 'Fermer',
@@ -163,8 +167,9 @@ export const guest = {
 
   'bonk.score': 'Score :',
   'bonk.time': 'Temps :',
-  'bonk.hit': 'Taper la tête {de}{prenom}',
-  'bonk.empty': 'Trou vide',
+  'bonk.hit': 'Trou {n} : taper la tête {de}{prenom}',
+  'bonk.empty': 'Trou {n}, vide',
+  'bonk.relaxed': 'Rythme tranquille : la tête attend qu’on la tape',
   'bonk.defaultQuote': 'Aïe.',
 
   'catch.catch': 'Attraper la tête {de}{prenom}',
@@ -172,8 +177,13 @@ export const guest = {
 
   'memory.title': 'Memory',
   'memory.notEnough': 'Il faut au moins 3 photos dans la galerie pour jouer. Patience, elles arrivent.',
-  'memory.moves': (v: Vars) => `${v.n} ${Number(v.n) > 1 ? 'coups' : 'coup'}`,
-  'memory.hidden': 'Carte retournée',
+  'memory.moves': (v: Vars) => `${v.n} ${plural('fr', v.n, 'coup', 'coups')}`,
+  'memory.hidden': 'Carte {n}, face cachée',
+  'memory.shown': 'Carte {n} : {photo}',
+  'memory.found': 'Carte {n} : {photo}, paire trouvée',
+  'memory.photo': 'Photo {n}',
+  'memory.pair': 'Une paire : {photo} !',
+  'memory.noPair': 'Pas une paire : {first} et {second}.',
   'memory.newGame': 'Nouvelle partie',
 
   'quiz.empty': 'Le quiz est en préparation.',
@@ -223,5 +233,5 @@ export const guest = {
   'ph.contactName': 'Alex',
   'ph.contactPhone': '06 12 34 56 78',
   'ph.contactNote': 'pour la logistique',
-  'invite.message': (v: Vars) => `${v.name} fête ses ${v.age} ans et tu es invité·e ! Toutes les infos, et de quoi répondre, c’est ici : ${v.url}${v.code ? `\nCode d’accès : ${v.code}` : ''}`,
+  'invite.message': (v: Vars) => `${v.name} fête ${plural('fr', v.age, 'son', 'ses')} ${v.age} ${plural('fr', v.age, 'an', 'ans')} et tu es invité·e ! Toutes les infos, et de quoi répondre, c’est ici : ${v.url}${v.code ? `\nCode d’accès : ${v.code}` : ''}`,
 }
