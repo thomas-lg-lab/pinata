@@ -21,10 +21,13 @@
   let taps = $state(0)
   let best = $state<Score | null>(null)
 
-  pb.collection('scores')
-    .getList<Score>(1, 1, { filter: 'game = "bonk" && hidden = false', sort: '-score,created' })
-    .then((res) => (best = res.items[0] ?? null))
-    .catch(() => {})
+  $effect(() => {
+    if (!c.games.bonk) return
+    pb.collection('scores')
+      .getList<Score>(1, 1, { filter: 'game = "bonk" && hidden = false', sort: '-score,created' })
+      .then((res) => (best = res.items[0] ?? null))
+      .catch(() => {})
+  })
 
   const recordText = $derived.by(() => {
     const host = c.hostRecord?.bonk ?? null

@@ -51,7 +51,7 @@ routerAdd('GET', '/{$}', (e) => {
   }
   e.response.header().set('Cache-Control', 'no-cache')
   return e.html(200, html)
-})
+}, $apis.gzip())
 
 // Served over HTTP with its real content type: iOS offers "Add to Calendar" for this, not for a data: link.
 routerAdd('GET', '/api/party/calendar.ics', (e) => {

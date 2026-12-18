@@ -3,7 +3,7 @@
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, openSync, rmSync, writeFileSync, writeSync } from 'node:fs'
+import { existsSync, mkdtempSync, openSync, readdirSync, rmSync, writeFileSync, writeSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -390,7 +390,9 @@ describe('guest uploads', () => {
     const approved = (await api('POST', '/api/collections/photos/records', { form: photo('approved'), token: adminToken })).json
     const file = (p, query = '') => api('GET', `/api/files/photos/${p.id}/${p.image}${query}`)
     assert.equal((await file(approved)).status, 200)
-    assert.equal((await file(approved)).headers.get('cache-control'), 'no-cache', 'an unpublished photo must not stay in browser caches')
+    assert.equal((await file(approved)).headers.get('cache-control'), 'private, max-age=86400')
+    const shown = await api('GET', `/api/files/photos/${pending.id}/${pending.image}?token=${(await api('POST', '/api/files/token', { token: adminToken })).json.token}`)
+    assert.deepEqual([shown.status, shown.headers.get('cache-control')], [200, 'no-cache'], 'a photo guests cannot see must not stay in a browser')
     assert.equal((await file(pending)).status, 404)
     assert.equal((await file(pending, '?thumb=480x0')).status, 404)
     assert.equal((await file(pending, `?token=${adminToken}`)).status, 404, 'an auth token is not a file token')
@@ -811,6 +813,18 @@ describe('static files', () => {
     const page = await fetch(base + '/')
     assert.equal(page.status, 200)
     assert.match(page.headers.get('content-type') ?? '', /text\/html/)
+  })
+
+  it('compresses the site files and lets browsers keep the ones named after their content', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    const script = readdirSync(join(root, 'pb', 'pb_public', 'assets')).find((name) => name.endsWith('.js'))
+    const seen = async (path) => {
+      const res = await fetch(base + path)
+      return [res.status, res.headers.get('content-encoding'), res.headers.get('cache-control')]
+    }
+    assert.deepEqual(await seen(`/assets/${script}`), [200, 'gzip', 'public, max-age=31536000, immutable'])
+    assert.deepEqual(await seen('/assets/missing.js'), [404, null, null], 'a missing file must not be remembered')
+    assert.deepEqual(await seen('/favicon.svg'), [200, 'gzip', null])
+    assert.deepEqual(await seen('/'), [200, 'gzip', 'no-cache'])
   })
 })
 

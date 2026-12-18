@@ -42,4 +42,5 @@ HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/heal
 # the image, which fails on a read-only filesystem and is lost with the container anyway.
 # --indexFallback=false: every route of the site is a #/ hash, so a missing path is a real 404. With the fallback, a
 # build file removed by a redeploy came back as the page's HTML with a 200, which browsers may cache as that file.
+# pb_hooks/static.pb.js serves these files in PocketBase's place and repeats that choice.
 CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false", "--indexFallback=false"]

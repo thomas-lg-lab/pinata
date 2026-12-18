@@ -35,9 +35,12 @@ onRecordUpdateRequest(refuseOtherExtensions, 'photos')
 // stayed reachable by anyone holding its link. An <img> request carries no Authorization header, so the backstage
 // adds a short-lived file token (?token=) for the photos guests cannot see.
 onFileDownloadRequest((e) => {
-  // PocketBase lets browsers keep files for 30 days: an unpublished photo must stop showing, so each view asks again.
-  e.requestEvent.response.header().set('Cache-Control', 'no-cache')
-  if (!e.record || e.record.getString('status') === 'approved') {
+  // A photo taken off the site leaves the gallery at once, since the list comes from the API: a browser that keeps
+  // the file for a day only keeps what its owner already saw, and saves a request per photo on each visit. Photos
+  // shown to organizers alone ask again each time.
+  const approved = !!e.record && e.record.getString('status') === 'approved'
+  e.requestEvent.response.header().set('Cache-Control', approved ? 'private, max-age=86400' : 'no-cache')
+  if (!e.record || approved) {
     return e.next()
   }
   const token = e.requestInfo().query['token']
