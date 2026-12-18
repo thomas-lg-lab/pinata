@@ -955,6 +955,16 @@ describe('static files', () => {
     assert.match(page.headers.get('content-type') ?? '', /text\/html/)
   })
 
+  it('serves the licence notices of the packages bundled in the site', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+    const res = await fetch(base + '/third-party-licenses.txt')
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type') ?? '', /text\/plain/)
+    const notices = await res.text()
+    for (const name of ['svelte', 'pocketbase', '@fontsource/dm-sans']) {
+      assert.match(notices, new RegExp(`^## ${name} - `, 'm'), name)
+    }
+  })
+
   it('compresses the site files and lets browsers keep the ones named after their content', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
     const script = readdirSync(join(root, 'pb', 'pb_public', 'assets')).find((name) => name.endsWith('.js'))
     const seen = async (path) => {

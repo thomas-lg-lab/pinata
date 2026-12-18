@@ -1,7 +1,8 @@
 # The image workflow scans an image once, when it is built. A CVE published later in what an image ships (the
-# PocketBase binary, Alpine) would go unseen until the next build: this scans the published edge again every week.
-# It reports under the build scan's category, so code scanning keeps one alert per CVE and closes it once fixed.
-# Only edge: latest is a release built from a main that edge already shipped.
+# PocketBase binary, Alpine) would go unseen until the next build: this scans the published images again every week.
+# edge reports under the build scan's category, so code scanning keeps one alert per CVE and closes it once fixed.
+# latest is what a party runs, and it stays on the release it was built from long after main moved on: it gets its
+# own category, as an upload under the same category for the same commit would replace the edge report.
 name: Image scan
 
 on:
@@ -16,12 +17,40 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: edge
+            category: trivy-image
+            required: true
+          # Absent until a first version is published (CONTRIBUTING.md, Releasing).
+          - tag: latest
+            category: trivy-image-latest
+            required: false
     steps:
       - id: image
         env:
           REPOSITORY: ${{ github.repository }}
-        run: echo "ref=ghcr.io/${REPOSITORY,,}:edge" >> "$GITHUB_OUTPUT"
+          TAG: ${{ matrix.tag }}
+          REQUIRED: ${{ matrix.required }}
+        run: |
+          ref="ghcr.io/${REPOSITORY,,}:${TAG}"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if error=$(docker buildx imagetools inspect "$ref" 2>&1 >/dev/null); then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          # Only the registry's answer that the tag does not exist means unpublished: a registry outage or a rate
+          # limit must fail the job, not pass for a scan with nothing to do.
+          elif [ "$REQUIRED" != true ] && [[ "$error" == *": not found" ]]; then
+            echo "::notice::$ref is not published yet: nothing to scan."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$error" >&2
+            echo "::error::$ref cannot be read." >&2
+            exit 1
+          fi
       - name: Vulnerability report (Trivy)
+        if: steps.image.outputs.published == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.ref }}
@@ -32,7 +61,7 @@ jobs:
           ignore-unfixed: true
       - name: Upload the report to code scanning
         if: always() && hashFiles('trivy-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-results.sarif
-          category: trivy-image
+          category: ${{ matrix.category }}
