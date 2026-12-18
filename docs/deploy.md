@@ -102,12 +102,14 @@ writable. Secrets mounted as files are read through the `_FILE` variables (see C
 ## 4. Reverse proxy
 
 Point your proxy at port 8080 and pass the client IP in the header named by `TRUSTED_IP_HEADER`.
-Uploads go up to 15 MB.
+Uploads go up to 15 MB. The server compresses its own pages, scripts and styles; the `encode` and `gzip`
+lines below add the API answers.
 
 Caddy:
 
 ```
 party.example.com {
+	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080 {
 		header_up X-Real-IP {remote_host}
 	}
@@ -120,6 +122,8 @@ nginx:
 server {
     server_name party.example.com;
     client_max_body_size 20m;
+    gzip on;
+    gzip_types application/json;
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
