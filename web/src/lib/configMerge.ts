@@ -1,4 +1,4 @@
-import type { SiteConfig } from './types'
+import type { ConfigTexts, SiteConfig, Tr } from './types'
 
 /** Deep equality that ignores the order of object keys: two reads of the same config may list them differently. */
 export function sameValue(a: unknown, b: unknown): boolean {
@@ -16,7 +16,16 @@ export function changedElsewhere(owned: (keyof SiteConfig)[], shown: SiteConfig,
   return owned.filter((key) => !sameValue(shown[key], fresh[key]))
 }
 
-/** tr is merged field by field by several tabs, so no tab owns it. */
+/**
+ * Every language counts, even one the tab never showed: typing a first translation in it makes the tab write all its
+ * keys for that language, which would erase the ones another organizer just saved there.
+ */
+export function translationsChangedElsewhere(keys: (keyof ConfigTexts)[], shown: Tr<ConfigTexts> | undefined, fresh: Tr<ConfigTexts> | undefined): boolean {
+  const langs = new Set([...Object.keys(shown ?? {}), ...Object.keys(fresh ?? {})]) as Set<keyof Tr<ConfigTexts>>
+  return [...langs].some((lang) => keys.some((key) => !sameValue(shown?.[lang]?.[key], fresh?.[lang]?.[key])))
+}
+
+/** tr is merged field by field by several tabs, so no tab owns it: each names the translations it writes to saveConfig. */
 export function ownedKeys(draft: Partial<SiteConfig>): (keyof SiteConfig)[] {
   return (Object.keys(draft) as (keyof SiteConfig)[]).filter((key) => key !== 'tr')
 }
