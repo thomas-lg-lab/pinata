@@ -22,6 +22,9 @@ provenance:
 | `X.Y.Z`, `X.Y`, `X` | a release, to pin |
 | `edge` | the last commit on `main`, not released |
 
+The [releases page](https://github.com/thomas-lg-lab/pinata/releases) lists the published versions. If none is
+published there (a draft does not count), `latest` does not exist yet: use `edge`, here and in `compose.yaml`.
+
 ```bash
 docker pull ghcr.io/thomas-lg-lab/pinata:latest
 ```
@@ -47,17 +50,21 @@ Copy `.env.example` to `.env` and fill it in. Set `APP_URL`; every other variabl
 | --- | --- |
 | `APP_URL` | Public address of the site (e.g. `https://party.example.com`). Used in emails, for the share image and for the cookie's `Secure` flag. Without it, guests get no edit link by email, shared links show no image and the cookie is not `Secure`; the container log warns about it at start |
 | `TRUSTED_IP_HEADER` | Header carrying the real client IP behind the reverse proxy (e.g. `X-Real-IP`). Without it, rate limits see every guest as the proxy |
-| `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage, through SSO or a password. Removing an address ends that person's sessions at the next restart |
+| `ORGANIZER_EMAILS` (or `_FILE`) | Comma-separated emails allowed into the backstage, through SSO or a password. Someone taken off the list loses the backstage on their next request, and a page they left open stops receiving replies (a `_FILE` is read each time, the variable at start); their sessions end at the next restart |
 | `OIDC_ISSUER` | Your identity provider. With `OIDC_CLIENT_ID`, enables the SSO button. Endpoints are read from `<issuer>/.well-known/openid-configuration` |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The OIDC client. Each can be read from a file with the `_FILE` suffix (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`). A `_FILE` that does not exist yet reads as empty, with a warning in the log; for `ORGANIZER_EMAILS_FILE` that lets nobody into the backstage |
 | `OIDC_DISPLAY_NAME` | Label of the login button: "Log in with …" (default `SSO`) |
 | `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | Only for a provider without a discovery document |
 | `PARTY_PASSWORD_LOGIN` | `1` to let organizers log in with a password, next to the SSO button if SSO is set |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `_FILE`), `SMTP_SENDER` | Sends the edit link by email. Each address gets at most 3 emails a day. Without `SMTP_HOST`, the link is only shown after replying. `SMTP_SENDER`, the address emails come from, is required with `SMTP_HOST` |
 | `BACKUP_CRON`, `BACKUP_KEEP` | Automatic backups to `/data/backups` (e.g. `0 3 * * *` and `7`); copy them elsewhere, see [Backups](#backups) |
 | `PARTY_DISABLE_ADMIN_UI` | `1` to answer 404 on the PocketBase admin (`/_/`) and its superuser API; manage superusers with `pocketbase superuser` in the container |
 | `PARTY_GATE_MAX_FAILURES` | Wrong access codes accepted in 10 minutes, from all addresses together, before every attempt waits (default `300`) |
 | `TZ` | Time zone of the container (default `Europe/Paris`) |
+
+A value the server cannot use in `APP_URL`, `TRUSTED_IP_HEADER`, the `SMTP_*` variables or the `BACKUP_*` ones
+(`SMTP_PORT=abc`, `SMTP_HOST` without `SMTP_SENDER`, a `BACKUP_CRON` that is not a schedule) does not stop the
+start: what it configures is off, and a line starting with `ERROR` in the container log names the variable.
 
 ## 3. Run
 
@@ -85,7 +92,8 @@ docker run -d --name pinata --restart unless-stopped --env-file .env -p 127.0.0.
 On Unraid, the Docker template has no field for these: paste them into **Extra Parameters** (advanced view):
 `--read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256`.
 
-The container listens on port 8080 and answers `/healthz`, without the access code. Docker uses it as
+The container listens on port 8080 and answers `/healthz`, without the access code: 200, or 503 when the server's generated texts
+(`pb_hooks/lib/i18n.js`) are missing, which fails every page. Docker uses it as
 a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format.
 
 Under Kubernetes, the same holds: a read-only root filesystem works as long as `/data` and `/tmp` are
@@ -146,8 +154,10 @@ If the button does not show, the container log says why (for example a failed di
 1. Set `PARTY_PASSWORD_LOGIN=1` and restart.
 2. Create a superuser, then open the PocketBase admin at `<APP_URL>/_/`:
    ```bash
-   docker exec -it pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /data
+   docker compose exec pinata pocketbase superuser upsert you@example.com 'a-long-random-password' --dir /data
    ```
+   With `docker run --name pinata` or Unraid, the same after `docker exec -it pinata` instead of
+   `docker compose exec pinata`.
 3. In the `organizers` collection, create one record per organizer with an email and a long password.
    If `ORGANIZER_EMAILS` is set, add each of these emails to it too: an account whose email is not
    on the list cannot log in.
@@ -161,7 +171,11 @@ Login attempts are limited to 10 a minute per IP.
   gives a ready-to-paste invitation once everything is set.
 - Set an access code in **Look and access** if the link may travel beyond your guests.
 - Set `PARTY_DISABLE_ADMIN_UI=1` once you no longer need the PocketBase admin, or block `/_/` at
-  the proxy. Organizers never need it.
+  the proxy. Organizers never need it. Backups on demand, restores in place and PocketBase's own logs
+  live in that admin: with it closed, rely on `BACKUP_CRON` and on the restore steps below.
+- As long as no superuser exists, every start prints a link to create one, with a superuser token in it
+  that works for 30 minutes, even with `PARTY_DISABLE_ADMIN_UI=1`. Treat the container log as a secret, or
+  create a superuser (the command above) to stop the link from being printed.
 
 ## Backups
 
@@ -177,7 +191,8 @@ already use. Pinata only needs the folder to be readable:
   `volumes:` in `compose.yaml`). The folder must be writable by the container's user (uid 99,
   gid 100 in the image).
 - **Copy it from the host on a schedule**: your NAS's backup tool, `rsync`, `rclone`, `restic`,
-  a synced folder. Without a host path: `docker cp pinata:/data/backups ./backups`.
+  a synced folder. Without a host path: `docker compose cp pinata:/data/backups ./backups` (`docker cp` with `docker run`
+  or Unraid).
 - **Copy the whole volume**: stop the container, copy the volume, start it again.
 
 The zip also holds the settings, so the SMTP password and the OIDC client secret: keep the copies
@@ -241,6 +256,25 @@ mkdir -p ./data && sudo chown 99:100 ./data
 docker run … -v ./data:/data ghcr.io/thomas-lg-lab/pinata:latest
 # or: docker run --user "$(id -u):$(id -g)" …
 ```
+
+## Guest data
+
+What the site keeps about guests, all of it in the `/data` volume:
+
+- **Replies**: whether they come, first and last name, contact (email or phone), how many people they bring
+  and their names, diet, bed and car-sharing needs, the answers to your questions, a song and its artist, a
+  free message, the language they replied in and when. Only organizers read them; a guest reaches their own
+  reply through the link they were given.
+- **Photos** they send, with the name, year and caption they typed. A photo is visible to other guests once
+  an organizer publishes it. Photos re-encoded by the site carry no location data; one sent straight to the
+  API keeps what the file held.
+- **Scores**, with the name they typed, visible to other guests unless an organizer hides them.
+- **Request log**: by default PocketBase keeps 5 days of requests, with the caller's IP address and the
+  address asked for, which includes a guest's reply link when they open it. Superusers alone read it.
+
+Deleting a reply, a photo or a score in the backstage removes it from the site at once. It stays in the
+automatic backups until the last `BACKUP_KEEP` of them no longer hold it, and in every backup made by hand
+and every copy until you delete them. The zips also hold the request log.
 
 ## After the party
 

@@ -24,3 +24,11 @@ cd web && npm run e2e
 ```bash
 docker build -t pinata:dev .
 ```
+
+## Releasing
+
+Merging to `main` publishes the `edge` and `sha-<commit>` images, which the lab follows, and refreshes the
+draft release from the merged pull requests: it releases nothing. To publish a version, run the **Release Drafter** workflow by hand (Actions › Release Drafter ›
+Run workflow; tick `dry-run` first to read what it would do). It publishes the draft and pushes its `v*`
+tag, which builds the `X.Y.Z` and `latest` images. Until a first version is published, `latest` does not
+exist and `compose.yaml` cannot pull it.
