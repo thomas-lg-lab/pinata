@@ -71,6 +71,24 @@ describe('wrong environment variables', () => {
     assert.match(log, /WARNING BACKUP_KEEP is not a whole number above 0/)
   })
 
+  it('counts the per-address ceiling on the address the proxy passes in TRUSTED_IP_HEADER', async () => {
+    const server = await startServer({ env: { TRUSTED_IP_HEADER: 'X-Real-IP' } })
+    const enter = async (ip) => (await fetch(server.base + '/api/party/access', { method: 'POST', headers: { 'X-Real-IP': ip } })).status
+    const statuses = []
+    for (let i = 0; i < 61; i++) statuses.push(await enter('203.0.113.1'))
+    assert.deepEqual([...new Set(statuses.slice(0, 60))], [200])
+    assert.equal(statuses[60], 429)
+    assert.equal(await enter('203.0.113.2'), 200, 'another guest behind the same proxy')
+    assert.doesNotMatch(server.output(), /TRUSTED_IP_HEADER is not set/)
+  })
+
+  it('says so when requests come through a proxy that TRUSTED_IP_HEADER does not name', async () => {
+    const server = await startServer()
+    await fetch(server.base + '/api/health', { headers: { 'X-Forwarded-For': '203.0.113.1' } })
+    await fetch(server.base + '/api/health', { headers: { 'X-Forwarded-For': '203.0.113.1' } })
+    assert.equal(server.output().match(/WARNING Requests come through a proxy but TRUSTED_IP_HEADER is not set/g).length, 1)
+  })
+
   it('says so when the organizers list is empty or the address has no scheme', async () => {
     const { log } = await startWith({ ORGANIZER_EMAILS_FILE: join(tempDir(), 'missing'), APP_URL: 'party.example.test' })
     assert.match(log, /WARNING ORGANIZER_EMAILS is set but holds no address/)

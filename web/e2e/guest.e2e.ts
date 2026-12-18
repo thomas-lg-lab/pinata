@@ -18,6 +18,17 @@ test.describe('the access code', () => {
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Mia')
   })
+
+  test('offers to try again when the site did not answer', async ({ page }) => {
+    let down = true
+    await page.route('**/api/party/access', (route) => (down ? route.abort() : route.continue()))
+    await page.goto('/')
+    // Until the site has answered, the page cannot know which languages the party offers: it speaks the default one.
+    await expect(page.getByRole('alert')).toContainText('Le site fait la sieste')
+    down = false
+    await page.getByRole('button', { name: 'Réessayer' }).click()
+    await expect(page.getByLabel('Access code')).toBeVisible()
+  })
 })
 
 test('replies, then changes the reply with its link', async ({ page, party }) => {

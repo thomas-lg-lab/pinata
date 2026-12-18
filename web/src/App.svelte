@@ -93,7 +93,10 @@
 </script>
 
 {#if access.error || site.error}
-  <div class="page"><p class="card">{g('app.down')}</p></div>
+  <div class="page">
+    <p class="card" role="alert">{g('app.down')}</p>
+    <button class="btn" type="button" onclick={start}>{g('app.retry')}</button>
+  </div>
 {:else if !access.info}
   <div class="page"><p class="muted">{g('common.loading')}</p></div>
 {:else if !access.info.granted && page === 'backstage'}

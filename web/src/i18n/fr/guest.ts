@@ -19,6 +19,7 @@ export const guest = {
   'error.invalid': 'Une valeur n’est pas valide : vérifie le formulaire.',
 
   'app.down': 'Le site fait la sieste. Réessaie dans quelques minutes.',
+  'app.retry': 'Réessayer',
   'app.lost': 'Perdu ?',
 
   'lang.label': 'Langue',
