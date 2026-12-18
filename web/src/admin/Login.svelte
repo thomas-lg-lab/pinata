@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../i18n/adminTexts'
   import { pb, errorMessage } from '../lib/pb'
   import { a } from '../i18n/index.svelte'
   import UiLang from './UiLang.svelte'

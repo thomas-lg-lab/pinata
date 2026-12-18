@@ -165,5 +165,4 @@ export function applyTheme(theme: Theme, logo: string = brandLogo(), title?: str
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
   if (icon) icon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`
   if (title !== undefined) document.title = title
-  document.documentElement.lang = guestLang()
 }

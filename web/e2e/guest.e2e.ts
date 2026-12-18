@@ -114,6 +114,22 @@ test('plays the quiz to the score', async ({ page }) => {
   await expect(page.getByText('1 / 2')).toBeVisible()
 })
 
+test('downloads none of the backstage\'s texts as a guest', async ({ page }) => {
+  // By content, not by file name: texts imported by mistake are folded into the site's own script, under its name.
+  const scripts: Promise<string>[] = []
+  page.on('response', (response) => {
+    if (response.request().resourceType() === 'script') scripts.push(response.text())
+  })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByRole('link', { name: 'Gallery' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const loaded = (await Promise.all(scripts)).join('\n')
+  expect(loaded.length).toBeGreaterThan(10_000)
+  expect(loaded).not.toContain('Before sending')
+  expect(loaded).not.toContain('Avant d’envoyer')
+})
+
 test('keeps the chosen language from page to page', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'FR – Français' }).click()

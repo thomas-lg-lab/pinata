@@ -658,6 +658,8 @@ describe('access code', () => {
     assert.equal(short.status, 400, short.text)
     assert.equal(short.json.data.code.code, 'code_too_short')
     assert.match(short.json.data.code.message, /au moins 6 caractères/)
+    const inEnglish = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, lang: 'en', body: { code: 'ab c d' } })
+    assert.match(inEnglish.json.data.code.message, /at least 6 characters/, 'an organizer reads the backstage in a language guests are not offered')
     assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code: 'ab cdef' } })).status, 200)
     await setAccessCode('Confetti 42')
     const created = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: 'abc', salt: 's'.repeat(40) } })
@@ -717,6 +719,15 @@ describe('access code', () => {
   it('refuses a live subscription without the code, except the one the login popup reports through', async () => {
     for (const topic of ['photos', 'site', '@oauth2site']) assert.equal((await realtimeEvents({}, topic)).status, 403, topic)
     assert.equal((await realtimeEvents({}, '@oauth2')).status, 204)
+  })
+
+  it('lets a guest with the code subscribe to what they may read, and to nothing more', async () => {
+    const cookie = accessCookieOf(await api('POST', '/api/party/access', { body: { code: 'Confetti 42' } }))
+    assert.equal((await realtimeEvents({ cookie }, 'photos')).status, 204)
+    const made = await api('POST', '/api/party/rsvp', { cookie, body: { firstName: 'Quiet', presence: 'yes' } })
+    const rename = () => api('PATCH', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken, body: { firstName: 'Loud' } })
+    assert.equal((await realtimeEvents({ cookie }, 'rsvps', rename)).text, '', 'replies stay for organizers')
+    await api('DELETE', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken })
   })
 
   it('keeps guests in when an organizer sends a salt of their own', async () => {

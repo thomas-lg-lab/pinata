@@ -8,17 +8,24 @@ import { grammar as frGrammar } from './fr/grammar'
 import { grammar as enGrammar } from './en/grammar'
 import { guest as frGuest } from './fr/guest'
 import { guest as enGuest } from './en/guest'
-import { admin as frAdmin } from './fr/admin'
-import { admin as enAdmin } from './en/admin'
+import type { admin as frAdmin } from './fr/admin'
 import { message, type Msg, type Vars } from './message'
 
 export { LOCALES, LOCALE_IDS, isLocale, matchLang, type Locale } from './locales'
 export type { TextKey } from './fr/template'
 
 const BUNDLES = {
-  fr: { template: frTemplate, grammar: frGrammar, guest: frGuest, admin: frAdmin },
-  en: { template: enTemplate, grammar: enGrammar, guest: enGuest, admin: enAdmin },
-} satisfies Record<Locale, { template: typeof frTemplate; grammar: Grammar; guest: Record<keyof typeof frGuest, Msg>; admin: Record<keyof typeof frAdmin, Msg> }>
+  fr: { template: frTemplate, grammar: frGrammar, guest: frGuest },
+  en: { template: enTemplate, grammar: enGrammar, guest: enGuest },
+} satisfies Record<Locale, { template: typeof frTemplate; grammar: Grammar; guest: Record<keyof typeof frGuest, Msg> }>
+
+type AdminTexts = Record<Locale, Record<keyof typeof frAdmin, Msg>>
+// Guests never read the organizers' texts: they arrive with the backstage's own files (adminTexts.ts), not with the site's.
+const adminTexts = $state.raw<{ all: AdminTexts | null }>({ all: null })
+
+export function registerAdminTexts(all: AdminTexts): void {
+  adminTexts.all = all
+}
 
 const UI_KEY = 'party.uiLang'
 const GUEST_KEY = 'party.lang'
@@ -105,7 +112,17 @@ export function gIn(lang: Locale, key: GuestKey, vars: Vars = {}): string {
 
 /** Interface text of the organizers' area, in the organizer's own language. */
 export function a(key: AdminKey, vars: Vars = {}): string {
-  return message(BUNDLES[uiLang()].admin, key, vars)
+  return adminTexts.all ? message(adminTexts.all[uiLang()], key, vars) : key
+}
+
+/** Organizers' area text in a given language: what the party's main language will show, whatever the organizer reads in. */
+export function aIn(lang: Locale, key: AdminKey, vars: Vars = {}): string {
+  return adminTexts.all ? message(adminTexts.all[lang], key, vars) : key
+}
+
+/** The language the page is written in, for screen readers: the organizer's in the backstage, the guest's elsewhere. */
+export function pageLang(): Locale {
+  return route.parts[0] === 'backstage' ? uiLang() : guestLang()
 }
 
 export function formatDate(value: Date | string, options: Intl.DateTimeFormatOptions, lang: Locale = guestLang()): string {

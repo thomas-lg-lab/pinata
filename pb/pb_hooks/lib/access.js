@@ -50,7 +50,9 @@ function hasAccess(e) {
   }
   let value = ''
   try {
-    value = e.request.cookie(ACCESS_COOKIE).value
+    // A realtime subscription's event carries its request one level down: read from e.request alone, a guest's
+    // cookie was never seen there and every guest subscription was refused.
+    value = (e.request || e.requestEvent.request).cookie(ACCESS_COOKIE).value
   } catch (_) {
     return false
   }
