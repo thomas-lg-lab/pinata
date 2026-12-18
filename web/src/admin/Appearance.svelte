@@ -1,6 +1,8 @@
 <script lang="ts">
   import { saveFrom } from '../lib/save'
-  import { notify, notice } from '../lib/notify.svelte'
+  import { notify } from '../lib/notify.svelte'
+  import { useSave } from './save.svelte'
+  import SaveButton from './SaveButton.svelte'
   import { config, saveSite, saveConfig, siteImage } from '../lib/site.svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { checkAccess } from '../lib/access.svelte'
@@ -31,7 +33,7 @@
   const issues = $derived(contrastIssues(theme))
   const colorName = (key: Shade) => a(`theme.${key}`)
   const ratio = (n: number) => new Intl.NumberFormat(uiLang(), { maximumFractionDigits: 1 }).format(n)
-  let saving = $state(false)
+  const saving = useSave()
   let error = $state('')
 
   let accessId = $state('')
@@ -59,39 +61,29 @@
     return () => applyTheme(themeOf(config()))
   })
 
-  async function save() {
+  function save() {
     const newCode = code.trim()
     if (newCode === '' && savedCode !== '' && !confirm(a('access.removeConfirm'))) return
-    saving = true
     error = ''
-    try {
-      if (!accessId && newCode !== savedCode) {
-        error = a('access.unavailable')
-        notify(error, 'error')
-        return
-      }
+    if (!accessId && newCode !== savedCode) return saving.refuse(a('access.unavailable'))
+    void saving.run(async () => {
       baseline = await saveFrom(snapshot(), () => saveConfig(['lang', 'langs', 'person', 'brand', 'theme'], (fresh) => ({
-          ...swapDefaultLang(fresh, lang),
-          lang,
-          langs,
-          person: { ...$state.snapshot(person), name: person.name.trim(), age: Number(person.age) || 0, birthYear: person.birthYear ? Number(person.birthYear) : null },
-          brand: { name: brand.name.trim(), logo: brand.logo.trim() },
-          theme: $state.snapshot(theme),
+        ...swapDefaultLang(fresh, lang),
+        lang,
+        langs,
+        person: { ...$state.snapshot(person), name: person.name.trim(), age: Number(person.age) || 0, birthYear: person.birthYear ? Number(person.birthYear) : null },
+        brand: { name: brand.name.trim(), logo: brand.logo.trim() },
+        theme: $state.snapshot(theme),
       })))
+      if (newCode === savedCode) return
+      // The site is saved by now: said first, so a refused code does not read as nothing saved.
       notify(a('common.saved'))
-      if (accessId && newCode !== savedCode) {
-        const r = await pb.collection('access').update<{ code: string }>(accessId, { code: newCode })
-        savedCode = r.code
-        code = r.code
-        await checkAccess()
-        notify(savedCode ? a('access.saved') : a('access.removed'))
-      }
-    } catch (err) {
-      error = errorMessage(err)
-      notify(error, 'error')
-    } finally {
-      saving = false
-    }
+      const r = await pb.collection('access').update<{ code: string }>(accessId, { code: newCode })
+      savedCode = r.code
+      code = r.code
+      await checkAccess()
+      return savedCode ? a('access.saved') : a('access.removed')
+    })
   }
 
   async function uploadImage(kind: 'hero' | 'face' | 'wink', e: Event) {
@@ -118,9 +110,9 @@
 
 <div class="head">
   <h1>{a('nav.appearance')}</h1>
-  <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+  <SaveButton save={saving} onclick={save} />
 </div>
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if error || saving.error}<p class="error" role="alert">{error || saving.error}</p>{/if}
 
 <AccessCode bind:code saved={savedCode} />
 

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { notify, notice } from '../lib/notify.svelte'
+  import { useSave } from './save.svelte'
+  import SaveButton from './SaveButton.svelte'
   import { withPlaceholders } from '../lib/placeholders'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig, siteImage } from '../lib/site.svelte'
-  import { pb, errorMessage } from '../lib/pb'
+  import { pb } from '../lib/pb'
   import { TEXT_KEYS, fill, defaultText, customText, brandLogo, type TextKey } from '../lib/person.svelte'
   import { a, bundle, defaultLang, uiLang, LOCALES, type AdminKey, type Locale } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
@@ -20,8 +21,7 @@
   let all = $state<Record<string, Record<string, string>>>(Object.fromEntries(offered.map((l) => [l, Object.fromEntries(keys.map((k) => [k, customText(k, l)]))])))
   const texts = $derived(all[lang])
   let filter = $state('')
-  let saving = $state(false)
-  let error = $state('')
+  const saving = useSave()
   /** Blocks and pages are switched in The party; this preview shows them as saved. */
   const layout = $derived(layoutsOf(config()))
   const isDirty = () => offered.some((l) => keys.some((k) => all[l][k].trim() !== customText(k, l).trim()))
@@ -94,28 +94,18 @@
     if (ready) post({ type: 'preview:config', config: preview, lang })
   })
 
-  async function save() {
-    saving = true
-    error = ''
-    try {
-      const mine = $state.snapshot(all)
-      await saveConfig(['texts'], (fresh) => ({ texts: { ...fresh.texts, ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) } }))
-      notify(a('common.saved'))
-    } catch (err) {
-      error = errorMessage(err)
-      notify(error, 'error')
-    } finally {
-      saving = false
-    }
-  }
+  const save = () => saving.run(async () => {
+    const mine = $state.snapshot(all)
+    await saveConfig(['texts'], (fresh) => ({ texts: { ...fresh.texts, ...Object.fromEntries(offered.map((l) => [l, clean(mine[l])])) } }))
+  })
   let previewOpen = $state(false)
 </script>
 
 <div class="head">
   <h1>{a('nav.texts')}</h1>
-  <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+  <SaveButton save={saving} onclick={save} />
 </div>
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if saving.error}<p class="error" role="alert">{saving.error}</p>{/if}
 
 <div class="split">
 <div class="list">

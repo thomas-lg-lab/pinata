@@ -1,13 +1,13 @@
 <script lang="ts">
   import { saveFrom } from '../lib/save'
-  import { notify, notice } from '../lib/notify.svelte'
+  import { useSave } from './save.svelte'
+  import SaveButton from './SaveButton.svelte'
   import { t, fill } from '../lib/person.svelte'
   import ScoreModeration from './ScoreModeration.svelte'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
   import { cleanQuiz } from '../lib/quiz'
-  import { errorMessage } from '../lib/pb'
   import type { SiteConfig } from '../lib/types'
   import { a, uiLang, type AdminKey, type Locale } from '../i18n/index.svelte'
   import TrField from './TrField.svelte'
@@ -20,37 +20,26 @@
   const others = $derived(config()!.langs.filter((l) => l !== config()!.lang))
   /** Quote translations line up with the main quotes by line, as one text per language. */
   let quotesTr = $state<{ tr: Partial<Record<Locale, { quotes?: string[] }>> }>({ tr: Object.fromEntries(Object.entries(start.tr).map(([l, t]) => [l, { quotes: t?.quotes ?? [] }])) })
-  let saving = $state(false)
-  let error = $state('')
+  const saving = useSave()
 
   const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), quotesText, quotesTr: $state.snapshot(quotesTr) })
   let baseline = snapshot()
   guardUnsaved(() => snapshot() !== baseline)
 
-  async function save() {
-    saving = true
-    error = ''
-    try {
-      const lines = quotesText.split('\n').map((s) => s.trim())
-      const kept = lines.flatMap((s, i) => (s ? [i] : []))
-      const quotes = kept.map((i) => lines[i])
-      const trQuotes = Object.fromEntries(
-        Object.entries($state.snapshot(quotesTr).tr).map(([l, t]) => [l, { quotes: kept.map((i) => (t?.quotes?.[i] ?? '').trim()) }]),
-      )
-      const mine = $state.snapshot(draft)
-      mine.quiz = cleanQuiz(mine.quiz)
-      draft.quiz = mine.quiz
-      quotesText = quotes.join('\n')
-      quotesTr.tr = trQuotes
-      baseline = await saveFrom(snapshot(), () => saveConfig([...ownedKeys(mine), 'quotes'], (fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) }), ['quotes']))
-      notify(a('common.saved'))
-    } catch (err) {
-      error = errorMessage(err)
-      notify(error, 'error')
-    } finally {
-      saving = false
-    }
-  }
+  const save = () => saving.run(async () => {
+    const lines = quotesText.split('\n').map((s) => s.trim())
+    const kept = lines.flatMap((s, i) => (s ? [i] : []))
+    const quotes = kept.map((i) => lines[i])
+    const trQuotes = Object.fromEntries(
+      Object.entries($state.snapshot(quotesTr).tr).map(([l, t]) => [l, { quotes: kept.map((i) => (t?.quotes?.[i] ?? '').trim()) }]),
+    )
+    const mine = $state.snapshot(draft)
+    mine.quiz = cleanQuiz(mine.quiz)
+    draft.quiz = mine.quiz
+    quotesText = quotes.join('\n')
+    quotesTr.tr = trQuotes
+    baseline = await saveFrom(snapshot(), () => saveConfig([...ownedKeys(mine), 'quotes'], (fresh) => ({ ...mine, quotes, tr: mergeTr(fresh.tr, trQuotes, ['quotes']) }), ['quotes']))
+  })
 
   const GAMES = ['bonk', 'catch', 'memory', 'quiz', 'dressUp'] as const
   const fillUi = (key: AdminKey, extra: Record<string, string> = {}) => fill(a(key), extra, undefined, uiLang())
@@ -58,9 +47,9 @@
 
 <div class="head">
   <h1>{a('nav.games')}</h1>
-  <button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+  <SaveButton save={saving} onclick={save} />
 </div>
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if saving.error}<p class="error" role="alert">{saving.error}</p>{/if}
 
 <section class="card">
   <h2>{fillUi('contents.games')}</h2>
@@ -119,7 +108,7 @@
   <label class="check"><input type="checkbox" bind:checked={draft.jokes.headRain} /> {fillUi('contents.headRain')}</label>
 </section>
 
-<button class="btn sun" type="button" onclick={save} disabled={saving}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+<SaveButton save={saving} onclick={save} />
 
 <ScoreModeration />
 

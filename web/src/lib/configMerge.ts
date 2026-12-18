@@ -1,3 +1,4 @@
+import { formOf } from './rsvpForm'
 import type { ConfigTexts, SiteConfig, Tr } from './types'
 
 /** Deep equality that ignores the order of object keys: two reads of the same config may list them differently. */
@@ -13,7 +14,15 @@ export function sameValue(a: unknown, b: unknown): boolean {
 
 /** The owned keys someone else changed on the server since the tab showed them. */
 export function changedElsewhere(owned: (keyof SiteConfig)[], shown: SiteConfig, fresh: SiteConfig): (keyof SiteConfig)[] {
-  return owned.filter((key) => !sameValue(shown[key], fresh[key]))
+  return owned.filter((key) => !sameValue(comparable(key, shown), comparable(key, fresh)))
+}
+
+/**
+ * A form never saved reads as "the default": the first organizer to save writes that default out in full, which is
+ * no change to it, and must not refuse the save of another organizer who had the tab open.
+ */
+function comparable(key: keyof SiteConfig, config: SiteConfig): unknown {
+  return key === 'rsvp' && config.rsvp ? { ...config.rsvp, form: formOf(config) } : config[key]
 }
 
 /**

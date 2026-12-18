@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { notify, notice } from '../lib/notify.svelte'
+  import { useSave } from './save.svelte'
+  import SaveButton from './SaveButton.svelte'
   import { fill } from '../lib/person.svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { config, saveConfig } from '../lib/site.svelte'
@@ -25,37 +26,30 @@
   const localDay = (iso: string) => toZonedInput(iso, zone()).slice(0, 10)
   const savedReveal = () => localDay(config()?.messagesRevealDate ?? '')
   let revealLocal = $state(savedReveal())
-  let saving = $state(false)
+  const saving = useSave()
   guardUnsaved(() => revealLocal !== savedReveal())
 
-  async function saveReveal() {
-    saving = true
+  function saveReveal() {
     error = ''
-    try {
+    void saving.run(async () => {
       const messagesRevealDate = revealLocal ? fromZonedInput(revealLocal + 'T00:00', zone()) : ''
       await saveConfig(['messagesRevealDate'], () => ({ messagesRevealDate }))
       forced = false
-      notify(a('common.saved'))
-    } catch (err) {
-      error = errorMessage(err)
-      notify(error, 'error')
-    } finally {
-      saving = false
-    }
+    })
   }
 
   const revealLabel = $derived(reveal ? formatDate(reveal, { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone() }, uiLang()) : '')
 </script>
 
 <h1>{fillUi('messages.title')}</h1>
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if error || saving.error}<p class="error" role="alert">{error || saving.error}</p>{/if}
 <p>{a('messages.count', { n: rows.length })}</p>
 
 <section class="card seal">
   <h2>{a('messages.sealTitle')}</h2>
   <div class="row">
     <label class="field">{fillUi('contents.reveal')} <span class="muted">{a('messages.sealHelp')}</span><input type="date" bind:value={revealLocal} /></label>
-    <button class="btn small sun" type="button" onclick={saveReveal} disabled={saving || revealLocal === savedReveal()}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+    <SaveButton save={saving} onclick={saveReveal} small disabled={revealLocal === savedReveal()} />
   </div>
 </section>
 

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { PHOTO, expect, test } from './fixtures'
 
 test.describe('logging in', () => {
   test.use({ as: 'stranger' })
@@ -129,6 +129,18 @@ test.describe('as an organizer', () => {
     expect((await rsvp()).removedQuestions).toMatchObject([{ id: menu.id, label: 'Menu', retired: { [fish]: 'Fish' } }])
   })
 
+  test('says Saved on the button that saved, not after an image upload', async ({ page }) => {
+    await page.goto('/#/backstage/appearance')
+    const save = page.getByRole('button', { name: /^Save/ }).first()
+    await page.locator('input[type=file]').first().setInputFiles(PHOTO)
+    await expect(page.getByText('Image saved.')).toBeVisible()
+    // Read once, not awaited: the wrong label lasted under three seconds, which a retrying assertion would wait out.
+    expect((await save.textContent())?.trim()).toBe('Save')
+
+    await save.click()
+    await expect(save).toHaveText('Saved ✓')
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')
@@ -152,7 +164,7 @@ test.describe('as an organizer', () => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Address (Français)', { exact: true }).fill('2 rue Principale')
     await save.click()
-    await expect(save).toHaveText('Save')
+    await expect(save).toHaveText(/^Save$/)
     await page.getByLabel('Address', { exact: true }).fill('2 Main Street')
 
     const other = await browser.newContext({ baseURL: party.url, storageState: party.backstage, locale: 'en-US' })
@@ -175,7 +187,7 @@ test.describe('as an organizer', () => {
     await page.getByLabel(/famous lines One per line/).fill('Ouch')
     await page.getByLabel(/famous lines \(Français\)/).fill('Aïe')
     await save.click()
-    await expect(save).toHaveText('Save')
+    await expect(save).toHaveText(/^Save$/)
 
     const other = await browser.newContext({ baseURL: party.url, storageState: party.backstage, locale: 'en-US' })
     const second = await other.newPage()

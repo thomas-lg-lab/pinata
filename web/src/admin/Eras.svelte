@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { notify, notice } from '../lib/notify.svelte'
+  import { useSave } from './save.svelte'
+  import SaveButton from './SaveButton.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
-  import { pb, errorMessage } from '../lib/pb'
+  import { pb } from '../lib/pb'
   import { eraDefs, autoEraOf, BUILTIN_ERA_IDS, PARTY_ERA } from '../lib/person.svelte'
   import type { EraDef, Photo } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
@@ -14,8 +15,7 @@
   // A deep copy: a shallow one would share each era's `tr` with the live config, so typing a translation would edit the site before saving.
   const editable = (): EraDef[] => $state.snapshot(eraDefs())
   let list = $state<EraDef[]>(editable())
-  let saving = $state(false)
-  let error = $state('')
+  const saving = useSave()
 
   const counts = $derived(Object.fromEntries(list.map((e) => [e.id, photos.filter((p) => p.era === e.id).length])))
   guardUnsaved(() => dirty)
@@ -49,39 +49,28 @@
     return Object.keys(tr!).length ? { tr } : {}
   }
 
-  async function save() {
-    error = ''
+  function save() {
     const clean = $state.snapshot(list).map((e) => ({ id: e.id, title: e.title.trim(), years: e.years.trim(), ...trOf(e) }))
-    if (clean.some((e) => !e.title && !BUILTIN_ERA_IDS.includes(e.id))) {
-      error = a('eras.titleRequired')
-      notify(error, 'error')
-      return
-    }
-    saving = true
-    try {
+    if (clean.some((e) => !e.title && !BUILTIN_ERA_IDS.includes(e.id))) return saving.refuse(a('eras.titleRequired'))
+    void saving.run(async () => {
       const kept = new Set(clean.map((e) => e.id))
       const orphans = photos.filter((p) => p.era && !kept.has(p.era))
       await saveConfig(['eras'], () => ({ eras: clean }))
       for (const p of orphans) await pb.collection('photos').update(p.id, { era: '' })
       list = editable()
-      notify(a('eras.saved'))
       if (orphans.length) onchange()
-    } catch (err) {
-      error = errorMessage(err)
-      notify(error, 'error')
-    } finally {
-      saving = false
-    }
+      return a('eras.saved')
+    })
   }
 </script>
 
 <section class="card">
   <div class="head">
     <h2>{a('eras.title')}</h2>
-    <button class="btn small sun" type="button" onclick={save} disabled={saving || !dirty}>{saving ? a('common.saving') : notice.flash ? a('common.savedShort') : a('common.save')}</button>
+    <SaveButton save={saving} onclick={save} small disabled={!dirty} />
   </div>
   <p class="muted">{a('eras.help')}</p>
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if saving.error}<p class="error" role="alert">{saving.error}</p>{/if}
   <ol class="list">
     {#each list as era, i (era.id)}
       {@const auto = autoEraOf(era.id)}
