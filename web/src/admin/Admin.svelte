@@ -20,7 +20,6 @@
   import { a, g } from '../i18n/index.svelte'
 
   let { tab: asked = '' }: { tab?: string } = $props()
-  // With no tab asked for, an organizer who still has something to set up lands on the list of what is left.
   let landing = $state('')
   const tab = $derived(asked || landing)
   let logged = $state(isOrganizer())
@@ -66,11 +65,14 @@
 
   let pending = $state(0)
   let todo = $state(0)
+  // Not state: the landing already counted what is left, and the tab it opens must not fetch the checks again.
+  let counted = false
   $effect(() => {
     if (!logged || asked || landing) return
     loadChecks()
       .then((list) => {
         todo = blocking(list)
+        counted = true
         landing = todo > 0 ? 'checklist' : 'replies'
       })
       .catch(() => (landing = 'replies'))
@@ -78,6 +80,10 @@
   $effect(() => {
     void tab
     if (!logged || !tab || tab === 'checklist') return
+    if (counted) {
+      counted = false
+      return
+    }
     loadChecks().then((list) => (todo = blocking(list))).catch(() => {})
   })
   $effect(() => {

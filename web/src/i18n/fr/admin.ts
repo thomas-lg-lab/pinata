@@ -115,6 +115,7 @@ export const admin = {
   'ready.gallery.todo': 'Aucune photo publiée : la galerie est vide.',
   'ready.shareTitle': 'Le lien à envoyer',
   'ready.shareLang': 'Langue du message',
+  'ready.shareLangConfirm': 'Tes modifications du message seront perdues. Le réécrire quand même dans cette langue ?',
   'ready.shareHelp': 'Un message prêt à coller dans WhatsApp ou un e-mail, avec le lien et le code. Modifie-le à ta guise avant de l’envoyer.',
   'ready.copy': 'Copier le message',
   'ready.copied': 'Message copié.',

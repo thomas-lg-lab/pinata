@@ -131,7 +131,6 @@ export function swapDefaultLang(c: SiteConfig, to: Locale): Partial<SiteConfig> 
   return out
 }
 
-/** How many of the site's own texts the organizers rewrote in the main language and not in `lang`. */
 export function untranslatedTexts(c: SiteConfig, lang: Locale): number {
   const theirs = c.texts?.[lang] ?? {}
   return Object.entries(c.texts?.[c.lang] ?? {}).filter(([key, text]) => filled(text) && !filled(theirs[key])).length

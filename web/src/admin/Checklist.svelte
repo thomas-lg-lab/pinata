@@ -11,6 +11,7 @@
   let checks = $state<Check[] | null>(null)
   let code = $state('')
   let message = $state('')
+  let written = ''
   let messageLang = $state<Locale>(defaultLang())
   const offered = $derived(config()?.langs ?? [])
   let copied = $state(false)
@@ -27,7 +28,7 @@
       onblocking?.(blocking(list))
       if (!message || access !== code) {
         code = access
-        write(messageLang)
+        write(messageLang, true)
       }
     } catch (err) {
       checks = null
@@ -36,10 +37,11 @@
   }
   void refresh()
 
-  function write(lang: Locale) {
+  function write(lang: Locale, force = false) {
+    if (!force && message !== written && !confirm(a('ready.shareLangConfirm'))) return
     const c = config()
     messageLang = lang
-    message = gIn(lang, 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
+    message = written = gIn(lang, 'invite.message', { name: c?.person.name || '[?]', age: c?.person.age || '[?]', url, code })
   }
 
   const todo = $derived(checks?.filter((x) => !x.ok && x.level === 'required') ?? [])

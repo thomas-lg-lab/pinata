@@ -115,6 +115,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'ready.gallery.todo': 'No published photo: the gallery is empty.',
   'ready.shareTitle': 'The link to send',
   'ready.shareLang': 'Language of the message',
+  'ready.shareLangConfirm': 'Your changes to the message will be lost. Rewrite it in this language anyway?',
   'ready.shareHelp': 'A message ready to paste into WhatsApp or an email, with the link and the code. Edit it as you like before sending.',
   'ready.copy': 'Copy the message',
   'ready.copied': 'Message copied.',
