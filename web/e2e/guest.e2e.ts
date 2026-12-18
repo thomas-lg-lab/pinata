@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, PHONE, PHOTO, test } from './fixtures'
 
 test.use({ viewport: PHONE })
@@ -125,6 +126,91 @@ test('keeps the keyboard where the game goes on, each time the pressed button go
   await page.getByRole('button', { name: 'See my score' }).press('Enter')
   await expect(page.getByText('2 / 2')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Start over' })).toBeFocused()
+})
+
+test('plays memory to the end with the keyboard, hearing each turn', async ({ page, party }) => {
+  for (const caption of ['Cake', 'Dance', 'Nap']) await party.addPhoto({ caption, status: 'approved', year: '2012' })
+  // With this shuffle the first two cards are never a pair, so the first turn is always a miss.
+  await page.addInitScript(() => (Math.random = () => 0))
+  await page.goto('/#/games/memory')
+  const status = page.getByRole('status')
+  const card = (n: number) => page.getByRole('button', { name: new RegExp(`^Card ${n}[:,]`) })
+  const photoOn = async (n: number) => (await card(n).getAttribute('aria-label'))!.replace(/^Card \d+: /, '').replace(/, pair found$/, '')
+  await expect(card(1)).toHaveAccessibleName('Card 1, face down')
+  const total = await page.getByRole('button', { name: /^Card \d+, face down$/ }).count()
+  expect(total).toBeGreaterThanOrEqual(6)
+
+  const photos = new Map<number, string>()
+  const found = new Set<number>()
+  let misses = 0
+  const turn = async (a: number, b: number) => {
+    await card(a).press('Enter')
+    photos.set(a, await photoOn(a))
+    await expect(status).toHaveText(photos.get(a)!)
+    await card(b).press('Enter')
+    photos.set(b, await photoOn(b))
+    if (photos.get(a) === photos.get(b)) {
+      found.add(a).add(b)
+      await expect(status).toContainText(`A pair: ${photos.get(a)}!`)
+    } else {
+      misses += 1
+      await expect(status).toHaveText(`Not a pair: ${photos.get(a)} and ${photos.get(b)}.`)
+      await page.waitForTimeout(1500)
+      await expect(card(a)).toHaveAccessibleName(`Card ${a}: ${photos.get(a)}`)
+      await expect(card(b)).toHaveAccessibleName(`Card ${b}: ${photos.get(b)}`)
+    }
+  }
+
+  for (let n = 1; n + 1 <= total; n += 2) await turn(n, n + 1)
+  for (let n = 1; n <= total; n++) {
+    if (found.has(n)) continue
+    const twin = [...photos].find(([m, photo]) => m !== n && !found.has(m) && photo === photos.get(n))![0]
+    await turn(n, twin)
+  }
+  expect(misses).toBeGreaterThan(0)
+  await expect(status).toContainText('Won in')
+  await expect(card(1)).toHaveAccessibleName(/, pair found$/)
+})
+
+test('counts a held Enter key once in catch', async ({ page }) => {
+  await page.goto('/#/games/catch')
+  await page.getByRole('button', { name: 'Let’s go' }).click()
+  await page.getByRole('button', { name: 'Catch Mia’s head' }).focus()
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByRole('status')).toHaveText(/^Caught 1 times\./)
+})
+
+/** Points the site at a face image the server does not have, as when the file fails to load. */
+async function breakFace(page: Page): Promise<void> {
+  await page.route('**/api/collections/site/records?*', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as { items: Record<string, unknown>[] }
+    await route.fulfill({ response, json: { ...body, items: body.items.map((item) => ({ ...item, face: 'missing.png' })) } })
+  })
+}
+
+test('keeps catch playable when the face image fails to load', async ({ page }) => {
+  await breakFace(page)
+  const failed = page.waitForResponse((response) => response.url().includes('missing.png') && response.status() === 404)
+  await page.goto('/#/games/catch')
+  await failed
+  await page.getByRole('button', { name: 'Let’s go' }).click()
+  const ball = page.getByRole('button', { name: 'Catch Mia’s head' })
+  await expect(ball).toBeVisible()
+  await expect(ball).toContainText('Mia')
+  await ball.press('Enter')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByRole('status')).toHaveText(/^Caught 1 times\./)
+})
+
+test('still downloads the dress-up when the face image fails to load', async ({ page }) => {
+  await breakFace(page)
+  await page.goto('/#/games/dress-up')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download the masterpiece' }).click()
+  expect((await download).suggestedFilename()).toBe('mia-makeover.png')
 })
 
 test('gives focus back to the photo when its viewer is closed, and reads the tab bar after the page', async ({ page, party }) => {
