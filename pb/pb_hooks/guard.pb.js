@@ -73,3 +73,16 @@ onRealtimeSubscribeRequest((e) => {
   }
   e.next()
 })
+
+// A connection subscribed while its organizer was still on the list keeps that organizer on it, and the rules of
+// every later broadcast are checked against it: without this, taking someone off the list would leave them the
+// replies and a new access code for as long as their page stays open.
+onRealtimeMessageSend((e) => {
+  const { isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
+  const auth = e.client.get('auth')
+  if (auth && auth.collection().name === 'organizers' && !isAllowedOrganizer(auth.email())) {
+    e.client.unset('auth')
+    return
+  }
+  e.next()
+})

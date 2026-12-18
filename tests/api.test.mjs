@@ -60,8 +60,11 @@ async function api(method, path, { body, token, cookie, form, lang, headers: ext
   return { status: res.status, json, text, headers: res.headers }
 }
 
-/** What a realtime client subscribed to `topic` receives while `trigger` runs: the SSE text, or null when the subscription is refused. */
-async function realtimeEvents({ token, cookie }, topic, trigger) {
+/**
+ * Subscribes a realtime client to `topic`, runs `trigger`, and answers the subscription's status with the SSE text
+ * received meanwhile. An absence is only waited for 500 ms: enough for a local broadcast, which takes a few ms.
+ */
+async function realtimeEvents({ token, cookie }, topic, trigger = async () => {}) {
   const stop = new AbortController()
   const stream = (await fetch(base + '/api/realtime', { signal: stop.signal })).body.getReader()
   let text = ''
@@ -74,14 +77,16 @@ async function realtimeEvents({ token, cookie }, topic, trigger) {
     for (const end = Date.now() + ms; !done() && Date.now() < end; ) await new Promise((r) => setTimeout(r, 20))
   }
   try {
-    await settle(() => /"clientId":"/.test(text), 2000)
+    await settle(() => /"clientId":"/.test(text), 5000)
     const clientId = /"clientId":"([^"]+)"/.exec(text)?.[1]
-    const subscribed = await api('POST', '/api/realtime', { token, cookie, body: { clientId, subscriptions: [topic] } })
-    if (subscribed.status !== 204) return null
+    assert.ok(clientId, 'the realtime connection gave no client id')
+    const { status } = await api('POST', '/api/realtime', { token, cookie, body: { clientId, subscriptions: [topic] } })
     const from = text.length
-    await trigger()
-    await settle(() => text.length > from, 500)
-    return text.slice(from)
+    if (status === 204) {
+      await trigger()
+      await settle(() => text.length > from, 500)
+    }
+    return { status, text: text.slice(from) }
   } finally {
     stop.abort()
     await reading
@@ -584,16 +589,21 @@ describe('access code', () => {
     assert.equal(made.status, 200, made.text)
     assert.ok((await asBoth('GET', '/api/collections/rsvps/records')).json.items.length > 0, 'an organizer on the list reads replies')
     const touch = () => api('PATCH', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken, body: { firstName: 'Listed again' } })
-    assert.match(await realtimeEvents({ token, cookie }, 'rsvps', touch), /Listed again/, 'an organizer on the list sees replies live')
+    assert.match((await realtimeEvents({ token, cookie }, 'rsvps', touch)).text, /Listed again/, 'an organizer on the list sees replies live')
+    const removedWhileConnected = await realtimeEvents({ token, cookie }, 'rsvps', async () => {
+      writeFileSync(emailsFile, 'someone-else@example.test\n')
+      await touch()
+    })
     writeFileSync(emailsFile, 'someone-else@example.test\n')
     try {
+      assert.deepEqual(removedWhileConnected, { status: 204, text: '' }, 'a connection opened before the removal')
       assert.equal((await asBoth('GET', '/api/collections/photos/records')).status, 200, 'still a guest')
       assert.equal((await asBoth('GET', '/api/collections/rsvps/records')).json.items.length, 0, 'replies')
       assert.equal((await asBoth('GET', '/api/collections/access/records')).json.items.length, 0, 'the access code')
       assert.equal((await asBoth('PATCH', `/api/collections/site/records/${site.id}`, { config: site.config })).status, 404, 'the site')
       assert.equal((await asBoth('POST', '/api/files/token')).status, 401, 'a file token')
       const rename = () => api('PATCH', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken, body: { firstName: 'Renamed' } })
-      assert.ok(!(await realtimeEvents({ token, cookie }, 'rsvps', rename)), 'live replies')
+      assert.equal((await realtimeEvents({ token, cookie }, 'rsvps', rename)).text, '', 'live replies on a new connection')
       assert.equal((await asBoth('POST', '/api/collections/organizers/auth-refresh')).status, 401, 'a refreshed session')
     } finally {
       writeFileSync(emailsFile, `${organizerEmail}\n`)
@@ -602,8 +612,8 @@ describe('access code', () => {
   })
 
   it('refuses a live subscription without the code, except the one the login popup reports through', async () => {
-    for (const topic of ['photos', 'site', '@oauth2site']) assert.equal(await realtimeEvents({}, topic, async () => {}), null, topic)
-    assert.equal(await realtimeEvents({}, '@oauth2', async () => {}), '')
+    for (const topic of ['photos', 'site', '@oauth2site']) assert.equal((await realtimeEvents({}, topic)).status, 403, topic)
+    assert.equal((await realtimeEvents({}, '@oauth2')).status, 204)
   })
 
   it('keeps guests in when an organizer sends a salt of their own', async () => {
