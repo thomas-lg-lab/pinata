@@ -45,3 +45,12 @@ routerAdd('PATCH', '/api/party/rsvp/mine', (e) => {
 cronAdd('pinataReplyMails', '* * * * *', () => {
   require(`${__hooks}/lib/rsvp.js`).sendQueuedLinks($app)
 })
+
+onTerminate((e) => {
+  // Every command ends here, `superuser upsert` included: when the hooks cannot load (texts not built), an error
+  // thrown from this handler would make that command fail.
+  try {
+    require(`${__hooks}/lib/rsvp.js`).warnOfLostLinks(e.app)
+  } catch (_) {}
+  return e.next()
+})
