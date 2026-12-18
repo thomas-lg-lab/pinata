@@ -280,19 +280,38 @@ describe('replies', () => {
     assert.equal(created.status, 200, created.text)
     const token = created.json.token
     assert.equal(token.length, 32)
-    const read = await api('GET', `/api/party/rsvp/${token}`)
+    const read = await api('GET', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': token } })
     assert.equal(read.json.firstName, 'Sam')
     assert.equal(read.json.token, undefined)
-    const edited = await api('PATCH', `/api/party/rsvp/${token}`, { body: { presence: 'no' } })
+    const edited = await api('PATCH', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': token }, body: { presence: 'no' } })
     assert.equal(edited.status, 200, edited.text)
     assert.equal(edited.json.song, '')
     assert.equal(edited.json.lodging, false)
     assert.equal(edited.json.guests, 0)
   })
 
+  it('keeps reply tokens, addresses and successful requests out of the request log', async () => {
+    const { token } = (await api('POST', '/api/party/rsvp', { body: { firstName: 'Lou', presence: 'yes' } })).json
+    const mine = { headers: { 'X-Reply-Token': token } }
+    assert.equal((await api('GET', '/api/party/rsvp/mine', mine)).status, 200)
+    assert.equal((await api('PATCH', '/api/party/rsvp/mine', { ...mine, body: { presence: 'bogus' } })).status, 400)
+    const logs = async () => (await api('GET', '/api/logs?perPage=500&sort=-created', { token: adminToken })).json.items
+    let refused
+    for (let i = 0; i < 50 && !refused; i++) {
+      await new Promise((r) => setTimeout(r, 200))
+      refused = (await logs()).find((entry) => entry.message === 'PATCH /api/party/rsvp/mine')
+    }
+    assert.ok(refused, 'the refused edit is logged')
+    const all = JSON.stringify(await logs())
+    assert.ok(!all.includes(token), 'the token is in the log')
+    assert.ok(!all.includes('userIP') && !all.includes('remoteIP'), 'an address is in the log')
+    assert.ok(!(await logs()).some((entry) => entry.data.status === 200), 'a successful request is in the log')
+  })
+
   it('answers 404 to an unknown token', async () => {
-    assert.equal((await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`)).status, 404)
-    assert.equal((await api('PATCH', '/api/party/rsvp/short', { body: { presence: 'yes' } })).status, 404)
+    assert.equal((await api('GET', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': 'x'.repeat(32) } })).status, 404)
+    assert.equal((await api('PATCH', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': 'short' }, body: { presence: 'yes' } })).status, 404)
+    assert.equal((await api('GET', '/api/party/rsvp/mine')).status, 404)
   })
 
   it('pretends to accept a bot filling the honeypot, and stores nothing', async () => {
@@ -320,7 +339,7 @@ describe('replies', () => {
     ]
     await patchConfig({ rsvp: { maybe: true, form } })
     const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Al', presence: 'yes', answers: { qyes: true, qpick: 'XL', bogus: 'x' } } })
-    const read = await api('GET', `/api/party/rsvp/${res.json.token}`)
+    const read = await api('GET', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': res.json.token } })
     assert.deepEqual(read.json.answers, { qyes: true })
   })
 })
@@ -542,7 +561,7 @@ describe('access code', () => {
       ['GET', `/api/collections/site/records/${site.id}`],
       ['POST', '/api/collections/scores/records'],
       ['POST', '/api/collections/photos/records'],
-      ['GET', `/api/party/rsvp/${'x'.repeat(32)}`],
+      ['GET', '/api/party/rsvp/mine'],
       ['GET', '/api/party/calendar.ics'],
       ['GET', '/api/collections'],
     ]
@@ -872,7 +891,7 @@ describe('guest languages', () => {
     const de = await api('POST', '/api/party/rsvp', { body: { firstName: 'Uwe', presence: 'yes', lang: 'de' } })
     const list = (await api('GET', '/api/collections/rsvps/records?filter=(firstName="Kim"||firstName="Uwe")&sort=firstName', { token: adminToken })).json.items
     assert.deepEqual(list.map((r) => [r.firstName, r.lang]), [['Kim', 'en'], ['Uwe', 'fr']])
-    const switched = await api('PATCH', `/api/party/rsvp/${de.json.token}`, { body: { lang: 'en' } })
+    const switched = await api('PATCH', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': de.json.token }, body: { lang: 'en' } })
     assert.equal(switched.status, 200, switched.text)
     const uwe = (await api('GET', `/api/collections/rsvps/records?filter=(firstName="Uwe")`, { token: adminToken })).json.items[0]
     assert.equal(uwe.lang, 'en')
@@ -880,8 +899,8 @@ describe('guest languages', () => {
   })
 
   it('writes its errors in the guest\'s language', async () => {
-    const fr = await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`, { lang: 'fr-FR,fr;q=0.9' })
-    const en = await api('GET', `/api/party/rsvp/${'x'.repeat(32)}`, { lang: 'en-GB,en;q=0.9' })
+    const fr = await api('GET', '/api/party/rsvp/mine', { lang: 'fr-FR,fr;q=0.9' })
+    const en = await api('GET', '/api/party/rsvp/mine', { lang: 'en-GB,en;q=0.9' })
     assert.equal(fr.json.message, 'Lien inconnu.')
     assert.equal(en.json.message, 'Unknown link.')
     await patchConfig({ rsvp: { maybe: false } })
@@ -894,7 +913,7 @@ describe('guest languages', () => {
     const form = [{ kind: 'question', id: 'qfood', type: 'choice', label: 'Entrée ?', options: ['Soupe', 'Salade'], comingOnly: false, tr: { en: { options: ['Soup', 'Salad'] } } }]
     await patchConfig({ rsvp: { maybe: true, form } })
     const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Ana', presence: 'yes', lang: 'en', answers: { qfood: 'Salad' } } })
-    const read = await api('GET', `/api/party/rsvp/${res.json.token}`)
+    const read = await api('GET', '/api/party/rsvp/mine', { headers: { 'X-Reply-Token': res.json.token } })
     assert.deepEqual(read.json.answers, { qfood: 'Salade' })
     await patchConfig({ rsvp: { maybe: true, form: null } })
   })

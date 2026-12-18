@@ -18,7 +18,7 @@
   const games = $derived(c?.games)
   $effect(() => {
     if (token === 'preview') return
-    pb.send<{ firstName: string }>(`/api/party/rsvp/${encodeURIComponent(token)}`, {})
+    pb.send<{ firstName: string }>('/api/party/rsvp/mine', { headers: { 'X-Reply-Token': token } })
       .then((r) => (firstName = r.firstName))
       .catch(() => {})
   })

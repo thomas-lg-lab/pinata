@@ -15,20 +15,22 @@ routerAdd('POST', '/api/party/rsvp', (e) => {
   return e.json(200, { token: record.getString('token') })
 })
 
-routerAdd('GET', '/api/party/rsvp/{token}', (e) => {
+// The reply's token travels in a header, never in the address: an address ends up in the request log of the server
+// and of the proxy in front of it, and whoever reads a token there can edit the reply.
+routerAdd('GET', '/api/party/rsvp/mine', (e) => {
   const { applyRsvp, publicRsvp, findByToken, sendEditLink } = require(`${__hooks}/lib/rsvp.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
-  const record = findByToken(e.app, e.request.pathValue('token'))
+  const record = findByToken(e.app, e.request.header.get('X-Reply-Token'))
   if (!record) {
     throw new NotFoundError(message(e.app, 'unknownLink', e))
   }
   return e.json(200, publicRsvp(record))
 })
 
-routerAdd('PATCH', '/api/party/rsvp/{token}', (e) => {
+routerAdd('PATCH', '/api/party/rsvp/mine', (e) => {
   const { applyRsvp, publicRsvp, findByToken, sendEditLink } = require(`${__hooks}/lib/rsvp.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
-  const record = findByToken(e.app, e.request.pathValue('token'))
+  const record = findByToken(e.app, e.request.header.get('X-Reply-Token'))
   if (!record) {
     throw new NotFoundError(message(e.app, 'unknownLink', e))
   }
