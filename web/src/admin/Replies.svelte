@@ -9,6 +9,7 @@
   import { downloadCsv } from '../lib/csv'
   import { a, formatDate, uiLang } from '../i18n/index.svelte'
   import { blockOn, questionsOf, answerText, optionId, optionIdsOf } from '../lib/rsvpForm'
+  import { sealed } from '../lib/zonedTime'
   import type { FormBlockId, FormQuestion, Presence, RsvpRecord } from '../lib/types'
 
   let rows = $state<RsvpRecord[]>([])
@@ -119,7 +120,7 @@
       ...(showSong ? [col(a('replies.csvSong'), (r) => r.song), col(a('replies.csvArtist'), (r) => r.artist)] : []),
       ...questions.map((q) => col(q.label, (r) => answer(q, r))),
       ...(orphans ? [col(a('replies.csvOldAnswers'), (r) => oldAnswers(r))] : []),
-      ...(shows('message') ? [col(a('replies.csvMessage'), (r) => r.message)] : []),
+      ...(shows('message') && !sealed(config()?.messagesRevealDate) ? [col(a('replies.csvMessage'), (r) => r.message)] : []),
       col(a('replies.csvCreated'), (r) => localDate(r.created)),
       col(a('replies.csvUpdated'), (r) => localDate(r.updated)),
     ]
@@ -156,6 +157,7 @@
   <div class="actions">
     {#if showMaybe}<button class="btn small" type="button" onclick={copyMaybeContacts}>{copied ? a('replies.copied') : a('replies.copyMaybe')}</button>{/if}
     <button class="btn small sun" type="button" onclick={exportCsv}>{a('replies.exportCsv')}</button>
+    {#if shows('message') && sealed(config()?.messagesRevealDate)}<span class="muted">{a('replies.sealedExport')}</span>{/if}
   </div>
 </div>
 

@@ -65,6 +65,20 @@ test.describe('as an organizer', () => {
     await guest.close()
   })
 
+  test('sets the party in another time zone than the device\'s', async ({ page, party }) => {
+    await page.goto('/#/backstage/party')
+    await page.getByLabel('Exact date and time').fill('2030-06-01T19:00')
+    await page.getByLabel('Time zone of the party').selectOption('Asia/Tokyo')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByText('Saved. The site is up to date.')).toBeVisible()
+    const [site] = await party.list('site')
+    expect(site.config).toMatchObject({ eventDate: '2030-06-01T10:00:00.000Z', timeZone: 'Asia/Tokyo' })
+
+    await page.reload()
+    await expect(page.getByLabel('Exact date and time')).toHaveValue('2030-06-01T19:00')
+    await expect(page.getByLabel('Time zone of the party')).toHaveValue('Asia/Tokyo')
+  })
+
   test('refuses to overwrite what another organizer just saved', async ({ page, party, browser }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Postcode and city', { exact: true }).fill('Shelbyville')

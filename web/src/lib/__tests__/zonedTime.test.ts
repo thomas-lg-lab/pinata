@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromZonedInput, sameZone, toZonedInput, validZone } from '../zonedTime'
+import { fromZonedInput, sameZone, sealed, toZonedInput, validZone, zoneChoices } from '../zonedTime'
 
 describe('zoned date input', () => {
   it('reads the instant in the party\'s zone, whatever the device\'s', () => {
@@ -41,5 +41,23 @@ describe('zoned date input', () => {
     expect(sameZone('Asia/Calcutta', 'Asia/Kolkata')).toBe(true)
     expect(sameZone('UTC', 'Etc/UTC')).toBe(true)
     expect(sameZone('Europe/Paris', 'Europe/Berlin')).toBe(false)
+  })
+})
+
+describe('zoneChoices', () => {
+  it('offers the stored zone even when the browser lists it under another name', () => {
+    expect(zoneChoices('Europe/Paris').filter((zone) => zone === 'Europe/Paris')).toHaveLength(1)
+    expect(zoneChoices('UTC')[0]).toBe('UTC')
+  })
+})
+
+describe('sealed', () => {
+  it('holds until midnight in the party\'s zone, wherever it is read from', () => {
+    const reveal = fromZonedInput('2027-04-17T00:00', 'Asia/Tokyo')
+    expect(reveal).toBe('2027-04-16T15:00:00.000Z')
+    expect(sealed(reveal, Date.UTC(2027, 3, 16, 14, 59))).toBe(true)
+    expect(sealed(reveal, Date.UTC(2027, 3, 16, 15, 0))).toBe(false)
+    expect(sealed('', 0)).toBe(false)
+    expect(sealed(undefined, 0)).toBe(false)
   })
 })

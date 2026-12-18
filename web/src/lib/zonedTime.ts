@@ -18,6 +18,12 @@ export function deviceZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
+/** Every zone the browser knows, with `current` added: a stored zone may be an alias the list leaves out (UTC, Asia/Calcutta). */
+export function zoneChoices(current: string): string[] {
+  const known = Intl.supportedValuesOf('timeZone')
+  return known.includes(current) ? known : [current, ...known]
+}
+
 function wallClock(time: number, zone: string): number {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
@@ -31,6 +37,11 @@ export function toZonedInput(iso: string, zone: string): string {
   const time = iso ? new Date(iso).getTime() : NaN
   if (Number.isNaN(time)) return ''
   return new Date(wallClock(time, zone)).toISOString().slice(0, 16)
+}
+
+/** Whether messages are still sealed. The date is midnight in the party's zone, stored as an instant. */
+export function sealed(revealDate: string | undefined, now = Date.now()): boolean {
+  return !!revealDate && new Date(revealDate).getTime() > now
 }
 
 export function fromZonedInput(local: string, zone: string): string {
