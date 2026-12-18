@@ -123,6 +123,8 @@ export const guest = {
   'thanks.keepText': 'Garde ce lien précieusement : il ne marche que pour toi. Si tu as laissé ton e-mail, il t’a peut-être aussi été envoyé.',
   'thanks.copied': 'Lien copié',
   'thanks.copy': 'Copier mon lien',
+  'thanks.copyFailed': 'Ton navigateur a refusé de copier le lien : il est sélectionné au-dessus, copie-le à la main.',
+  'thanks.copyNeedsHttps': 'Ton navigateur ne copie que sur une adresse en https : le lien est sélectionné au-dessus, copie-le à la main.',
   'thanks.ctaGames': 'En attendant, va au coin des jeux',
 
   'gallery.eras': 'Époques',
