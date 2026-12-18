@@ -6,6 +6,8 @@ export default defineConfig({
   build: {
     outDir: '../pb/pb_public',
     emptyOutDir: true,
+    // The site ships these packages' code to every browser, and their licences ask for their notices to go with it.
+    license: { fileName: 'third-party-licenses.txt' },
   },
   server: {
     proxy: {
