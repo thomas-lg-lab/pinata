@@ -273,7 +273,9 @@ New migrations apply on start. Before applying them, the start writes `/data/bac
 the data as it was, and the container log says so (`WARNING Backed up the data before applying new migrations`).
 It takes as long as a backup of the whole volume, photos included, and the site answers only after it. If the
 backup fails (a full disk, a `/data/backups` the container cannot write), nothing is migrated and the container
-stops with the reason in its log: fix it and start again. The zip sits on the same disk as the data, so copy it
+stops with the reason in its log: fix it and start again. Leave room for it: while it is written, the disk needs
+about twice the size of `/data` free (PocketBase zips into `/data/.pb_temp_to_delete`, then copies the zip into
+`/data/backups`), and the last three of these zips stay there. The zip sits on the same disk as the data, so copy it
 elsewhere as well, like the nightly ones. PocketBase's own migrations, which come with a new PocketBase version,
 run before the site's hooks and are not covered: a backup of your own before upgrading still covers them.
 
@@ -281,7 +283,7 @@ run before the site's hooks and are not covered: a backup of your own before upg
 
 A party that already exists keeps working as it did, open to anyone with the link or behind its code: the
 upgrade marks it open. Only a new, empty volume starts closed. Going back to an older version keeps a closed site
-out of reach by giving it a random access code, readable in **Look and access**.
+out of reach by giving it a new random access code, in place of its own if it had one, readable in **Look and access**.
 
 ### From an image that used port 8090 and `/pb/pb_data`
 
