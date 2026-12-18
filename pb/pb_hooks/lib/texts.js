@@ -1,7 +1,7 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
 // The texts themselves are built from web/src/i18n into i18n.js by `npm run build`.
-const { LANGS, PRONOUN_INDEX } = require(`${__hooks}/lib/i18n.js`)
+const { LANGS, PRONOUN_INDEX, fillTemplate } = require(`${__hooks}/lib/i18n.js`)
 
 function siteConfig(app) {
   try {
@@ -68,13 +68,7 @@ function fill(template, config, lang) {
     year: person.birthYear ? String(person.birthYear + person.age) : ph.year,
     pronoun: person.pronoun,
   })
-  const index = PRONOUN_INDEX[person.pronoun] || 0
-  return String(template).replace(/\{([^{}]*)\}/g, (match, inner) => {
-    if (inner.indexOf('|') !== -1) {
-      return inner.split('|')[index] || ''
-    }
-    return Object.prototype.hasOwnProperty.call(vars, inner) ? String(vars[inner]) : match
-  })
+  return fillTemplate(String(template), vars, PRONOUN_INDEX[person.pronoun] || 0, lang)
 }
 
 function text(config, key, lang) {
