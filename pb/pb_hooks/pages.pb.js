@@ -17,6 +17,20 @@ onRecordCreateRequest((e) => {
   return e.next()
 }, 'photos')
 
+// PocketBase checks what a file contains and keeps the extension it was sent with: a real image named photo.html
+// was stored under that name, and "Download" in the backstage then saved an .html file a guest had chosen.
+function refuseOtherExtensions(e) {
+  for (const file of e.record.getUnsavedFiles('image')) {
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
+      const text = 'The file must be a JPEG, PNG or WebP image.'
+      throw new BadRequestError(text, { image: new ValidationError('validation_invalid_mime_type', text) })
+    }
+  }
+  return e.next()
+}
+onRecordCreateRequest(refuseOtherExtensions, 'photos')
+onRecordUpdateRequest(refuseOtherExtensions, 'photos')
+
 // Image files are public by URL in PocketBase, whatever the record's rules: without this, a pending or rejected photo
 // stayed reachable by anyone holding its link. An <img> request carries no Authorization header, so the backstage
 // adds a short-lived file token (?token=) for the photos guests cannot see.
