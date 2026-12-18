@@ -141,6 +141,33 @@ test.describe('as an organizer', () => {
     await expect(save).toHaveText('Saved ✓')
   })
 
+  test('asks before saving colors that make text hard to read', async ({ page, party }) => {
+    const ink = async () => ((await party.list('site'))[0].config as { theme: { ink: string } }).theme.ink
+    const saved = await ink()
+    await page.goto('/#/backstage/appearance')
+    const save = page.getByRole('button', { name: /^Save/ }).first()
+    await page.getByLabel('Text and outlines').fill('#bbbbbb')
+    await expect(page.getByText('Some text will be hard to read with these colors:')).toBeVisible()
+
+    let asked = ''
+    page.once('dialog', (dialog) => {
+      asked = dialog.message()
+      void dialog.dismiss()
+    })
+    await save.click()
+    expect(asked).toBe('Some text will be hard to read with these colors. Save them anyway?')
+    expect(await ink()).toBe(saved)
+
+    page.once('dialog', (dialog) => void dialog.accept())
+    await save.click()
+    await expect(save).toHaveText('Saved ✓')
+    expect(await ink()).toBe('#bbbbbb')
+
+    await page.getByRole('button', { name: 'Back to the default colors' }).click()
+    await save.click()
+    await expect.poll(ink).toBe(saved)
+  })
+
   test('announces the backstage in the organizer\'s language, not the party\'s', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('party.uiLang', 'fr'))
     await page.goto('/#/backstage/replies')

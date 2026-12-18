@@ -66,6 +66,8 @@
 
   function save() {
     const newCode = code.trim()
+    const themeChanged = JSON.stringify($state.snapshot(theme)) !== JSON.stringify(JSON.parse(baseline).theme)
+    if (themeChanged && issues.length && !confirm(a('identity.contrastConfirm'))) return
     if (newCode === '' && savedCode !== '' && published && !confirm(a('access.removeConfirm'))) return
     error = ''
     const changes: { code?: string; published?: boolean } = {}
