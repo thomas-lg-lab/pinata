@@ -117,6 +117,33 @@ function findByToken(app, token) {
   }
 }
 
+const MAIL_QUEUE = 'pinata.replyMails'
+
+/**
+ * The mail leaves a little later, from a scheduled job (rsvp.pb.js): sent inside the request, a slow or unreachable
+ * mail server kept the guest on "Sending…" until they retried and replied twice. The queue is in memory: a restart in
+ * that minute loses the mail, and the guest still has the link shown on the thanks page.
+ */
+function queueEditLink(app, record) {
+  const id = record.id
+  app.store().setFunc(MAIL_QUEUE, (waiting) => (waiting || []).concat(id))
+}
+
+function sendQueuedLinks(app) {
+  let ids = []
+  app.store().setFunc(MAIL_QUEUE, (waiting) => {
+    ids = waiting || []
+    return []
+  })
+  for (const id of ids) {
+    try {
+      sendEditLink(app, app.findRecordById('rsvps', id))
+    } catch (err) {
+      log.error(app, 'A reply link email could not be prepared (details in the PocketBase logs)', { error: err }, { privateDetails: true })
+    }
+  }
+}
+
 function sendEditLink(app, record) {
   const contact = record.getString('contact')
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) {
@@ -145,4 +172,4 @@ function sendEditLink(app, record) {
   }
 }
 
-module.exports = { applyRsvp, publicRsvp, findByToken, sendEditLink }
+module.exports = { applyRsvp, publicRsvp, findByToken, queueEditLink, sendQueuedLinks }
