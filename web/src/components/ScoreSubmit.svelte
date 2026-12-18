@@ -41,9 +41,8 @@
   }
 </script>
 
-{#if saved}
-  <p role="status" tabindex="-1" {@attach takeFocus}><strong>{g('score.saved')}</strong></p>
-{:else}
+<p role="status" class:sr-only={!saved}>{#if saved}<strong tabindex="-1" {@attach takeFocus}>{g('score.saved')}</strong>{/if}</p>
+{#if !saved}
   <form onsubmit={save}>
     <label class="field">{g('score.name')}<input type="text" maxlength="24" bind:value={name} /></label>
     {#if error}<p class="err" role="alert">{error}</p>{/if}

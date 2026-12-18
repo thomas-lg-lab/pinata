@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, optionId, optionIdsOf, pickedOptions, previewForm, questionsOf, removedQuestions, withOptions, withRetired } from '../rsvpForm'
+import { FORM_BLOCKS, answerText, blockOn, cleanFormQuestion, formOf, formProblems, optionId, optionIdsOf, pickedOptions, previewForm, questionsOf, removedQuestions, withOptions, withRetired } from '../rsvpForm'
 import type { FormItem, FormQuestion, SiteConfig } from '../types'
 
 const cfg = (form?: FormItem[]) => ({ rsvp: { maybe: true, form } }) as unknown as Pick<SiteConfig, 'rsvp'>
@@ -177,5 +177,18 @@ describe('removedQuestions', () => {
   it('forgets a question no reply answered', () => {
     const saved = { rsvp: { maybe: true, maybeDeadline: '', form: [menu, brunch] } }
     expect(removedQuestions([], saved, [{ answers: { menu: 'b' } }, {}]).map((q) => q.id)).toEqual(['menu'])
+  })
+})
+
+describe('formProblems', () => {
+  it('names the field that keeps each question from being saved, and passes blocks and complete questions', () => {
+    const items: FormItem[] = [
+      { kind: 'block', id: 'song', on: true },
+      question,
+      { ...question, id: 'q2', label: '   ' },
+      { ...question, id: 'q3', type: 'choice', options: ['Friday', ' ', ''] },
+      { ...question, id: 'q4', type: 'choice', options: ['Friday', 'Saturday'] },
+    ]
+    expect(formProblems(items)).toEqual({ q2: 'label', q3: 'options' })
   })
 })

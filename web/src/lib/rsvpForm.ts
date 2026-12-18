@@ -91,6 +91,20 @@ export function cleanFormQuestion(q: FormQuestion): FormQuestion {
   return out
 }
 
+export type FormProblem = 'label' | 'options'
+
+/** What keeps each question from being saved, by question id, judged on the question as it will be saved. */
+export function formProblems(items: FormItem[]): Record<string, FormProblem> {
+  return Object.fromEntries(
+    items.flatMap((item): [string, FormProblem][] => {
+      if (item.kind !== 'question') return []
+      const q = cleanFormQuestion(item)
+      if (!q.label) return [[q.id, 'label']]
+      return q.type === 'choice' && q.options.length < 2 ? [[q.id, 'options']] : []
+    }),
+  )
+}
+
 type Answered = { answers?: Record<string, string | boolean> }
 
 /** The option ids the replies picked for `q`, to tell which removed options are still worth remembering. */

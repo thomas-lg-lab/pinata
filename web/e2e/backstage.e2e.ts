@@ -310,6 +310,36 @@ test.describe('as an organizer', () => {
   })
 })
 
+test.describe('saving with a missing field', () => {
+  test.use({ as: 'organizer' })
+
+  test('ties the message to the question that needs a wording', async ({ page }) => {
+    await page.goto('/#/backstage/party')
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    const wording = page.getByRole('textbox', { name: 'Question', exact: true }).last()
+    await expect(wording).toBeFocused()
+    await expect(wording).toHaveAttribute('aria-invalid', 'true')
+    await expect(wording).toHaveAccessibleDescription('This question needs a wording.')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+
+    await wording.fill('Staying for brunch?')
+    await expect(wording).not.toHaveAttribute('aria-invalid')
+    await expect(page.getByText('This question needs a wording.')).toHaveCount(0)
+  })
+
+  test('ties the message to the era that needs a title', async ({ page }) => {
+    await page.goto('/#/backstage/photos')
+    await page.getByRole('button', { name: 'Add an era' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    const title = page.getByRole('textbox', { name: 'Era title', exact: true }).last()
+    await expect(title).toBeFocused()
+    await expect(title).toHaveAttribute('aria-invalid', 'true')
+    await expect(title).toHaveAccessibleDescription('This era needs a title.')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+})
+
 test('asks a guest to log in', async ({ page }) => {
   await page.goto('/#/backstage/replies')
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()

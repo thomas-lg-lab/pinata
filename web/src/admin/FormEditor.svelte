@@ -1,12 +1,13 @@
 <script lang="ts">
   import { moveLabel } from './moveLabel'
-  import { newQuestion, withOptions, questionsOf, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
+  import { newQuestion, withOptions, questionsOf, COMING_ONLY_BLOCKS, type FormProblem } from '../lib/rsvpForm'
   import { config } from '../lib/site.svelte'
   import type { FormItem, QuestionType } from '../lib/types'
   import { a, type Locale } from '../i18n/index.svelte'
   import TrField from './TrField.svelte'
 
-  let { items = $bindable(), others = [] }: { items: FormItem[]; others?: Locale[] } = $props()
+  let { items = $bindable(), others = [], problems = {} }: { items: FormItem[]; others?: Locale[]; problems?: Record<string, FormProblem> } = $props()
+  const invalid = (id: string, field: FormProblem) => (problems[id] === field ? { 'aria-invalid': 'true' as const, 'aria-describedby': `question-${id}-error` } : {})
 
   const TYPES: QuestionType[] = ['text', 'yesno', 'choice']
   const saved = (id: string) => (config() ? questionsOf(config()!).find((q) => q.id === id) : undefined)
@@ -46,15 +47,16 @@
             <select aria-label={a('form.type')} bind:value={item.type}>
               {#each TYPES as type}<option value={type}>{a(`form.type.${type}`)}</option>{/each}
             </select>
-            <input type="text" maxlength="160" aria-label={a('form.label')} placeholder={a('form.labelPlaceholder')} bind:value={item.label} />
+            <input id="question-{item.id}-label" type="text" maxlength="160" aria-label={a('form.label')} placeholder={a('form.labelPlaceholder')} {...invalid(item.id, 'label')} bind:value={item.label} />
           </div>
           {#each others as l}<TrField owner={item} key="label" lang={l} maxlength={160} main={item.label} label={a('form.label')} />{/each}
           {#if item.type === 'choice'}
             <label class="field small">{a('form.options')}
-              <textarea rows="3" placeholder={a('form.optionsPlaceholder')} value={item.options.join('\n')} oninput={(e) => (items[i] = withOptions(item, e.currentTarget.value.split('\n'), saved(item.id)))}></textarea>
+              <textarea id="question-{item.id}-options" rows="3" {...invalid(item.id, 'options')} placeholder={a('form.optionsPlaceholder')} value={item.options.join('\n')} oninput={(e) => (items[i] = withOptions(item, e.currentTarget.value.split('\n'), saved(item.id)))}></textarea>
             </label>
             {#each others as l}<TrField owner={item} key="options" lang={l} lines main={item.options.join('\n')} label={a('form.options')} />{/each}
           {/if}
+          {#if problems[item.id]}<p class="error" id="question-{item.id}-error">{a(problems[item.id] === 'label' ? 'form.labelMissing' : 'form.optionsMissing')}</p>{/if}
           <label class="inline"><input type="checkbox" bind:checked={item.comingOnly} /> {a('form.comingOnly')}</label>
         </div>
         <button type="button" class="icon-btn" aria-label={a('form.remove')} title={a('form.remove')} onclick={() => remove(i)}>✕</button>
