@@ -1,5 +1,6 @@
 import { TRANSLATED_FIELDS, type ConfigTexts, type EraDef, type FormQuestion, type SiteConfig, type Tr, type TranslatedField } from './types'
 import { whenEmpty } from './infoFields'
+import { optionIdsOf } from './rsvpForm'
 import type { Locale } from '../i18n/locales'
 
 const filled = (value: unknown) => typeof value === 'string' && value.trim() !== ''
@@ -54,10 +55,10 @@ export function localizeEra(def: EraDef, lang: Locale): EraDef {
   return localizeItem(def, lang, ['title'])
 }
 
-/** A question as a guest reading `lang` sees it; each choice keeps the main option as the value sent. */
+/** A question as a guest reading `lang` sees it; each choice is sent as its option's id. */
 export function localizeQuestion(q: FormQuestion, lang: Locale): { label: string; choices: [string, string][] } {
   const tr = q.tr?.[lang]
-  return { label: pick(q.label, tr?.label), choices: q.options.map((o, i) => [o, pick(o, tr?.options?.[i])]) }
+  return { label: pick(q.label, tr?.label), choices: q.options.map((o, i) => [optionIdsOf(q)[i], pick(o, tr?.options?.[i])]) }
 }
 
 /** The config-level translations of `keys` from a draft, merged into the ones saved by other tabs. */

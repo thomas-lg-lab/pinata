@@ -25,10 +25,42 @@ export function newQuestion(): FormQuestion {
   return { kind: 'question', id: 'q' + Math.random().toString(36).slice(2, 10), type: 'text', label: '', options: [], comingOnly: true }
 }
 
-/** Empty options are dropped with their translations, so the rest still line up by index. */
+const newOptionId = () => 'o' + Math.random().toString(36).slice(2, 10)
+
+/** A question saved before options had ids, or by hand without them, uses its option texts as ids: what answers held then. */
+export function optionIdsOf(q: Pick<FormQuestion, 'options' | 'optionIds'>): string[] {
+  return q.optionIds?.length === q.options.length ? q.optionIds : q.options
+}
+
+/**
+ * The options after an edit of their text area, one per line. A line keeps its id when only its text changed, so a
+ * corrected typo keeps its answers; a line that went away takes its translations with it instead of shifting the
+ * others up. The edit is found as the lines between the unchanged start and the unchanged end.
+ */
+export function withOptions(q: FormQuestion, lines: string[]): FormQuestion {
+  const ids = q.optionIds?.length === q.options.length ? q.optionIds : q.options.map(newOptionId)
+  let start = 0
+  while (start < q.options.length && start < lines.length && q.options[start] === lines[start]) start++
+  let end = 0
+  while (end < q.options.length - start && end < lines.length - start && q.options[q.options.length - 1 - end] === lines[lines.length - 1 - end]) end++
+  const before = lines.map((_, i) => {
+    if (i >= lines.length - end) return i - lines.length + q.options.length
+    return i < q.options.length - end ? i : -1
+  })
+  const out: FormQuestion = { ...q, options: lines, optionIds: before.map((i) => (i === -1 ? newOptionId() : ids[i])) }
+  if (q.tr) {
+    out.tr = Object.fromEntries(
+      Object.entries(q.tr).map(([lang, t]) => [lang, { ...t, ...(t?.options && { options: before.map((i) => (i === -1 ? '' : (t.options![i] ?? ''))) }) }]),
+    )
+  }
+  return out
+}
+
+/** Empty options are dropped with their ids and translations, so the rest still line up by index. */
 export function cleanFormQuestion(q: FormQuestion): FormQuestion {
+  const ids = q.optionIds?.length === q.options.length ? q.optionIds : q.options.map(newOptionId)
   const kept = q.type === 'choice' ? q.options.map((text, i) => ({ text: text.trim(), i })).filter((o) => o.text) : []
-  const out: FormQuestion = { ...q, label: q.label.trim(), options: kept.map((o) => o.text) }
+  const out: FormQuestion = { ...q, label: q.label.trim(), options: kept.map((o) => o.text), optionIds: kept.map((o) => ids[o.i]) }
   if (q.tr) {
     out.tr = Object.fromEntries(
       Object.entries(q.tr).map(([lang, t]) => [lang, { ...t, ...(t?.options && { options: kept.map((o) => (t.options![o.i] ?? '').trim()) }) }]),
@@ -46,24 +78,28 @@ export function previewForm(form: FormItem[]): FormItem[] {
   })
 }
 
-/** A choice answer as its main option: one saved before the default language changed may still hold the other language's. */
-export function mainOption(q: FormQuestion, value: string | boolean | undefined): string | boolean | undefined {
-  if (q.type !== 'choice' || typeof value !== 'string' || q.options.includes(value)) return value
-  for (const tr of Object.values(q.tr ?? {})) {
-    const i = tr?.options?.indexOf(value) ?? -1
-    if (i !== -1 && q.options[i] !== undefined) return q.options[i]
+/** A choice answer as its option's id. One stored before options had ids holds the option's text, in the main language or another. */
+export function optionId(q: FormQuestion, value: string | boolean | undefined): string | boolean | undefined {
+  const ids = optionIdsOf(q)
+  if (q.type !== 'choice' || typeof value !== 'string' || ids.includes(value)) return value
+  for (const texts of [q.options, ...Object.values(q.tr ?? {}).map((tr) => tr?.options ?? [])]) {
+    const i = texts.indexOf(value)
+    if (i !== -1 && ids[i] !== undefined) return ids[i]
   }
   return value
 }
 
-export function mainAnswers(questions: FormQuestion[], answers: Record<string, string | boolean>): Record<string, string | boolean> {
+export function answersById(questions: FormQuestion[], answers: Record<string, string | boolean>): Record<string, string | boolean> {
   const out = { ...answers }
-  for (const q of questions) if (out[q.id] !== undefined) out[q.id] = mainOption(q, out[q.id])!
+  for (const q of questions) if (out[q.id] !== undefined) out[q.id] = optionId(q, out[q.id])!
   return out
 }
 
+/** An answer whose option was removed since shows as it was stored: its id, or its text for an older one. */
 export function answerText(q: FormQuestion, value: string | boolean | undefined, yes: string, no: string): string {
   if (value === undefined || value === '') return ''
   if (q.type === 'yesno') return value === true ? yes : value === false ? no : ''
-  return String(mainOption(q, value))
+  const id = optionId(q, value)
+  const i = q.type === 'choice' && typeof id === 'string' ? optionIdsOf(q).indexOf(id) : -1
+  return i === -1 ? String(value) : q.options[i]
 }

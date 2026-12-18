@@ -176,6 +176,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'replies.offerCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) === 1 ? 'offers' : 'offer'} a ride`,
   'replies.needCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) === 1 ? 'needs' : 'need'} a ride`,
   'replies.answerNo': 'no',
+  'replies.removedOptions': 'Options removed since',
   'replies.playlist': 'Party playlist',
   'replies.songs': (v) => `${v.n} ${plural(v.n, 'song', 'songs')} requested`,
   'replies.copyPlaylist': 'Copy the playlist',

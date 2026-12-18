@@ -131,7 +131,11 @@ export type FormBlockId = 'guests' | 'diet' | 'lodging' | 'carpool' | 'song' | '
 export type QuestionType = 'text' | 'yesno' | 'choice'
 export interface FormBlock { kind: 'block'; id: FormBlockId; on: boolean }
 /** A choice answer is stored as the main option, whatever language the guest saw it in. */
-export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
+/**
+ * `optionIds` lines up with `options`. A choice answer is stored as the option's id, so renaming an option, or
+ * changing the main language, leaves the answers already given where they were.
+ */
+export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; optionIds?: string[]; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
 export type FormItem = FormBlock | FormQuestion
 
 export type Era = string

@@ -7,7 +7,7 @@
   import type { Presence, Rsvp, SiteConfig } from '../lib/types'
   import { g, guestLang } from '../i18n/index.svelte'
   import { localizeQuestion } from '../lib/translate'
-  import { formOf, questionsOf, mainAnswers, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
+  import { formOf, questionsOf, answersById, COMING_ONLY_BLOCKS } from '../lib/rsvpForm'
 
   let { c, token = '' }: { c: SiteConfig; token?: string } = $props()
 
@@ -30,14 +30,14 @@
   let loadError = $state('')
   let baseline = $state(JSON.stringify(empty))
   guardUnsaved(() => JSON.stringify(form) !== baseline, () => g('rsvp.unsavedLeave'))
-  const earlier = !token && savedToken()
+  const earlier = $derived(!token && savedToken())
 
   $effect(() => {
     if (!token) return
     loading = true
     pb.send<Rsvp>('/api/party/rsvp/mine', { method: 'GET', headers: { 'X-Reply-Token': token } })
       .then((data) => {
-        form = { ...empty, ...data, answers: mainAnswers(questionsOf(c), data.answers ?? {}) }
+        form = { ...empty, ...data, answers: answersById(questionsOf(c), data.answers ?? {}) }
         baseline = JSON.stringify(form)
         loadedPresence = data.presence
       })

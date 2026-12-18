@@ -176,6 +176,7 @@ export const admin = {
   'replies.offerCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) > 1 ? 'proposent' : 'propose'} un covoiturage`,
   'replies.needCount': (v: Record<string, string | number>) => `${v.n} en ${Number(v.n) > 1 ? 'cherchent' : 'cherche'} un`,
   'replies.answerNo': 'non',
+  'replies.removedOptions': 'Options supprimées depuis',
   'replies.playlist': 'Playlist de la soirée',
   'replies.songs': (v: Record<string, string | number>) => `${v.n} chanson${s(v.n)} demandée${s(v.n)}`,
   'replies.copyPlaylist': 'Copier la playlist',

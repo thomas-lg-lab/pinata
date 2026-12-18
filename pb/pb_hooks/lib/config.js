@@ -43,6 +43,17 @@ function configProblem(config) {
   if (Array.isArray(form) && form.some((item) => !isObject(item))) {
     return 'rsvp.form'
   }
+  // An answer is stored as an option's id: ids that are missing, repeated or out of line with the options would file
+  // answers under the wrong option.
+  const badIds = (item) => {
+    if (!Object.prototype.hasOwnProperty.call(item, 'optionIds')) return false
+    const ids = item.optionIds
+    const options = Array.isArray(item.options) ? item.options : []
+    return !Array.isArray(ids) || ids.length !== options.length || ids.some((id) => typeof id !== 'string' || id === '') || ids.some((id, i) => ids.indexOf(id) !== i)
+  }
+  if (Array.isArray(form) && form.some(badIds)) {
+    return 'rsvp.form'
+  }
   if (Array.isArray(config.eras) && config.eras.some((item) => !isObject(item))) {
     return 'eras'
   }

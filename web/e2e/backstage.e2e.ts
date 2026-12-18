@@ -126,6 +126,35 @@ test.describe('as an organizer', () => {
     const [site] = await party.list('site')
     expect(site.config).toMatchObject({ quotes: ['Ouch'], tr: { fr: { quotes: ['Ouille'] } } })
   })
+
+  test('keeps the answers under a choice whose text is corrected afterwards', async ({ page, party, browser }) => {
+    await page.goto('/#/backstage/party')
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await page.getByLabel('Question type').last().selectOption({ label: 'Pick from a list' })
+    await page.getByLabel('Question', { exact: true }).last().fill('Shirt size?')
+    await page.getByLabel('Choices, one per line', { exact: true }).last().fill('Small\nMedum')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByText('Saved. The site is up to date.')).toBeVisible()
+
+    const guest = await browser.newContext({ baseURL: party.url, storageState: party.guest, locale: 'en-US' })
+    const reply = await guest.newPage()
+    await reply.goto('/#/reply')
+    await reply.getByLabel(/^First name/).fill('Robin')
+    await reply.getByText('Obviously').click()
+    await reply.getByText('Medum', { exact: true }).click()
+    await reply.getByRole('button', { name: 'Send my reply' }).click()
+    await expect(reply.getByRole('heading', { name: 'Got it, Robin!' })).toBeVisible()
+    await guest.close()
+
+    await page.reload()
+    await page.getByLabel('Choices, one per line', { exact: true }).last().fill('Small\nMedium')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByText('Saved. The site is up to date.')).toBeVisible()
+
+    await page.goto('/#/backstage/replies')
+    await expect(page.locator('li', { hasText: 'Medium' })).toContainText('1')
+    await expect(page.getByText('Options removed since')).toBeHidden()
+  })
 })
 
 test('asks a guest to log in', async ({ page }) => {
