@@ -1,4 +1,5 @@
 import type { guest as fr } from '../fr/guest'
+import { plural } from '../plural'
 
 // Values containing {name}, {their} etc. are passed through fill(), which knows the English grammar placeholders.
 export const guest: Record<keyof typeof fr, string | ((v: Record<string, string | number>) => string)> = {
@@ -36,10 +37,10 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'countdown.label': 'Countdown',
   'countdown.today': 'It’s today!',
   'countdown.before': 'Until the big day',
-  'countdown.days': 'days',
-  'countdown.hours': 'hours',
-  'countdown.minutes': 'minutes',
-  'countdown.seconds': 'seconds',
+  'countdown.days': (v) => plural('en', v.n, 'day', 'days'),
+  'countdown.hours': (v) => plural('en', v.n, 'hour', 'hours'),
+  'countdown.minutes': (v) => plural('en', v.n, 'minute', 'minutes'),
+  'countdown.seconds': (v) => plural('en', v.n, 'second', 'seconds'),
   'countdown.until': 'Counting down to {label}',
 
   'leaderboard.title': 'Leaderboard',
@@ -138,10 +139,10 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'gallery.choose': 'Choose photos',
   'gallery.addMore': 'Add more',
   'gallery.removePhoto': 'Remove this photo',
-  'gallery.sendN': (v) => (Number(v.n) > 1 ? `Send the ${v.n} photos` : 'Send the photo'),
+  'gallery.sendN': (v) => plural('en', v.n, 'Send the photo', `Send the ${v.n} photos`),
   'gallery.sendingN': (v) => `Sending ${v.done}/${v.n}…`,
   'gallery.tooMany': 'No more than 10 photos per upload, and 10 per hour.',
-  'gallery.receivedN': (v) => (Number(v.n) > 1 ? `${v.n} photos received!` : 'Photo received!'),
+  'gallery.receivedN': (v) => plural('en', v.n, 'Photo received!', `${v.n} photos received!`),
   'gallery.receivedTextMany': 'Thanks, they’re off to the censorship committee.',
   'gallery.stamp': 'Received',
   'gallery.partial': (v) => `${v.ok} sent, ${v.ko} failed: ${v.error}`,
@@ -173,7 +174,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'memory.title': 'Memory',
   'memory.notEnough': 'We need at least 3 photos in the gallery to play. Hang tight, they’re on their way.',
-  'memory.moves': (v) => `${v.n} ${Number(v.n) === 1 ? 'move' : 'moves'}`,
+  'memory.moves': (v) => `${v.n} ${plural('en', v.n, 'move', 'moves')}`,
   'memory.hidden': 'Card {n}, face down',
   'memory.shown': 'Card {n}: {photo}',
   'memory.found': 'Card {n}: {photo}, pair found',

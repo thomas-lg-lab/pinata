@@ -179,7 +179,7 @@ test('counts a held Enter key once in catch', async ({ page }) => {
   for (let i = 0; i < 5; i++) await page.keyboard.down('Enter')
   await page.keyboard.up('Enter')
   await page.getByRole('button', { name: 'Stop' }).click()
-  await expect(page.getByRole('status')).toHaveText(/^Caught 1 times?\./)
+  await expect(page.getByRole('status')).toHaveText(/^Caught 1 time\./)
 })
 
 /** Points the site at a face image the server does not have, as when the file fails to load. */
@@ -202,7 +202,7 @@ test('keeps catch playable when the face image fails to load', async ({ page }) 
   await expect(ball).toContainText('Mia')
   await ball.press('Enter')
   await page.getByRole('button', { name: 'Stop' }).click()
-  await expect(page.getByRole('status')).toHaveText(/^Caught 1 times?\./)
+  await expect(page.getByRole('status')).toHaveText(/^Caught 1 time\./)
 })
 
 test('still downloads the dress-up when the face image fails to load', async ({ page }) => {
@@ -247,6 +247,16 @@ test('keeps the chosen language from page to page', async ({ page }) => {
   await page.getByRole('link', { name: 'Galerie' }).click()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Proposer une photo' })).toBeVisible()
+})
+
+test('counts down in the singular for one of a unit, in each language', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-04-16T16:58:30.000Z'))
+  await page.goto('/')
+  const cells = page.getByRole('region', { name: 'Countdown' }).locator('.grid > div')
+  await expect(cells).toHaveText(['1 day', '1 hour', '1 minute', '30 seconds'], { useInnerText: true })
+
+  await page.getByRole('button', { name: 'FR – Français' }).click()
+  await expect(page.getByRole('region', { name: 'Compte à rebours' }).locator('.grid > div')).toHaveText(['1 jour', '1 heure', '1 minute', '30 secondes'], { useInnerText: true })
 })
 
 test('shows a way home on an unknown page', async ({ page }) => {

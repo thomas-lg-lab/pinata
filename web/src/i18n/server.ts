@@ -20,3 +20,4 @@ export const LANGS = {
 } satisfies Record<Locale, unknown>
 
 export { LOCALE_IDS, PRONOUN_INDEX }
+export { fillTemplate } from './fill'
