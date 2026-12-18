@@ -18,7 +18,7 @@ RUN apk add --no-cache file unzip wget \
  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" \
  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/checksums.txt" \
  && grep " pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip$" checksums.txt | sha256sum -c - \
- && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase \
+ && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase LICENSE.md \
  && { file pocketbase | grep -q "$machine" || { echo "pocketbase does not match this platform ($machine): check TARGETARCH" >&2; exit 1; }; }
 
 FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
@@ -26,6 +26,9 @@ RUN apk add --no-cache ca-certificates tzdata wget \
  && mkdir -p /data \
  && chown 99:100 /data
 COPY --from=pocketbase /tmp/pb/pocketbase /usr/local/bin/pocketbase
+# The site's own bundled packages list theirs in /pb/pb_public/third-party-licenses.txt (web/vite.config.ts).
+COPY LICENSE /usr/share/licenses/pinata/LICENSE
+COPY --from=pocketbase /tmp/pb/LICENSE.md /usr/share/licenses/pocketbase/LICENSE.md
 COPY pb/pb_migrations /pb/pb_migrations
 COPY pb/pb_hooks /pb/pb_hooks
 COPY --from=web /src/pb/pb_public /pb/pb_public
