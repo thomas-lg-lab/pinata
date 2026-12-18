@@ -122,7 +122,8 @@ export interface SiteConfig {
   games: Record<GameId, boolean>
   jokes: { headRain: boolean; warning: boolean }
   messagesRevealDate: string
-  rsvp: { maybe: boolean; maybeDeadline: string; form: FormItem[] | null }
+  /** `removedQuestions` keeps the questions taken off the form while replies still answer them. */
+  rsvp: { maybe: boolean; maybeDeadline: string; form: FormItem[] | null; removedQuestions?: FormQuestion[] }
   /** Whole guest pages. Games has no switch of its own: its tab shows while a game is on. */
   pages: { gallery: boolean; photoUpload: boolean }
 }
@@ -133,8 +134,9 @@ export interface FormBlock { kind: 'block'; id: FormBlockId; on: boolean }
 /**
  * `optionIds` lines up with `options`. A choice answer is stored as the option's id, so renaming an option, or
  * changing the main language, leaves the answers already given where they were.
+ * `retired` keeps the text of the options removed since, by id, so the answers given to them stay readable.
  */
-export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; optionIds?: string[]; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
+export interface FormQuestion { kind: 'question'; id: string; type: QuestionType; label: string; options: string[]; optionIds?: string[]; retired?: Record<string, string>; comingOnly: boolean; tr?: Tr<{ label: string; options: string[] }> }
 export type FormItem = FormBlock | FormQuestion
 
 export type Era = string

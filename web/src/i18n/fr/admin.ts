@@ -171,6 +171,8 @@ export const admin = {
   'replies.deleteLabel': (v: Record<string, string | number>) => `Supprimer la réponse ${deFr(String(v.name))}${v.name}`,
   'replies.deleteConfirm': (v: Record<string, string | number>) => `Supprimer définitivement la réponse ${deFr(String(v.name))}${v.name} ?`,
   'replies.empty': 'Aucune réponse pour l\'instant.',
+  'replies.noMatch': 'Aucune réponse ne correspond à cette recherche.',
+  'replies.twin': 'Même nom ou même contact qu’une autre réponse',
   'replies.diets': 'Allergies et régimes',
   'replies.nothing': 'Rien à signaler.',
   'replies.lodgingCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) > 1 ? 'cherchent' : 'cherche'} un lit`,
