@@ -56,6 +56,15 @@ describe('the generated server texts', () => {
     expect(texts.text(party, 'mail.subject', 'en')).toBe('Your reply for Mia’s 31st birthday')
     expect(texts.text({ ...party, texts: { en: { 'gate.title': 'Hi {name}' } } }, 'gate.title', 'en')).toBe('Hi Mia')
   })
+
+  it('agree a counted word with the age without Intl, in each language', () => {
+    const baby = { ...party, person: { ...party.person, age: 1 } }
+    expect(texts.text(baby, 'share.title', 'fr')).toBe('Mia a 1 an')
+    expect(texts.text(baby, 'calendar.summary', 'fr')).toBe('Le 1 an de Mia')
+    expect(texts.text(party, 'calendar.summary', 'fr')).toBe('Les 31 ans de Mia')
+    expect(texts.text(baby, 'mail.subject', 'en')).toBe('Your reply for Mia’s 1st birthday')
+    expect(texts.text({ ...baby, texts: { en: { 'gate.title': '{age} {age:year|years}' } } }, 'gate.title', 'en')).toBe('1 year')
+  })
 })
 
 describe('the server language', () => {
