@@ -14,10 +14,17 @@ routerAdd('GET', '/api/party/access', (e) => {
   for (const lang of offeredLangs(config)) {
     gate[lang] = { title: text(config, 'gate.title', lang), text: text(config, 'gate.text', lang) }
   }
+  // This answer is public before the code: only the colours the code screen paints with leave the config.
+  const theme = {}
+  for (const key of ['ground', 'ink', 'pink', 'sun', 'plum', 'lilac']) {
+    if (config.theme && typeof config.theme[key] === 'string') {
+      theme[key] = config.theme[key]
+    }
+  }
   return e.json(200, {
     required: required,
     granted: granted,
-    theme: config.theme || {},
+    theme: theme,
     gate: gate,
     lang: langOf(config),
     langs: offeredLangs(config),

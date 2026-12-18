@@ -37,6 +37,8 @@ routerUse((e) => {
   if (path.indexOf('/api/') !== 0) {
     return e.next()
   }
+  const { dropRemovedOrganizer, hasAccess } = require(`${__hooks}/lib/access.js`)
+  dropRemovedOrganizer(e)
   for (const pattern of [
     /^\/api\/health$/,
     /^\/api\/party\/access$/,
@@ -48,7 +50,6 @@ routerUse((e) => {
       return e.next()
     }
   }
-  const { hasAccess } = require(`${__hooks}/lib/access.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
   if (hasAccess(e)) {
     return e.next()
@@ -66,7 +67,7 @@ routerUse((e) => {
 onRealtimeSubscribeRequest((e) => {
   const { hasAccess } = require(`${__hooks}/lib/access.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
-  const onlyOAuth = e.subscriptions.every((s) => s.indexOf('@oauth2') === 0)
+  const onlyOAuth = e.subscriptions.every((s) => s === '@oauth2')
   if (!onlyOAuth && !hasAccess(e)) {
     throw new ForbiddenError(message(e.app, 'accessRequired', e))
   }

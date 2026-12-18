@@ -60,6 +60,34 @@ async function api(method, path, { body, token, cookie, form, lang, headers: ext
   return { status: res.status, json, text, headers: res.headers }
 }
 
+/** What a realtime client subscribed to `topic` receives while `trigger` runs: the SSE text, or null when the subscription is refused. */
+async function realtimeEvents({ token, cookie }, topic, trigger) {
+  const stop = new AbortController()
+  const stream = (await fetch(base + '/api/realtime', { signal: stop.signal })).body.getReader()
+  let text = ''
+  const reading = (async () => {
+    try {
+      for (let chunk = await stream.read(); !chunk.done; chunk = await stream.read()) text += new TextDecoder().decode(chunk.value)
+    } catch {}
+  })()
+  const settle = async (done, ms) => {
+    for (const end = Date.now() + ms; !done() && Date.now() < end; ) await new Promise((r) => setTimeout(r, 20))
+  }
+  try {
+    await settle(() => /"clientId":"/.test(text), 2000)
+    const clientId = /"clientId":"([^"]+)"/.exec(text)?.[1]
+    const subscribed = await api('POST', '/api/realtime', { token, cookie, body: { clientId, subscriptions: [topic] } })
+    if (subscribed.status !== 204) return null
+    const from = text.length
+    await trigger()
+    await settle(() => text.length > from, 500)
+    return text.slice(from)
+  } finally {
+    stop.abort()
+    await reading
+  }
+}
+
 function ssoLogin(email) {
   nextUserInfo = { sub: email, email, email_verified: true, name: 'Orga' }
   return api('POST', '/api/collections/organizers/auth-with-oauth2', { body: { provider: 'oidc', code: 'test-code', codeVerifier: 'v'.repeat(43), redirectURL: 'http://127.0.0.1/redirect' } })
@@ -229,7 +257,7 @@ describe('accounts', () => {
       const { token } = (await passwordLogin(listed.email)).json
       assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 200)
       writeFileSync(emailsFile, 'someone-else@example.test\n')
-      assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 403)
+      assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 401)
     })
   })
 
@@ -542,6 +570,62 @@ describe('access code', () => {
       assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 403)
     } finally {
       writeFileSync(emailsFile, `${organizerEmail}\n`)
+    }
+  })
+
+  it('leaves an organizer taken off the list the rights of a guest who has the code', async () => {
+    const { token } = (await ssoLogin(organizerEmail)).json
+    const [{ code }] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
+    const entered = await api('POST', '/api/party/access', { body: { code } })
+    const cookie = (entered.headers.get('set-cookie') ?? '').split(';')[0]
+    const site = await siteRecord()
+    const asBoth = (method, path, body) => api(method, path, { token, cookie, body })
+    const made = await api('POST', '/api/collections/rsvps/records', { token: adminToken, body: { firstName: 'Listed', presence: 'yes' } })
+    assert.equal(made.status, 200, made.text)
+    assert.ok((await asBoth('GET', '/api/collections/rsvps/records')).json.items.length > 0, 'an organizer on the list reads replies')
+    const touch = () => api('PATCH', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken, body: { firstName: 'Listed again' } })
+    assert.match(await realtimeEvents({ token, cookie }, 'rsvps', touch), /Listed again/, 'an organizer on the list sees replies live')
+    writeFileSync(emailsFile, 'someone-else@example.test\n')
+    try {
+      assert.equal((await asBoth('GET', '/api/collections/photos/records')).status, 200, 'still a guest')
+      assert.equal((await asBoth('GET', '/api/collections/rsvps/records')).json.items.length, 0, 'replies')
+      assert.equal((await asBoth('GET', '/api/collections/access/records')).json.items.length, 0, 'the access code')
+      assert.equal((await asBoth('PATCH', `/api/collections/site/records/${site.id}`, { config: site.config })).status, 404, 'the site')
+      assert.equal((await asBoth('POST', '/api/files/token')).status, 401, 'a file token')
+      const rename = () => api('PATCH', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken, body: { firstName: 'Renamed' } })
+      assert.ok(!(await realtimeEvents({ token, cookie }, 'rsvps', rename)), 'live replies')
+      assert.equal((await asBoth('POST', '/api/collections/organizers/auth-refresh')).status, 401, 'a refreshed session')
+    } finally {
+      writeFileSync(emailsFile, `${organizerEmail}\n`)
+      await api('DELETE', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken })
+    }
+  })
+
+  it('refuses a live subscription without the code, except the one the login popup reports through', async () => {
+    for (const topic of ['photos', 'site', '@oauth2site']) assert.equal(await realtimeEvents({}, topic, async () => {}), null, topic)
+    assert.equal(await realtimeEvents({}, '@oauth2', async () => {}), '')
+  })
+
+  it('keeps guests in when an organizer sends a salt of their own', async () => {
+    const [access] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
+    const entered = await api('POST', '/api/party/access', { body: { code: access.code } })
+    const cookie = (entered.headers.get('set-cookie') ?? '').split(';')[0]
+    const { token } = (await ssoLogin(organizerEmail)).json
+    assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token, body: { salt: 'chosen-by-an-organizer' } })).status, 200)
+    assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 200)
+  })
+
+  it('shows only the theme colours before the code', async () => {
+    const site = await siteRecord()
+    const theme = { ...site.config.theme, ground: '#101010', note: 'not a colour' }
+    const saved = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config: { ...site.config, theme } } })
+    assert.equal(saved.status, 200, saved.text)
+    try {
+      const shown = (await api('GET', '/api/party/access')).json.theme
+      assert.equal(shown.ground, '#101010')
+      assert.equal('note' in shown, false)
+    } finally {
+      await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config: site.config } })
     }
   })
 
