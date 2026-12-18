@@ -60,6 +60,11 @@ async function api(method, path, { body, token, cookie, form, lang, headers: ext
   return { status: res.status, json, text, headers: res.headers }
 }
 
+/** The Set-Cookie line of the access cookie; an answer also carries the device's cookie. */
+function accessCookieOf(res) {
+  return res.headers.getSetCookie().find((line) => line.startsWith('party_access=')) ?? ''
+}
+
 /**
  * Subscribes a realtime client to `topic`, runs `trigger`, and answers the subscription's status with the SSE text
  * received meanwhile. An absence is only waited for 500 ms: enough for a local broadcast, which takes a few ms.
@@ -578,7 +583,7 @@ describe('access code', () => {
     assert.equal((await api('POST', '/api/party/access', { body: { code: 'nope' } })).status, 400)
     const ok = await api('POST', '/api/party/access', { body: { code: 'confetti42' } })
     assert.equal(ok.status, 200)
-    const setCookie = ok.headers.get('set-cookie') ?? ''
+    const setCookie = accessCookieOf(ok)
     assert.match(setCookie, /party_access=/)
     assert.match(setCookie, /HttpOnly/i)
     const cookie = setCookie.split(';')[0]
@@ -587,7 +592,7 @@ describe('access code', () => {
 
   it('revokes every access when the code changes', async () => {
     const ok = await api('POST', '/api/party/access', { body: { code: 'confetti 42' } })
-    const cookie = (ok.headers.get('set-cookie') ?? '').split(';')[0]
+    const cookie = accessCookieOf(ok).split(';')[0]
     await setAccessCode('another one')
     assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 403)
     await setAccessCode('Confetti 42')
@@ -627,7 +632,7 @@ describe('access code', () => {
     const { token } = (await ssoLogin(organizerEmail)).json
     const [{ code }] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
     const entered = await api('POST', '/api/party/access', { body: { code } })
-    const cookie = (entered.headers.get('set-cookie') ?? '').split(';')[0]
+    const cookie = accessCookieOf(entered).split(';')[0]
     const site = await siteRecord()
     const asBoth = (method, path, body) => api(method, path, { token, cookie, body })
     const made = await api('POST', '/api/collections/rsvps/records', { token: adminToken, body: { firstName: 'Listed', presence: 'yes' } })
@@ -664,7 +669,7 @@ describe('access code', () => {
   it('keeps guests in when an organizer sends a salt of their own', async () => {
     const [access] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
     const entered = await api('POST', '/api/party/access', { body: { code: access.code } })
-    const cookie = (entered.headers.get('set-cookie') ?? '').split(';')[0]
+    const cookie = accessCookieOf(entered).split(';')[0]
     const { token } = (await ssoLogin(organizerEmail)).json
     assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token, body: { salt: 'chosen-by-an-organizer' } })).status, 200)
     assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 200)
@@ -704,7 +709,7 @@ describe('access code', () => {
     try {
       const ok = await api('POST', '/api/party/access', { body: { code: 'Confetti 42' } })
       assert.equal(ok.status, 200, ok.text)
-      assert.match(ok.headers.get('set-cookie') ?? '', /;\s*Secure/i)
+      assert.match(accessCookieOf(ok), /;\s*Secure/i)
     } finally {
       await setAppUrlSetting('http://localhost:8090')
     }
@@ -783,13 +788,58 @@ describe('container log', () => {
 })
 
 describe('rate limits', () => {
-  it('keeps image files out of the general API quota of 150 requests in 10 s', async () => {
+  const newDevice = async () => (await api('GET', '/api/party/access')).headers.getSetCookie().find((line) => line.startsWith('party_device=')).split(';')[0]
+
+  it('gives each device a cookie of its own, once', async () => {
+    const first = await api('GET', '/api/party/access')
+    const line = first.headers.getSetCookie().find((l) => l.startsWith('party_device='))
+    assert.match(line, /^party_device=[A-Za-z0-9]{32};.*HttpOnly/i)
+    const again = await api('GET', '/api/party/access', { cookie: line.split(';')[0] })
+    assert.equal(again.headers.getSetCookie().length, 0)
+  })
+
+  it('counts scores and photos per device, so one guest cannot use up the allowance of the others', async () => {
+    const [mine, theirs] = [await newDevice(), await newDevice()]
+    assert.notEqual(mine, theirs)
+    const score = (cookie) => api('POST', '/api/collections/scores/records', { cookie, body: { game: 'bonk', name: 'Lou', score: 3 } })
+    const photo = (cookie, token) => {
+      const form = new FormData()
+      form.append('image', new Blob([png], { type: 'image/png' }), 'p.png')
+      form.append('status', token ? 'approved' : 'pending')
+      return api('POST', '/api/collections/photos/records', { cookie, token, form })
+    }
+    for (const send of [score, photo]) {
+      const statuses = []
+      for (let i = 0; i < 11; i++) statuses.push((await send(mine)).status)
+      assert.deepEqual(statuses, [...Array(10).fill(200), 429])
+      assert.equal((await send(theirs)).status, 200, 'another device is not held back')
+    }
+    const sameCollection = await api('POST', '/api/collections/Scores/records', { cookie: mine, body: { game: 'bonk', name: 'Lou', score: 3 } })
+    assert.equal(sameCollection.status, 429, 'the collection written another way')
+    assert.equal((await photo(mine, adminToken)).status, 200, 'organizers are not limited')
+  })
+
+  it('counts every request of a device that sends them all at once', async () => {
+    const cookie = await newDevice()
+    const statuses = await Promise.all(Array.from({ length: 30 }, () => api('POST', '/api/collections/scores/records', { cookie, body: { game: 'bonk', name: 'Lou', score: 3 } }).then((res) => res.status)))
+    assert.equal(statuses.filter((status) => status === 200).length, 10)
+    assert.equal(statuses.filter((status) => status === 429).length, 20)
+  })
+
+  it('leaves each address a ceiling above what one person needs, and code attempts where they were', async () => {
+    const rules = (await api('GET', '/api/settings', { token: adminToken })).json.rateLimits.rules
+    const max = (label) => rules.find((rule) => rule.label === label).maxRequests
+    assert.deepEqual(['photos:create', 'scores:create', 'POST /api/party/access', '/api/'].map(max), [60, 200, 10, 600])
+  })
+
+  it('keeps image files out of the general API quota', async () => {
     const site = await siteRecord()
     const form = new FormData()
     form.append('hero', new Blob([png], { type: 'image/png' }), 'hero.png')
     const hero = (await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, form })).json.hero
     try {
-      const statuses = await Promise.all(Array.from({ length: 160 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))
+      const quota = (await api('GET', '/api/settings', { token: adminToken })).json.rateLimits.rules.find((rule) => rule.label === '/api/').maxRequests
+      const statuses = await Promise.all(Array.from({ length: quota + 10 }, () => fetch(`${base}/api/files/site/${site.id}/${hero}`).then((r) => r.status)))
       assert.deepEqual([...new Set(statuses)], [200])
     } finally {
       assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null } })).status, 200)

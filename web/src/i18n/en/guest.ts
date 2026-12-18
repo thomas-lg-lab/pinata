@@ -19,6 +19,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'error.invalid': 'A value is not valid: check the form.',
 
   'app.down': 'The site is having a nap. Try again in a few minutes.',
+  'app.retry': 'Try again',
   'app.lost': 'Lost?',
 
   'lang.label': 'Language',

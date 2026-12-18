@@ -4,7 +4,7 @@
 
 | Folder | Contents |
 | --- | --- |
-| `pb/pb_migrations/` | The schema: `organizers`, `site`, `access`, `rsvps`, `photos` and `scores` collections, access rules, rate limits and the initial content. Files are applied in name order, once |
+| `pb/pb_migrations/` | The schema: `organizers`, `site`, `access`, `rsvps`, `photos` and `scores` collections, access rules, per-address rate limits and the initial content (the per-device limits are in `pb/pb_hooks/lib/limits.js`). Files are applied in name order, once |
 | `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes), `pages` (closes guest photos when the organizers switch them off), `site` (refuses a site config with the wrong shape, and a save sent with an `X-Site-Version` that is no longer the stored `updated`: 409 `site_changed`), `share` (share tags, calendar file), `health` (`/healthz`) |
 | `pb/pb_hooks/lib/` | Helpers the hooks require: environment, OIDC, access code, replies, server-side texts, calendar, site config check, logging (`log.js` also prints to the container log) |
 | `web/src/pages/` | Guest screens: entry, home, info, reply, thanks, gallery, games |

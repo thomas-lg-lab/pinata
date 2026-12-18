@@ -29,10 +29,18 @@
   import { g, guestLang } from './i18n/index.svelte'
   import { localizeConfig } from './lib/translate'
 
+  let starting = $state(false)
   async function start() {
-    if (await checkAccess()) {
-      await loadSite()
-      initPreview()
+    starting = true
+    // A failed site load must not outlive a retry that ends on the code screen, where the site is not loaded.
+    site.error = false
+    try {
+      if (await checkAccess()) {
+        await loadSite()
+        initPreview()
+      }
+    } finally {
+      starting = false
     }
   }
   void start()
@@ -93,7 +101,10 @@
 </script>
 
 {#if access.error || site.error}
-  <div class="page"><p class="card">{g('app.down')}</p></div>
+  <div class="page">
+    <p class="card" role="alert">{g('app.down')}</p>
+    <button class="btn" type="button" onclick={start} disabled={starting}>{starting ? g('common.loading') : g('app.retry')}</button>
+  </div>
 {:else if !access.info}
   <div class="page"><p class="muted">{g('common.loading')}</p></div>
 {:else if !access.info.granted && page === 'backstage'}
