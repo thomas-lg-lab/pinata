@@ -325,6 +325,8 @@ describe('replies', () => {
   })
 })
 
+const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAQKADAAQAAAABAAAAMAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAMABAAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMABAQEBAQEBgQEBgkGBgYJDAkJCQkMDwwMDAwMDxIPDw8PDw8SEhISEhISEhUVFRUVFRkZGRkZHBwcHBwcHBwcHP/bAEMBBAUFBwcHDAcHDB0UEBQdHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHf/dAAQABP/aAAwDAQACEQMRAD8A+N4rL2rTisvatyKy9q04rL2r9Vq4zzPKwGP2MSKy9q04rL2rbisvatSKy9q8qrjPM/QMBj9jDisvatOKy6cVuRWXTitOKy9q8mrjPM/QMBj9jDisvatOKy9q3IrLpxWnFZe1eVVxnmfoGAx+x//Q8VisunFacVl7VuRWXtWnFZdOK+gq4zzPyfAY/bUxIrL2rTisvatuKy9q1IrL2ryquM8z9AwGP21MOKy9q04rLpxW5FZe1acVl7V5NXGeZ+gYDH7amHFZe1acVl04rcisunFacVj7V5VXGeZ+gYDH7an/0acVl04rTisvatyKy9q04rL2ryquM8z+ZMBj9tTDisvatOKy9q3IrL2rUisvavKq4zzP0DAY/bUw4rL2rTisunFbkVl7VpxWXtXk1cZ5n6BgMftqYcVl7VpxWXTityKy6cVpxWXtXlVcZ5n6BgMftqf/2Q==', 'base64')
+
 describe('guest uploads', () => {
   const photo = (status) => {
     const form = new FormData()
@@ -338,6 +340,28 @@ describe('guest uploads', () => {
     assert.equal(res.status, 200, res.text)
     const listed = await api('GET', '/api/collections/photos/records')
     assert.equal(listed.json.items.length, 0)
+  })
+
+  it('refuses an image sent under a name that is not an image\'s', async () => {
+    for (const name of ['p.html', 'p.svg']) {
+      const form = new FormData()
+      form.append('image', new Blob([png], { type: 'image/png' }), name)
+      form.append('status', 'pending')
+      const res = await api('POST', '/api/collections/photos/records', { form })
+      assert.equal(res.status, 400, `${name}: ${res.text}`)
+      assert.equal(res.json.data.image.code, 'validation_invalid_mime_type')
+    }
+  })
+
+  it('keeps the thumbnails of a JPEG in JPEG', async () => {
+    const form = new FormData()
+    form.append('image', new Blob([jpeg], { type: 'image/jpeg' }), 'p.jpg')
+    form.append('status', 'approved')
+    const made = await api('POST', '/api/collections/photos/records', { form, token: adminToken })
+    assert.equal(made.status, 200, made.text)
+    const thumb = await fetch(`${base}/api/files/photos/${made.json.id}/${made.json.image}?thumb=480x0`)
+    assert.equal(thumb.headers.get('content-type'), 'image/jpeg')
+    await api('DELETE', `/api/collections/photos/records/${made.json.id}`, { token: adminToken })
   })
 
   it('refuses a guest publishing a photo directly', async () => {
