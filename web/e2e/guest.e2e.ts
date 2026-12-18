@@ -10,6 +10,7 @@ test.describe('the access code', () => {
     await page.getByLabel('Access code').fill('wrong guess')
     await page.getByRole('button', { name: 'Let me in' }).click()
     await expect(page.getByRole('alert')).toHaveText('That’s not the right code.')
+    await expect(page.getByLabel('Access code')).toBeFocused()
 
     await page.getByLabel('Access code').fill(party.code)
     await page.getByRole('button', { name: 'Let me in' }).click()
@@ -112,6 +113,29 @@ test('plays the quiz to the score', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Nope.')
   await page.getByRole('button', { name: 'See my score' }).click()
   await expect(page.getByText('1 / 2')).toBeVisible()
+})
+
+test('keeps the keyboard where the game goes on, each time the pressed button goes away', async ({ page }) => {
+  await page.goto('/#/games')
+  await page.getByRole('link', { name: 'Who knows Mia?' }).click()
+  await page.getByRole('button', { name: 'Lyon' }).press('Enter')
+  await page.getByRole('button', { name: 'Next question' }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'What is her favourite cake?' })).toBeFocused()
+  await page.getByRole('button', { name: 'Lemon' }).press('Enter')
+  await page.getByRole('button', { name: 'See my score' }).press('Enter')
+  await expect(page.getByText('2 / 2')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start over' })).toBeFocused()
+})
+
+test('gives focus back to the photo when its viewer is closed, and reads the tab bar after the page', async ({ page, party }) => {
+  await party.addPhoto({ caption: 'At the beach', status: 'approved', year: '2010' })
+  await page.goto('/#/gallery')
+  const photo = page.getByRole('button', { name: /At the beach/ }).first()
+  await photo.press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(photo).toBeFocused()
+  expect(await page.evaluate(() => !!(document.querySelector('main')!.compareDocumentPosition(document.querySelector('nav.gbar')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
 })
 
 test('downloads none of the backstage\'s texts as a guest', async ({ page }) => {

@@ -193,7 +193,7 @@
   .gated { font-size: 13px; background: var(--sun-soft); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .end { font-size: 18px; font-weight: 700; text-align: center; }
   @media (max-width: 1180px) { .split { grid-template-columns: minmax(0, 1fr); } }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: var(--bar, 0px); background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }
   .help p { font-size: 14px; }

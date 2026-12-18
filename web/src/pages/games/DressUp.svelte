@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../../lib/focus'
   import { t, person, fill } from '../../lib/person.svelte'
   import { g, type GuestKey } from '../../i18n/index.svelte'
   import BackHome from '../../components/BackHome.svelte'
@@ -193,7 +194,7 @@
         <button class="btn small" type="button" aria-label={g('dressUp.moveRight')} title={g('dressUp.moveRight')} onclick={() => shift(10, 0)}>→</button>
       </div>
     {:else}
-      <p class="hint">{fill(g('dressUp.hint'))}</p>
+      <p class="hint" tabindex="-1" {@attach takeFocus}>{fill(g('dressUp.hint'))}</p>
     {/if}
   </section>
 
@@ -229,8 +230,9 @@
   .face :global(img), .face :global(.placeholder) { width: 73.3cqw !important; height: 73.3cqw !important; }
   .item { position: absolute; display: flex; align-items: center; justify-content: center; background: none; border: 2px dashed transparent; border-radius: 12px; padding: 0; cursor: grab; line-height: 1; touch-action: none; }
   .item.selected { border-color: var(--sun); }
-  .item:focus-visible { outline: 3px solid var(--sun); }
+  .item:focus-visible { outline: 3px solid var(--focus, var(--plum)); }
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hint:focus { outline: none; }
   .tools .btn { flex: 1 1 auto; }
   .hint { color: var(--sun); font-weight: 700; text-align: center; font-size: 14px; }
   .palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

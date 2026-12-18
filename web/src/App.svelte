@@ -127,7 +127,7 @@
 {:else if page === 'thanks' && arg}
   <Thanks token={arg} />
 {:else}
-  <Header />
+  <Header>
   <main>
   {#if page === ''}<Home {c} />
   {:else if page === 'info'}<Info {c} />
@@ -147,4 +147,5 @@
     </div>
   {/if}
   </main>
+  </Header>
 {/if}

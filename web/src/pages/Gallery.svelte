@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../lib/focus'
   import { pb, fileUrl, errorMessage } from '../lib/pb'
   import { shrinkImage } from '../lib/image'
   import { t, eras, fill, PARTY_ERA } from '../lib/person.svelte'
@@ -124,6 +125,12 @@
       showForm = false
     }
   }
+
+  function goToEra(id: string) {
+    const section = document.getElementById(id)
+    section?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    section?.focus({ preventScroll: true })
+  }
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -136,7 +143,7 @@
 
   {#if photos.length > 0}
     {#if groups.length > 1}<nav aria-label={g('gallery.eras')} class="eras">
-      {#each groups as era}<a class="chip" href="#{era.id}" onclick={(e) => { e.preventDefault(); document.getElementById(era.id)?.scrollIntoView({ behavior: 'smooth' }) }}>{era.title || era.years || g('gallery.otherPhotos')}</a>{/each}
+      {#each groups as era}<a class="chip" href="#{era.id}" onclick={(e) => { e.preventDefault(); goToEra(era.id) }}>{era.title || era.years || g('gallery.otherPhotos')}</a>{/each}
     </nav>{/if}
   {/if}
 
@@ -147,7 +154,7 @@
   {/if}
 
   {#each photos.length > 0 ? groups : [] as era}
-    <section id={era.id} class="era">
+    <section id={era.id} class="era" tabindex="-1">
       {#if era.title}<h2>{era.title} <span>{era.years}</span></h2>{/if}
       {#if era.items.length === 0}<p class="muted">{t('gallery.emptyEra')}</p>{/if}
       <div class="grid">
@@ -177,7 +184,7 @@
           <label class="btn pick" class:disabled={sending || files.length >= MAX_FILES}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="11" r="2" /><path d="m21 16-5-5-8 8" /></svg>
             {files.length ? g('gallery.addMore') : g('gallery.choose')}
-            <input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange={pick} disabled={sending || files.length >= MAX_FILES} />
+            <input {@attach takeFocus} class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange={pick} disabled={sending || files.length >= MAX_FILES} />
           </label>
         </div>
         {#if files.length}
@@ -198,7 +205,7 @@
         {#if sending}<progress max={files.length} value={done}></progress>{/if}
       </form>
     {:else}
-      <button class="btn sun" type="button" onclick={() => { showForm = true; sentCount = 0 }}>{sentCount ? g('gallery.sendMore') : g('gallery.propose')}</button>
+      <button class="btn sun" type="button" {@attach takeFocus} onclick={() => { showForm = true; sentCount = 0 }}>{sentCount ? g('gallery.sendMore') : g('gallery.propose')}</button>
     {/if}
   </section>
   {/if}
@@ -225,9 +232,9 @@
   {@const p = ordered[current]}
   <!-- showModal() makes the rest of the page inert and closes on Escape; it focuses the first button, the close one. -->
   <dialog class="lightbox" aria-label={g('gallery.lightbox')} {@attach (el) => { el.showModal(); return () => el.close() }} onclose={() => (current = null)} ontouchstart={touchStart} ontouchend={touchEnd}>
-    <button class="close icon-btn" type="button" aria-label={g('gallery.close')} onclick={() => (current = null)}>✕</button>
+    <button class="close icon-btn" type="button" aria-label={g('gallery.close')} onclick={(e) => e.currentTarget.closest('dialog')?.close()}>✕</button>
     <img src={fileUrl(p, p.image, '1200x0')} alt={p.caption || fill(g('common.personName'))} />
-    <p>{#if p.year}<strong>{p.year}</strong>{p.caption ? ' · ' : ''}{/if}{p.caption}</p>
+    <p aria-live="polite">{#if p.year}<strong>{p.year}</strong>{p.caption ? ' · ' : ''}{/if}{p.caption}</p>
     {#if ordered.length > 1}
       <div class="nav">
         <button class="btn small" type="button" onclick={() => step(-1)}>{g('gallery.previous')}</button>
@@ -238,6 +245,8 @@
 {/if}
 
 <style>
+  /* Focused only to move the keyboard to the era a link points at: the whole section must not wear the ring. */
+  .era:focus { outline: none; }
   .intro { display: flex; flex-direction: column; gap: 8px; }
   h1 { font-size: 44px; }
   .eras { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -255,7 +264,7 @@
   .send .field { color: var(--white); }
   .error-night { color: var(--sun); font-weight: 700; }
   .pick { align-self: flex-start; gap: 8px; cursor: pointer; background: var(--white); color: var(--ink); }
-  .pick:focus-within { outline: 3px solid var(--sun); outline-offset: 2px; }
+  .pick:focus-within { outline: 3px solid var(--focus, var(--plum)); outline-offset: 2px; }
   .pick.disabled { opacity: 0.5; cursor: default; }
   .picked { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
   .picked li { position: relative; aspect-ratio: 1 / 1; }

@@ -214,7 +214,8 @@
   main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
   .mtop, .mbar, .sheet, .scrim { display: none; }
   @media (max-width: 760px) {
-    .shell { padding: 0 16px 104px; gap: 16px; flex-wrap: wrap; }
+    /* --bar is the height of the top bar, which the sticky header of a tab must stay below. */
+    .shell { --bar: 68px; padding: 0 16px 104px; gap: 16px; flex-wrap: wrap; }
     main { flex: 1 1 100%; }
     .side { display: none; }
     .mtop { --focus: var(--sun); display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: 12px 16px; background: var(--ink); color: var(--white); flex: 1 1 100%; position: sticky; top: 0; z-index: 5; }

@@ -21,7 +21,8 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+/* The guest tab bar and the backstage bars are fixed: a field reached with Tab must not end up under them. */
+html { -webkit-text-size-adjust: 100%; scroll-padding: 76px 0 112px; }
 
 body {
   margin: 0;
@@ -92,7 +93,7 @@ p { margin: 0; }
   cursor: pointer;
 }
 .btn:hover { color: var(--ink); filter: brightness(0.97); }
-.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 .btn.sun { background: var(--sun); }
 .btn.pink { background: var(--pink); }
 .btn.cta {

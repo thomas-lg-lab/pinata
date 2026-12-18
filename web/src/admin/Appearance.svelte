@@ -188,7 +188,7 @@
 
 
 <style>
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: var(--bar, 0px); background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }
   .also { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

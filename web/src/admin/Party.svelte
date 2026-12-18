@@ -245,7 +245,7 @@
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 20px; align-items: start; }
   .list { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   @media (max-width: 1180px) { .split { grid-template-columns: minmax(0, 1fr); } }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: var(--bar, 0px); background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }
   .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 12px; }
@@ -282,7 +282,6 @@
   .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 2px solid var(--ink); box-sizing: border-box; transition: transform 0.15s; }
   .switch:checked { background: var(--pink); }
   .switch:checked::after { transform: translateX(20px); }
-  .switch:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
   h3 { font-size: 16px; margin: 8px 0 0; }
   .info-item { display: flex; gap: 8px; align-items: flex-start; }

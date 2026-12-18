@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../lib/focus'
   import { pb, errorMessage } from '../lib/pb'
   import { g } from '../i18n/index.svelte'
 
@@ -41,7 +42,7 @@
 </script>
 
 {#if saved}
-  <p role="status"><strong>{g('score.saved')}</strong></p>
+  <p role="status" tabindex="-1" {@attach takeFocus}><strong>{g('score.saved')}</strong></p>
 {:else}
   <form onsubmit={save}>
     <label class="field">{g('score.name')}<input type="text" maxlength="24" bind:value={name} /></label>

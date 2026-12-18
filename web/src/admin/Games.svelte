@@ -113,7 +113,7 @@
 <ScoreModeration />
 
 <style>
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--ground); padding: 8px 0; z-index: 2; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: var(--bar, 0px); background: var(--ground); padding: 8px 0; z-index: 2; }
   h1 { font-size: 36px; }
   h2 { font-size: 19px; }
   .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -137,7 +137,6 @@
   .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 2px solid var(--ink); box-sizing: border-box; transition: transform 0.15s; }
   .switch:checked { background: var(--pink); }
   .switch:checked::after { transform: translateX(20px); }
-  .switch:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
   .game-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
   .kept { margin: 0; padding: 0 14px 12px; font-size: 13px; color: var(--ink-soft); }
   @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }

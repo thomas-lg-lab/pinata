@@ -19,6 +19,7 @@
   const shownError = $derived(error?.lang === guestLang() ? error.text : '')
   let busy = $state(false)
   let shake = $state(false)
+  let field = $state<HTMLInputElement>()
   let denyTimer: ReturnType<typeof setTimeout> | undefined
   let opening = $state(false)
 
@@ -42,7 +43,7 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
-    if (!code.trim() || opening || preview) return
+    if (!code.trim() || opening || preview || busy) return
     busy = true
     error = null
     try {
@@ -62,6 +63,7 @@
       clearTimeout(denyTimer)
       requestAnimationFrame(() => (shake = true))
       denyTimer = setTimeout(() => (shake = false), 700)
+      field?.select()
     } finally {
       busy = false
     }
@@ -75,10 +77,10 @@
     <h1>{title}</h1>
     <p>{text}</p>
     <label class="field">{g('gate.code')}
-      <input type="text" bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={shownError ? 'true' : undefined} aria-describedby={shownError ? 'gate-error' : undefined} />
+      <input type="text" bind:this={field} bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={shownError ? 'true' : undefined} aria-describedby={shownError ? 'gate-error' : undefined} />
     </label>
     {#if shownError}<p class="error" id="gate-error" role="alert">{shownError}</p>{/if}
-    <button class="btn cta" type="submit" disabled={busy}>{opening ? g('gate.opening') : busy ? g('gate.checking') : g('gate.enter')}</button>
+    <button class="btn cta" type="submit" aria-disabled={busy ? 'true' : undefined}>{opening ? g('gate.opening') : busy ? g('gate.checking') : g('gate.enter')}</button>
   </form>
   {#if opening}
     <div class="burst" aria-hidden="true">
