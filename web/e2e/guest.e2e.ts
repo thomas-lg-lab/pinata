@@ -210,6 +210,16 @@ test('keeps the chosen language from page to page', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Proposer une photo' })).toBeVisible()
 })
 
+test('counts down in the singular for one of a unit, in each language', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-04-16T16:58:30.000Z'))
+  await page.goto('/')
+  const cells = page.getByRole('region', { name: 'Countdown' }).locator('.grid > div')
+  await expect(cells).toHaveText(['1 day', '1 hour', '1 minute', '30 seconds'], { useInnerText: true })
+
+  await page.getByRole('button', { name: 'FR – Français' }).click()
+  await expect(page.getByRole('region', { name: 'Compte à rebours' }).locator('.grid > div')).toHaveText(['1 jour', '1 heure', '1 minute', '30 secondes'], { useInnerText: true })
+})
+
 test('shows a way home on an unknown page', async ({ page }) => {
   await page.goto('/#/nowhere')
   await page.getByRole('link', { name: 'Back to home' }).click()

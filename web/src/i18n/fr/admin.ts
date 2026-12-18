@@ -1,6 +1,8 @@
 import { deFr } from './grammar'
+import { plural as pluralIn } from '../plural'
 
-const s = (n: string | number) => (Number(n) > 1 ? 's' : '')
+const plural = (n: string | number, one: string, other: string) => pluralIn('fr', n, one, other)
+const s = (n: string | number) => plural(n, '', 's')
 
 export const admin = {
   'theme.ground': 'Fond',
@@ -52,9 +54,9 @@ export const admin = {
   'nav.ready': 'Avant d’envoyer',
   'ready.title': 'Avant d’envoyer le lien',
   'ready.intro': 'Tout ce qu’il faut vérifier avant de partager le site. La liste se met à jour à chaque visite.',
-  'ready.progress': (v: Record<string, string | number>) => `${v.done} sur ${v.total} prêts`,
+  'ready.progress': (v: Record<string, string | number>) => `${v.done} sur ${v.total} ${plural(v.done, 'prêt', 'prêts')}`,
   'ready.allGood': 'Tout l’essentiel est prêt. Tu peux envoyer le lien.',
-  'ready.blocking': (v: Record<string, string | number>) => `${v.n} chose${Number(v.n) > 1 ? 's' : ''} à régler avant d’envoyer le lien.`,
+  'ready.blocking': (v: Record<string, string | number>) => `${v.n} chose${s(v.n)} à régler avant d’envoyer le lien.`,
   'ready.groupRequired': 'À régler',
   'ready.groupRecommended': 'Recommandé',
   'ready.groupDone': 'Prêt',
@@ -103,7 +105,7 @@ export const admin = {
   'ready.contacts.todo': 'Vide : les invités n’ont personne à contacter.',
   'ready.translations': (v: Record<string, string | number>) => `Traduction en ${v.name}`,
   'ready.translations.ok': 'Tout ce que tu as tapé est traduit.',
-  'ready.translations.todo': (v: Record<string, string | number>) => (Number(v.n) <= 1 ? `${v.n} texte sans traduction : les invités le lisent dans la langue par défaut.` : `${v.n} textes sans traduction : les invités les lisent dans la langue par défaut.`),
+  'ready.translations.todo': (v: Record<string, string | number>) => plural(v.n, `${v.n} texte sans traduction : les invités le lisent dans la langue par défaut.`, `${v.n} textes sans traduction : les invités les lisent dans la langue par défaut.`),
   'ready.quiz': 'Quiz',
   'ready.quiz.ok': 'Le quiz a au moins une question.',
   'ready.quiz.todo': 'Le quiz est activé mais vide : il est masqué.',
@@ -178,9 +180,9 @@ export const admin = {
   'replies.twin': 'Même nom ou même contact qu’une autre réponse',
   'replies.diets': 'Allergies et régimes',
   'replies.nothing': 'Rien à signaler.',
-  'replies.lodgingCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) > 1 ? 'cherchent' : 'cherche'} un lit`,
-  'replies.offerCount': (v: Record<string, string | number>) => `${v.n} ${Number(v.n) > 1 ? 'proposent' : 'propose'} un covoiturage`,
-  'replies.needCount': (v: Record<string, string | number>) => `${v.n} en ${Number(v.n) > 1 ? 'cherchent' : 'cherche'} un`,
+  'replies.lodgingCount': (v: Record<string, string | number>) => `${v.n} ${plural(v.n, 'cherche', 'cherchent')} un lit`,
+  'replies.offerCount': (v: Record<string, string | number>) => `${v.n} ${plural(v.n, 'propose', 'proposent')} un covoiturage`,
+  'replies.needCount': (v: Record<string, string | number>) => `${v.n} en ${plural(v.n, 'cherche', 'cherchent')} un`,
   'replies.answerNo': 'non',
   'replies.removedOptions': 'Options supprimées depuis',
   'replies.playlist': 'Playlist de la soirée',
@@ -230,7 +232,7 @@ export const admin = {
   'eras.eraYears': 'Années de l’époque',
   'eras.newTitle': 'Titre (obligatoire)',
   'eras.newYears': 'Années, ex. 2015–2018',
-  'eras.photos': (v: Record<string, string | number>) => (Number(v.n) <= 1 ? `${v.n} photo` : `${v.n} photos`),
+  'eras.photos': (v: Record<string, string | number>) => `${v.n} photo${s(v.n)}`,
   'eras.hiddenWhenEmpty': 'masquée tant qu’elle est vide',
   'eras.auto': 'automatique',
   'eras.autoHint': 'Titre traduit et années calculées depuis l’année de naissance. Écris pour les remplacer.',
@@ -239,7 +241,7 @@ export const admin = {
   'eras.moveUpNamed': 'Monter {name}',
   'eras.moveDownNamed': 'Descendre {name}',
   'eras.remove': 'Retirer cette époque',
-  'eras.removeConfirm': (v: Record<string, string | number>) => `${v.n} photo${Number(v.n) > 1 ? 's' : ''} n’aura plus d’époque et s’affichera à la fin de la galerie, dans « Et aussi ». Retirer quand même ?`,
+  'eras.removeConfirm': (v: Record<string, string | number>) => `${v.n} photo${s(v.n)} ${plural(v.n, 'n’aura plus d’époque et s’affichera', 'n’auront plus d’époque et s’afficheront')} à la fin de la galerie, dans « Et aussi ». Retirer quand même ?`,
   'eras.add': 'Ajouter une époque',
   'eras.reset': 'Revenir aux époques de base',
   'eras.resetConfirm': 'Revenir aux cinq époques de base ? Les photos des époques ajoutées n’auront plus d’époque.',
@@ -273,7 +275,7 @@ export const admin = {
   'guestView.photoUploadOff': 'Formulaire d’envoi masqué et fermé',
   'guestView.photoUploadNoGallery': 'Fermé tant que la galerie est masquée',
   'guestView.games': 'Jeux',
-  'guestView.gamesOn': (v: Record<string, string | number>) => `Onglet « Jeux » affiché : ${v.n} jeu${Number(v.n) > 1 ? 'x' : ''} allumé${s(v.n)}`,
+  'guestView.gamesOn': (v: Record<string, string | number>) => `Onglet « Jeux » affiché : ${v.n} ${plural(v.n, 'jeu', 'jeux')} allumé${s(v.n)}`,
   'guestView.gamesNone': 'Aucun jeu allumé : l’onglet « Jeux » est masqué',
   'guestView.gamesLink': 'Choisir les jeux',
   'guestView.blocks.home': 'Page d’accueil',

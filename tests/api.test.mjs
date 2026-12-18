@@ -1053,6 +1053,26 @@ describe('guest languages', () => {
     assert.ok(fr.text.includes('SUMMARY:Les 31 ans de Mia\r\n'), fr.text)
   })
 
+  it('agrees the age in the French server texts, whose engine has no Intl', async () => {
+    await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z', person: { name: 'Mia', age: 1, birthYear: 2026, pronoun: 'she' } })
+    try {
+      const fr = await api('GET', '/api/party/calendar.ics?lang=fr')
+      assert.ok(fr.text.includes('SUMMARY:Le 1 an de Mia\r\n'), fr.text)
+    } finally {
+      await patchConfig({ person: { name: 'Mia', age: 31, birthYear: 1996, pronoun: 'she' } })
+    }
+  })
+
+  it('reads a stored French text with a colon in a pronoun choice as it did before counts existed', async () => {
+    await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z', person: { name: 'Mia', age: 1, birthYear: 2026, pronoun: 'he' }, texts: { fr: { 'calendar.summary': '{Reine:|Roi:} {prenom}, {age} {age:an|ans}' } } })
+    try {
+      const fr = await api('GET', '/api/party/calendar.ics?lang=fr')
+      assert.ok(fr.text.includes('SUMMARY:Roi: Mia\\, 1 an\r\n'), fr.text)
+    } finally {
+      await patchConfig({ texts: {}, person: { name: 'Mia', age: 31, birthYear: 1996, pronoun: 'she' } })
+    }
+  })
+
   it('elides "de" in the French server texts before a name starting with a vowel', async () => {
     await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z', person: { name: 'Inès', age: 31, birthYear: 1996, pronoun: 'she' } })
     try {
