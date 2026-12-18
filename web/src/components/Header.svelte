@@ -5,7 +5,11 @@
   import { g } from '../i18n/index.svelte'
   import { config } from '../lib/site.svelte'
   import { tabShown } from '../lib/layout'
+  import type { Snippet } from 'svelte'
   import GuestLang from './GuestLang.svelte'
+
+  /** The page goes between the brand and the tab bar: the bar sits at the bottom of the screen, so it is read and reached last. */
+  let { children }: { children: Snippet } = $props()
 
   const ICONS: Record<string, string> = {
     '': '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
@@ -51,6 +55,8 @@
   </a>
   <GuestLang />
 </header>
+
+{@render children()}
 
 <nav class="gbar" aria-label={g('nav.main')}>
   {#each left as link}{@render tab(link)}{/each}

@@ -98,5 +98,4 @@
   .switch:checked { background: var(--pink); }
   .switch:checked::after { transform: translateX(20px); }
   .switch:disabled { opacity: 0.4; cursor: default; }
-  .switch:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 </style>

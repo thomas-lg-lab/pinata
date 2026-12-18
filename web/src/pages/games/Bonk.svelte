@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../../lib/focus'
   import { t, fill } from '../../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import BackHome from '../../components/BackHome.svelte'
@@ -87,13 +88,13 @@
     </div>
     <p class="quote">{quote}</p>
     {#if phase === 'playing'}
-      <button class="btn cta" type="button" onclick={stop}>{g('games.stop')}</button>
+      <button class="btn cta" type="button" {@attach takeFocus} onclick={stop}>{g('games.stop')}</button>
     {:else if phase === 'over'}
       <p class="end" aria-hidden="true">{t('game.bonk.end', { score })}</p>
       <ScoreSubmit game="bonk" {score} onsaved={() => refresh++} />
-      <button class="btn cta" type="button" onclick={start}>{g('games.replay')}</button>
+      <button class="btn cta" type="button" {@attach takeFocus} onclick={start}>{g('games.replay')}</button>
     {:else}
-      <button class="btn cta" type="button" onclick={start}>{g('games.start')}</button>
+      <button class="btn cta" type="button" {@attach takeFocus} onclick={start}>{g('games.start')}</button>
     {/if}
     <p class="sr-only" role="status">{phase === 'over' ? t('game.bonk.end', { score }) : ''}</p>
   </section>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../../lib/focus'
   import { playableQuiz } from '../../lib/quiz'
   import { t } from '../../lib/person.svelte'
   import BackHome from '../../components/BackHome.svelte'
@@ -42,12 +43,12 @@
     <section class="card sun">
       <p class="big">{good} / {questions.length}</p>
       <p>{verdict}</p>
-      <button class="btn" type="button" onclick={restart}>{g('quiz.restart')}</button>
+      <button class="btn" type="button" {@attach takeFocus} onclick={restart}>{g('quiz.restart')}</button>
     </section>
   {:else}
     <p class="muted">{g('quiz.progress', { n: index + 1, total: questions.length })}</p>
     <section class="card">
-      <h2>{q.q}</h2>
+      {#key index}<h2 tabindex="-1" {@attach takeFocus}>{q.q}</h2>{/key}
       <div class="answers">
         {#each q.answers as a, i}
           <button type="button" class="btn answer" class:right={picked !== null && i === q.correct} class:wrong={picked === i && i !== q.correct} onclick={() => answer(i)} disabled={picked !== null && picked !== i && i !== q.correct}>{a}</button>
@@ -55,7 +56,7 @@
       </div>
       {#if picked !== null}
         <p role="status"><strong>{picked === q.correct ? g('quiz.right') : g('quiz.wrong')}</strong></p>
-        <button class="btn cta" type="button" onclick={next}>{index + 1 < questions.length ? g('quiz.next') : g('quiz.seeScore')}</button>
+        <button class="btn cta" type="button" {@attach takeFocus} onclick={next}>{index + 1 < questions.length ? g('quiz.next') : g('quiz.seeScore')}</button>
       {/if}
     </section>
   {/if}
