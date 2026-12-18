@@ -169,6 +169,7 @@ test.describe('as an organizer', () => {
     try {
       await guest.goto('/')
       await expect(guest.getByRole('heading', { name: 'Coming soon…', level: 1 })).toBeVisible()
+      await expect(guest.getByRole('textbox')).toHaveCount(0)
 
       page.on('dialog', (dialog) => void dialog.accept())
       await page.goto('/#/backstage/checklist')

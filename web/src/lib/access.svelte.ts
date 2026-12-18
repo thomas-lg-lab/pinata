@@ -3,6 +3,7 @@ import type { Theme } from './types'
 
 interface AccessInfo {
   required: boolean
+  closed: boolean
   granted: boolean
   theme: Partial<Theme>
   gate: Partial<Record<string, { title: string; text: string }>>

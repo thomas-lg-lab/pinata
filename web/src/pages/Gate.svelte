@@ -10,6 +10,7 @@
 
   const title = $derived(preview ? t('gate.title') : access.info?.gate[guestLang()]?.title)
   const text = $derived(preview ? t('gate.text') : access.info?.gate[guestLang()]?.text)
+  const closed = $derived(!preview && !!access.info?.closed)
 
   const COLORS = ['var(--sun)', 'var(--pink)', 'var(--ink)', 'var(--lilac-3)', 'var(--white)', 'var(--plum)']
 
@@ -77,11 +78,13 @@
     <span class="lock" aria-hidden="true">{opening ? '🔓' : shake ? '🙅' : '🔐'}</span>
     <h1>{title}</h1>
     <p>{text}</p>
-    <label class="field">{g('gate.code')}
-      <input type="text" bind:this={field} bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={shownError ? 'true' : undefined} aria-describedby={shownError ? 'gate-error' : undefined} />
-    </label>
-    {#if shownError}<p class="error" id="gate-error" role="alert">{shownError}</p>{/if}
-    <button class="btn cta" type="submit" aria-disabled={busy ? 'true' : undefined}>{opening ? g('gate.opening') : busy ? g('gate.checking') : g('gate.enter')}</button>
+    {#if !closed}
+      <label class="field">{g('gate.code')}
+        <input type="text" bind:this={field} bind:value={code} autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" aria-invalid={shownError ? 'true' : undefined} aria-describedby={shownError ? 'gate-error' : undefined} />
+      </label>
+      {#if shownError}<p class="error" id="gate-error" role="alert">{shownError}</p>{/if}
+      <button class="btn cta" type="submit" aria-disabled={busy ? 'true' : undefined}>{opening ? g('gate.opening') : busy ? g('gate.checking') : g('gate.enter')}</button>
+    {/if}
   </form>
   {#if opening}
     <div class="burst" aria-hidden="true">
