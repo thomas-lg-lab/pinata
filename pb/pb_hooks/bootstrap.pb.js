@@ -15,7 +15,7 @@ onBootstrap((e) => {
   // On a fresh database the serve command applies migrations only after bootstrap,
   // so the collections configured below would not exist yet.
   e.app.runAllMigrations()
-  const { env, readSecret, appUrl, organizerEmailsConfigured, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
+  const { env, readSecret, appUrl, organizerEmailsConfigured, organizerEmails, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
   const { oidcProvider } = require(`${__hooks}/lib/oidc.js`)
   const { accessRecord } = require(`${__hooks}/lib/access.js`)
   const log = require(`${__hooks}/lib/log.js`)
@@ -34,20 +34,68 @@ onBootstrap((e) => {
   }
   const ipHeader = env('TRUSTED_IP_HEADER', '')
   settings.trustedProxy.headers = ipHeader ? [ipHeader] : []
+  e.app.save(settings)
+
+  // A value PocketBase refuses would stop the start, and a container that restarts on failure then loops with an
+  // error that names a setting, not the variable: the feature is turned off instead, and the log says which one.
+  const applyOrTurnOff = (apply, turnOff, problem) => {
+    try {
+      apply()
+      e.app.save(settings)
+    } catch (err) {
+      turnOff()
+      e.app.save(settings)
+      log.error(e.app, problem, { error: err })
+    }
+  }
   const smtpHost = env('SMTP_HOST', '')
-  if (smtpHost) {
+  const smtpPort = Number(env('SMTP_PORT', '587'))
+  const sender = env('SMTP_SENDER', '').trim()
+  const previousSender = settings.meta.senderAddress
+  const smtpOff = () => {
+    settings.smtp.enabled = false
+    settings.meta.senderAddress = previousSender
+  }
+  let smtpProblem = ''
+  if (smtpHost && (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)) {
+    smtpProblem = 'SMTP_PORT is not a port number: emails are off.'
+  } else if (smtpHost && !sender) {
+    smtpProblem = 'SMTP_HOST is set without SMTP_SENDER, the address emails are sent from: emails are off.'
+  }
+  if (smtpProblem) {
+    log.error(e.app, smtpProblem)
+  }
+  applyOrTurnOff(() => {
+    if (!smtpHost || smtpProblem) {
+      return smtpOff()
+    }
     settings.smtp.enabled = true
     settings.smtp.host = smtpHost
-    settings.smtp.port = parseInt(env('SMTP_PORT', '587'), 10)
+    settings.smtp.port = smtpPort
     settings.smtp.username = env('SMTP_USERNAME', '')
     settings.smtp.password = readSecret('SMTP_PASSWORD')
-    settings.meta.senderAddress = env('SMTP_SENDER', '')
-  } else {
-    settings.smtp.enabled = false
+    settings.meta.senderAddress = sender
+  }, smtpOff, 'The SMTP_* variables were refused: emails are off.')
+
+  const keep = Number(env('BACKUP_KEEP', '7'))
+  const keepValid = Number.isInteger(keep) && keep > 0
+  if (!keepValid) {
+    log.warn(e.app, 'BACKUP_KEEP is not a whole number above 0: keeping 7 backups.', { BACKUP_KEEP: env('BACKUP_KEEP', '') })
   }
-  settings.backups.cron = env('BACKUP_CRON', '')
-  settings.backups.cronMaxKeep = parseInt(env('BACKUP_KEEP', '7'), 10) || 7
-  e.app.save(settings)
+  const backupsOff = () => {
+    settings.backups.cron = ''
+  }
+  applyOrTurnOff(() => {
+    settings.backups.cron = env('BACKUP_CRON', '')
+    settings.backups.cronMaxKeep = keepValid ? keep : 7
+  }, backupsOff, 'BACKUP_CRON is not a valid schedule (five fields, such as "0 3 * * *"): automatic backups are off.')
+
+  if (organizerEmailsConfigured() && organizerEmails().length === 0) {
+    log.warn(e.app, 'ORGANIZER_EMAILS is set but holds no address: nobody can log in to the backstage.')
+  }
+  if (env('APP_URL', '') !== '' && !/^https?:\/\//i.test(env('APP_URL', '').trim())) {
+    log.warn(e.app, 'APP_URL has no https:// in front: links sent to guests will not open.', { APP_URL: env('APP_URL', '') })
+  }
 
   if (!appURL) {
     log.warn(e.app, 'APP_URL is not set: guests get no edit link by email, shared links show no image, and the access cookie is not marked Secure.')
