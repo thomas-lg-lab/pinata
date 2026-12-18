@@ -58,7 +58,7 @@
     const values: (string | boolean)[] = q.type === 'yesno' ? [true, false] : optionIdsOf(q)
     const given = rows.map((r) => optionId(q, r.answers?.[q.id])).filter((v) => v !== undefined && v !== '')
     const lines = values.map((v) => ({ label: answerText(q, v, a('replies.yes'), a('replies.no')), n: given.filter((g) => g === v).length }))
-    const removed = given.filter((g) => !values.includes(g!)).length
+    const removed = q.type === 'choice' ? given.filter((g) => typeof g === 'string' && !values.includes(g)).length : 0
     return removed ? [...lines, { label: a('replies.removedOptions'), n: removed }] : lines
   }
 

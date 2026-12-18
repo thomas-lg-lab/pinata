@@ -63,4 +63,20 @@ function configProblem(config) {
   return ''
 }
 
-module.exports = { configProblem }
+/**
+ * Whether the options of a choice question that has ids differ between two configs. The ids cannot tell a renamed
+ * option from one deleted while another was added, so only an editor that moves the ids itself may change the options.
+ */
+function optionsChanged(before, after) {
+  const choices = (config) => {
+    const form = isObject(config) && isObject(config.rsvp) && Array.isArray(config.rsvp.form) ? config.rsvp.form : []
+    return form.filter((item) => isObject(item) && item.kind === 'question' && item.type === 'choice')
+  }
+  const now = choices(after)
+  return choices(before).some((q) => {
+    const same = now.find((item) => item.id === q.id)
+    return Array.isArray(q.optionIds) && same !== undefined && JSON.stringify(same.options) !== JSON.stringify(q.options)
+  })
+}
+
+module.exports = { configProblem, optionsChanged }

@@ -36,21 +36,43 @@ export function optionIdsOf(q: Pick<FormQuestion, 'options' | 'optionIds'>): str
  * The options after an edit of their text area, one per line. A line keeps its id when only its text changed, so a
  * corrected typo keeps its answers; a line that went away takes its translations with it instead of shifting the
  * others up. The edit is found as the lines between the unchanged start and the unchanged end.
+ *
+ * Position alone cannot tell which half of a cut line is the option that had answers, nor follow a line cut here and
+ * pasted there: a line holding the exact text of an option of `saved` (the question as guests answered it) takes
+ * that option's id back, with its translations.
  */
-export function withOptions(q: FormQuestion, lines: string[]): FormQuestion {
+export function withOptions(q: FormQuestion, lines: string[], saved?: Pick<FormQuestion, 'options' | 'optionIds' | 'tr'>): FormQuestion {
   const ids = q.optionIds?.length === q.options.length ? q.optionIds : q.options.map(newOptionId)
   let start = 0
   while (start < q.options.length && start < lines.length && q.options[start] === lines[start]) start++
   let end = 0
   while (end < q.options.length - start && end < lines.length - start && q.options[q.options.length - 1 - end] === lines[lines.length - 1 - end]) end++
-  const before = lines.map((_, i) => {
-    if (i >= lines.length - end) return i - lines.length + q.options.length
-    return i < q.options.length - end ? i : -1
+  const slots: { id: string; from: number; savedFrom?: number }[] = lines.map((_, i) => {
+    const from = i >= lines.length - end ? i - lines.length + q.options.length : i < q.options.length - end ? i : -1
+    return { id: from === -1 ? newOptionId() : ids[from], from }
   })
-  const out: FormQuestion = { ...q, options: lines, optionIds: before.map((i) => (i === -1 ? newOptionId() : ids[i])) }
+  const savedIds = saved?.optionIds && saved.optionIds.length === saved.options.length ? saved.optionIds : []
+  const settled = (i: number) => {
+    const k = savedIds.indexOf(slots[i].id)
+    return k !== -1 && saved!.options[k] === lines[i]
+  }
+  savedIds.forEach((id, k) => {
+    const holder = slots.findIndex((slot) => slot.id === id)
+    if (holder !== -1 && lines[holder] === saved!.options[k]) return
+    const target = lines.findIndex((line, i) => line === saved!.options[k] && !settled(i))
+    if (target === -1) return
+    slots[target] = holder === -1 ? { id, from: -1, savedFrom: k } : { id, from: slots[holder].from }
+    if (holder !== -1) slots[holder] = { id: newOptionId(), from: -1 }
+  })
+  const out: FormQuestion = { ...q, options: lines, optionIds: slots.map((slot) => slot.id) }
   if (q.tr) {
     out.tr = Object.fromEntries(
-      Object.entries(q.tr).map(([lang, t]) => [lang, { ...t, ...(t?.options && { options: before.map((i) => (i === -1 ? '' : (t.options![i] ?? ''))) }) }]),
+      Object.entries(q.tr).map(([lang, t]) => {
+        const savedTexts = (saved?.tr as Record<string, { options?: string[] } | undefined> | undefined)?.[lang]?.options ?? []
+        const kept = (slot: (typeof slots)[number]) =>
+          slot.from !== -1 ? (t?.options?.[slot.from] ?? '') : slot.savedFrom !== undefined ? (savedTexts[slot.savedFrom] ?? '') : ''
+        return [lang, { ...t, ...(t?.options && { options: slots.map(kept) }) }]
+      }),
     )
   }
   return out

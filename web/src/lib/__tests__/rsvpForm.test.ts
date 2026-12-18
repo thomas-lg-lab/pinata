@@ -79,6 +79,30 @@ describe('withOptions', () => {
     expect(withOptions(q, ['MeatFish', 'Veggie']).optionIds).toEqual(['a', 'c'])
   })
 
+  it('gives its id back to a saved option typed again, whichever half of a cut line it is', () => {
+    const typed = withOptions(q, ['Meat', 'VeganFish', 'Veggie'], q)
+    expect(typed.optionIds).toEqual(['a', 'b', 'c'])
+    const cut = withOptions(typed, ['Meat', 'Vegan', 'Fish', 'Veggie'], q)
+    expect([cut.optionIds![0], cut.optionIds![2], cut.optionIds![3]]).toEqual(['a', 'b', 'c'])
+    expect(['a', 'b', 'c']).not.toContain(cut.optionIds![1])
+    expect(cut.tr!.en!.options).toEqual(['M', '', 'F', 'V'])
+
+    const joined = withOptions(q, ['Meat', 'FishVeggie'], q)
+    expect(withOptions(joined, ['Meat', 'Veggie'], q)).toMatchObject({ optionIds: ['a', 'c'], tr: { en: { options: ['M', 'V'] } } })
+  })
+
+  it('keeps the id and the translation of a line cut and pasted elsewhere', () => {
+    const cut = withOptions(q, ['Meat', 'Veggie'], q)
+    expect(withOptions(cut, ['Meat', 'Veggie', 'Fish'], q)).toMatchObject({ optionIds: ['a', 'c', 'b'], tr: { en: { options: ['M', 'V', 'F'] } } })
+    expect(withOptions(q, ['Veggie', 'Fish', 'Meat'], q)).toMatchObject({ optionIds: ['c', 'b', 'a'], tr: { en: { options: ['V', 'F', 'M'] } } })
+  })
+
+  it('leaves a renamed option its id when no line holds a saved text', () => {
+    expect(withOptions(q, ['Meat', 'Fishes', 'Veggie'], q).optionIds).toEqual(['a', 'b', 'c'])
+    const twice = { ...q, options: ['Fish', 'Fish', 'Veggie'] }
+    expect(withOptions(twice, ['Fish', 'Fish', 'Veggies'], q).optionIds).toEqual(['a', 'b', 'c'])
+  })
+
   it('gives ids to a question that had none', () => {
     const made = withOptions({ ...q, optionIds: undefined }, ['Meat', 'Fish', 'Veggie'])
     expect(new Set(made.optionIds).size).toBe(3)

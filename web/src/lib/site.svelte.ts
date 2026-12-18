@@ -93,7 +93,7 @@ export async function saveConfig(owned: (keyof SiteConfig)[], patch: (fresh: Sit
   const fresh = normalize(await pb.collection('site').getOne<SiteRecord>(site.record.id))
   if (changedElsewhere(owned, shown, fresh.config).length || translationsChangedElsewhere(translated, shown.tr, fresh.config.tr)) throw staleSave()
   const config = { ...fresh.config, ...patch(fresh.config) }
-  site.record = normalize(await pb.collection('site').update<SiteRecord>(site.record.id, { config }, { headers: { 'X-Site-Version': fresh.updated } }))
+  site.record = normalize(await pb.collection('site').update<SiteRecord>(site.record.id, { config }, { headers: { 'X-Site-Version': fresh.updated, 'X-Form-Option-Ids': '1' } }))
 }
 
 /** Shaped like the server's own 409, so every tab shows it through errorMessage. */

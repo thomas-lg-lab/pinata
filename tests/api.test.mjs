@@ -376,6 +376,21 @@ describe('replies', () => {
     assert.deepEqual(edited.json.answers, { qsize: 'om' })
   })
 
+  it('refuses new options from a backstage that does not move their ids, and takes them from one that does', async () => {
+    const question = { kind: 'question', id: 'qold', type: 'choice', label: 'Shirt?', options: ['S', 'M', 'L'], optionIds: ['os', 'om', 'ol'], comingOnly: false }
+    await patchConfig({ rsvp: { maybe: true, form: [question] } })
+    const save = async (headers, form) => {
+      const site = await siteRecord()
+      return api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, headers: { 'X-Site-Version': site.updated, ...headers }, body: { config: { ...site.config, rsvp: { maybe: true, form } } } })
+    }
+    const shifted = await save({}, [{ ...question, options: ['M', 'L', 'XL'] }])
+    assert.equal(shifted.status, 409, shifted.text)
+    assert.equal(shifted.json.data.config.code, 'backstage_outdated')
+    assert.deepEqual((await siteRecord()).config.rsvp.form[0].options, ['S', 'M', 'L'])
+    assert.equal((await save({}, [{ ...question, label: 'Shirt size?' }])).status, 200)
+    assert.equal((await save({ 'X-Form-Option-Ids': '1' }, [{ ...question, options: ['M', 'L', 'XL'], optionIds: ['om', 'ol', 'oxl'] }])).status, 200)
+  })
+
   it('refuses a form whose option ids are repeated or out of line with the options', async () => {
     const question = { kind: 'question', id: 'q', type: 'choice', label: 'Shirt?', options: ['S', 'M'], comingOnly: false }
     const site = await siteRecord()

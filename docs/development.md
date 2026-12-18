@@ -87,7 +87,9 @@ the Chrome already installed; `E2E_CHANNEL=msedge` picks Edge. Each spec file ha
 - **A translation sits next to what it translates.** Organizer-typed info keeps its main value, in the
   default language, and an optional `tr: { <lang>: {...} }` beside it (on the config for single
   fields, on each item for lists). Lists inside a translation (quiz answers, choice options,
-  catchphrases) line up with the main list by index; a choice answer is stored as the main option.
+  catchphrases) line up with the main list by index. A choice answer is stored as its option's id
+  (`optionIds`, in line with `options`), never as a text: an option can be renamed or translated
+  without losing its answers.
 - **Backstage tabs save only what they own.** `saveConfig(owned, patch)` merges a tab's keys into the
   config as it is on the server, and refuses the save when one of the owned keys changed there since the
   tab showed it. A new tab names its keys; a key several tabs merge field by field (`tr`) is owned by none:

@@ -130,7 +130,6 @@ export interface SiteConfig {
 export type FormBlockId = 'guests' | 'diet' | 'lodging' | 'carpool' | 'song' | 'message'
 export type QuestionType = 'text' | 'yesno' | 'choice'
 export interface FormBlock { kind: 'block'; id: FormBlockId; on: boolean }
-/** A choice answer is stored as the main option, whatever language the guest saw it in. */
 /**
  * `optionIds` lines up with `options`. A choice answer is stored as the option's id, so renaming an option, or
  * changing the main language, leaves the answers already given where they were.
