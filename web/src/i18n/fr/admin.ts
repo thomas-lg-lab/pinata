@@ -13,6 +13,12 @@ export const admin = {
   'theme.sun': 'Accent secondaire',
   'theme.plum': 'Accent foncé',
   'theme.lilac': 'Pastel',
+  'theme.error': 'Messages d’erreur (fixe)',
+  'theme.inkFaint': 'Valeur suggérée (déduite)',
+  'theme.lilac2': 'Pastel clair (déduit)',
+  'theme.lilac3': 'Pastel foncé (déduit)',
+  'theme.pinkSoft': 'Accent principal clair (déduit)',
+  'theme.sunSoft': 'Accent secondaire clair (déduit)',
 
   'common.save': 'Enregistrer',
   'common.saving': 'Enregistrement…',
@@ -435,6 +441,7 @@ export const admin = {
   'identity.contrastWarn': 'Certains textes seront difficiles à lire avec ces couleurs :',
   'identity.contrastPair': '« {text} » sur « {on} » : contraste de {ratio}:1, il faut au moins 4,5:1',
   'identity.contrastFocus': 'Contour de sélection « {text} » sur « {on} » : contraste de {ratio}:1, il faut au moins 3:1',
+  'identity.contrastConfirm': 'Certains textes seront difficiles à lire avec ces couleurs. Les enregistrer quand même ?',
 
   'texts.intro': (v: Record<string, string | number>) => `Un champ vide garde le texte du modèle de base, affiché en gris. ${v.n} texte${s(v.n)} personnalisé${s(v.n)}.`,
   'texts.search': 'Chercher un texte',

@@ -83,6 +83,8 @@
   .actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
   .sunny { background: var(--sun); font-size: 20px; }
   .home { font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  /* The plum of the global link hover is too dark on the pink screen. */
+  .home:hover { color: var(--ink); text-decoration-thickness: 3px; }
   .confetti span { position: absolute; top: -20px; width: 12px; height: 6px; border-radius: 2px; animation: drop 2.6s ease-in forwards; transform: rotate(var(--rot)); }
   @keyframes drop { to { transform: translateY(105vh) rotate(calc(var(--rot) + 400deg)); } }
 </style>

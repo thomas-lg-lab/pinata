@@ -24,38 +24,64 @@ function mix(a: string, b: string, share: number): string {
   return '#' + ca.map((v, i) => Math.round(v * share + cb[i] * (1 - share)).toString(16).padStart(2, '0')).join('')
 }
 
-/** The shades app.css derives from the theme (--ink-soft, --on-night, --night-2), with white. */
-export type Shade = keyof Theme | 'white' | 'inkSoft' | 'onNight' | 'night2'
+/**
+ * The shades app.css derives from the theme (--ink-soft, --lilac-2…), with white and the fixed error red of `.error`.
+ * The error red is checked on the ground only: on white it holds whatever the theme.
+ */
+export type Shade = keyof Theme | 'white' | 'error' | 'inkSoft' | 'inkFaint' | 'onNight' | 'night2' | 'lilac2' | 'lilac3' | 'pinkSoft' | 'sunSoft'
+
+const WHITE = '#FFFFFF'
 
 function shades(theme: Theme): Record<Shade, string> {
+  const lilac2 = mix(theme.lilac, WHITE, 0.55)
   return {
     ...theme,
-    white: '#FFFFFF',
+    white: WHITE,
+    error: '#A0003F',
     inkSoft: mix(theme.ink, theme.ground, 0.78),
+    // A suggested value shows as a placeholder in ink at 85% opacity on --lilac-2 (admin/Party.svelte).
+    inkFaint: mix(theme.ink, lilac2, 0.85),
     onNight: mix(theme.lilac, theme.plum, 0.85),
     night2: mix(theme.ink, theme.plum, 0.85),
+    lilac2,
+    lilac3: mix(theme.lilac, theme.plum, 0.7),
+    pinkSoft: mix(theme.pink, WHITE, 0.25),
+    sunSoft: mix(theme.sun, WHITE, 0.3),
   }
 }
 
 /**
  * The pairs the stylesheets draw with the theme. Text is body size (WCAG 1.4.3, 4.5:1); a focus ring needs 3:1 against
- * what surrounds it (1.4.11): plum on light surfaces, the second accent on dark ones.
+ * what surrounds it (1.4.11): plum on light surfaces, the second accent on dark ones. A pair whose text pair is already
+ * listed is left out of the focus pairs: 4.5:1 covers 3:1.
  */
 const PAIRS: { use: 'text' | 'focus'; fg: Shade; on: Shade }[] = [
   { use: 'text', fg: 'ink', on: 'ground' },
   { use: 'text', fg: 'ink', on: 'white' },
   { use: 'text', fg: 'ink', on: 'lilac' },
+  { use: 'text', fg: 'ink', on: 'lilac2' },
+  { use: 'text', fg: 'ink', on: 'lilac3' },
   { use: 'text', fg: 'ink', on: 'pink' },
+  { use: 'text', fg: 'ink', on: 'pinkSoft' },
   { use: 'text', fg: 'ink', on: 'sun' },
+  { use: 'text', fg: 'ink', on: 'sunSoft' },
+  { use: 'text', fg: 'inkFaint', on: 'lilac2' },
   { use: 'text', fg: 'white', on: 'ink' },
   { use: 'text', fg: 'white', on: 'night2' },
   { use: 'text', fg: 'plum', on: 'ground' },
   { use: 'text', fg: 'plum', on: 'white' },
+  { use: 'text', fg: 'plum', on: 'lilac2' },
   { use: 'text', fg: 'inkSoft', on: 'ground' },
   { use: 'text', fg: 'inkSoft', on: 'white' },
+  { use: 'text', fg: 'inkSoft', on: 'lilac2' },
+  { use: 'text', fg: 'inkSoft', on: 'sunSoft' },
   { use: 'text', fg: 'onNight', on: 'ink' },
+  { use: 'text', fg: 'sun', on: 'ink' },
+  { use: 'text', fg: 'error', on: 'ground' },
   { use: 'focus', fg: 'plum', on: 'lilac' },
-  { use: 'focus', fg: 'sun', on: 'ink' },
+  { use: 'focus', fg: 'plum', on: 'pink' },
+  { use: 'focus', fg: 'plum', on: 'sun' },
+  { use: 'focus', fg: 'plum', on: 'sunSoft' },
   { use: 'focus', fg: 'sun', on: 'night2' },
 ]
 

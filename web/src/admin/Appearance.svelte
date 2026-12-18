@@ -63,6 +63,8 @@
 
   function save() {
     const newCode = code.trim()
+    const themeChanged = JSON.stringify($state.snapshot(theme)) !== JSON.stringify(JSON.parse(baseline).theme)
+    if (themeChanged && issues.length && !confirm(a('identity.contrastConfirm'))) return
     if (newCode === '' && savedCode !== '' && !confirm(a('access.removeConfirm'))) return
     error = ''
     if (!accessId && newCode !== savedCode) return saving.refuse(a('access.unavailable'))

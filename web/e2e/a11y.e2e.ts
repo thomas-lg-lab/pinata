@@ -46,6 +46,22 @@ test.describe('guest pages', () => {
     await expectNoViolation(page)
   })
 
+  test('the confirmation\'s link, hovered on the pink screen, stays in the text color', async ({ page, party }) => {
+    const token = await party.addReply({ firstName: 'Lin', presence: 'yes' })
+    await page.goto(`/#/thanks/${token}`)
+    const home = page.getByRole('link', { name: 'Back to home' })
+    await home.hover()
+    await expect(home).toHaveCSS('color', 'rgb(27, 16, 51)')
+  })
+
+  test('a selected language still shows in forced colors', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    await page.goto('/#/')
+    // Forced colors paint both backgrounds as the white of the bar, transparent or not: the text color tells them apart.
+    const text = (name: RegExp) => page.getByRole('button', { name }).evaluate((b) => getComputedStyle(b).color)
+    expect(await text(/^EN/)).not.toBe(await text(/^FR/))
+  })
+
   test('an enlarged photo', async ({ page }) => {
     await page.goto('/#/gallery')
     await page.getByRole('button', { name: 'Enlarge: At the beach' }).click()
