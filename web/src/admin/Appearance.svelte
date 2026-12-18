@@ -102,7 +102,7 @@
     error = ''
     try {
       const keepTransparency = kind !== 'hero'
-      const image = await shrinkImage(file, kind === 'hero' ? 1600 : 600, keepTransparency ? 'image/png' : 'image/webp')
+      const image = await shrinkImage(file, kind === 'hero' ? 1600 : 600, keepTransparency ? 'image/png' : 'image/jpeg')
       const data = new FormData()
       data.append(kind, image)
       await saveSite(data)
