@@ -69,6 +69,15 @@ before(async () => {
   server = await startServer({
     env: { OIDC_ISSUER: provider.issuer, OIDC_CLIENT_ID: CLIENT.id, OIDC_CLIENT_SECRET: CLIENT.secret, ORGANIZER_EMAILS: '', ORGANIZER_EMAILS_FILE: emailsFile },
   })
+  // The party's limit of 10 logins a minute would turn this file's logins into 429s, which say nothing about the list.
+  const settings = await (await fetch(`${server.base}/api/settings`, { headers: { Authorization: server.token } })).json()
+  const rules = settings.rateLimits.rules.map((rule) => (rule.label === '*:auth' ? { ...rule, maxRequests: 1000 } : rule))
+  const saved = await fetch(`${server.base}/api/settings`, {
+    method: 'PATCH',
+    headers: { Authorization: server.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rateLimits: { ...settings.rateLimits, rules } }),
+  })
+  assert.equal(saved.status, 200, await saved.text())
 })
 after(async () => {
   await cleanUp()
@@ -112,17 +121,18 @@ describe('organizer login through OIDC', () => {
     assert.equal(await organizers(), before)
   })
 
-  // PocketBase drops the email of a user whose provider does not say it is verified (tools/auth/oidc.go): an address on
-  // the list proves nothing until the provider vouches for it.
-  for (const [what, verified] of [['false', false], ['the text "false"', 'false'], ['missing', undefined]]) {
-    it(`turns away an address on the list whose email_verified is ${what}`, async () => {
-      const email = `unverified-${String(verified)}@example.test`
-      writeFileSync(emailsFile, `${listed}\n${email}\n`)
+  // PocketBase drops the email of a user whose provider does not say it is verified (tools/auth/oidc.go, read with
+  // cast.ToBool, so the text "true" vouches too): an address on the list proves nothing until the provider vouches for it.
+  const claims = [['false', false, 403], ['the text "false"', 'false', 403], ['missing', undefined, 403], ['the text "true"', 'true', 200], ['true', true, 200]]
+  for (const [i, [what, verified, status]] of claims.entries()) {
+    it(`${status === 200 ? 'lets in' : 'turns away'} an address on the list whose email_verified is ${what}`, async () => {
+      const email = `verified-${i}@example.test`
+      writeFileSync(emailsFile, `${listed},${email}\n`)
       try {
         const before = await organizers()
         const res = await login(person(email, { email_verified: verified }))
-        assert.equal(res.status, 403, JSON.stringify(res.json))
-        assert.equal(await organizers(), before)
+        assert.equal(res.status, status, JSON.stringify(res.json))
+        assert.equal(await organizers(), before + (status === 200 ? 1 : 0))
       } finally {
         writeFileSync(emailsFile, `${listed}\n`)
       }
@@ -132,6 +142,12 @@ describe('organizer login through OIDC', () => {
   it('turns away an organizer already signed up once the provider stops vouching for their email', async () => {
     assert.equal((await login(person(listed))).status, 200)
     const res = await login(person(listed, { email_verified: false }))
+    assert.equal(res.status, 403, JSON.stringify(res.json))
+  })
+
+  it('turns away an organizer whose provider now gives them an address off the list, though their account is linked', async () => {
+    assert.equal((await login(person(listed))).status, 200)
+    const res = await login({ ...person(listed), email: 'moved@example.test' })
     assert.equal(res.status, 403, JSON.stringify(res.json))
   })
 

@@ -147,7 +147,7 @@ async function oldParty(dataDir, schema) {
   return state
 }
 
-async function assertUpgraded(server, before, schema) {
+async function assertUpgraded(t, server, before, schema) {
   const { call, all } = clientOf(server)
   const hasAnswers = schema >= '1797600000'
   const replies = await all('rsvps')
@@ -206,6 +206,8 @@ async function assertUpgraded(server, before, schema) {
   if (siteExpected) {
     // Behind a code the share preview shows the entry screen's title: a link preview never holds the cookie.
     assert.match((await call('GET', '/', guest)).text, code ? /<title>Une fête se prépare<\/title>/ : /<title>Les 30 ans de Mia<\/title>/)
+  } else {
+    t.diagnostic('share page not checked: web/ is not built')
   }
   return { replies, config, photos, scores }
 }
@@ -214,11 +216,11 @@ describe('a party made by an earlier version', () => {
   // The first schema, and the one of the first commit of this repository: every later migration that rewrites data
   // (eras, info items, English ids, option ids, the published flag, the rate limits) runs on it.
   for (const schema of ['1797000000_init.js', '1797900000_organizers_sso_signup.js']) {
-    it(`keeps its replies, photos, scores and texts through every later migration, from ${schema}`, async () => {
+    it(`keeps its replies, photos, scores and texts through every later migration, from ${schema}`, async (t) => {
       const dataDir = tempDir()
       const before = await oldParty(dataDir, schema)
       const server = await startServer({ dataDir })
-      await assertUpgraded(server, before, schema)
+      await assertUpgraded(t, server, before, schema)
     })
   }
 
