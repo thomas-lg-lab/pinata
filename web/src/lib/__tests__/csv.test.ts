@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvCell, formulaSafe, toCsv } from '../csv'
+import { csvCell, csvFileName, formulaSafe, toCsv } from '../csv'
 
 describe('csvCell', () => {
   it('keeps phone numbers and plain values as typed', () => {
@@ -34,8 +34,35 @@ describe('csvCell', () => {
 })
 
 describe('toCsv', () => {
-  it('starts with a BOM and joins rows with CRLF', () => {
-    expect(toCsv([['a', 'b'], [1, 2]])).toBe('﻿a;b\r\n1;2')
+  const bytes = (text: string) => [...new TextEncoder().encode(text)]
+  const rows = [['Prénom', 'Réponse', 'Répondu le'], ['Zoé', 'Oui', '19/12/2026 14:30'], ['Inès; Léo', 'Non, hélas', '']]
+
+  it('separates French cells with semicolons, as a French Excel splits them, after a UTF-8 byte order mark', () => {
+    const csv = toCsv(rows, 'fr')
+    expect(bytes(csv).slice(0, 3)).toEqual([0xef, 0xbb, 0xbf])
+    expect(bytes(csv).slice(3)).toEqual(bytes('Prénom;Réponse;Répondu le\r\nZoé;Oui;19/12/2026 14:30\r\n"Inès; Léo";"Non, hélas";'))
+  })
+
+  it('separates English cells with commas, after the same byte order mark', () => {
+    const csv = toCsv(rows, 'en')
+    expect(bytes(csv).slice(0, 3)).toEqual([0xef, 0xbb, 0xbf])
+    expect(csv.slice(1)).toBe('Prénom,Réponse,Répondu le\r\nZoé,Oui,19/12/2026 14:30\r\n"Inès; Léo","Non, hélas",')
+  })
+
+  it('keeps the formula protection in the file', () => {
+    expect(toCsv([['=1+1', '-M-']], 'fr')).toBe("\ufeff'=1+1;'-M-")
+  })
+})
+
+describe('csvFileName', () => {
+  it('keeps the accents and the letters of any script of the name', () => {
+    expect(csvFileName('réponses', 'Zoé30', 'fr')).toBe('réponses-zoé30.csv')
+    expect(csvFileName('replies', 'Ève & Noé 40', 'en')).toBe('replies-ève-noé-40.csv')
+    expect(csvFileName('replies', '美咲30', 'en')).toBe('replies-美咲30.csv')
+  })
+
+  it('falls back to the prefix alone when nothing of the name is left', () => {
+    expect(csvFileName('replies', ' !? ', 'en')).toBe('replies.csv')
   })
 })
 
