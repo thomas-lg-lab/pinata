@@ -1,4 +1,5 @@
-import { PHOTO, expect, test } from './fixtures'
+import type { Page } from '@playwright/test'
+import { PHOTO, expect, test, type Party } from './fixtures'
 
 test.describe('logging in', () => {
   test.use({ as: 'stranger' })
@@ -166,6 +167,87 @@ test.describe('as an organizer', () => {
     await page.getByRole('button', { name: 'Back to the default colors' }).click()
     await save.click()
     await expect.poll(ink).toBe(saved)
+  })
+
+  test('saves nothing when either question before saving is refused, and closes the site without a code', async ({ page, party }) => {
+    const ink = async () => ((await party.list('site'))[0].config as { theme: { ink: string } }).theme.ink
+    const access = async () => (await party.list('access'))[0] as { code: string; published: boolean }
+    const savedInk = await ink()
+    const asked: string[] = []
+    let answers: boolean[] = []
+    page.on('dialog', (dialog) => {
+      asked.push(dialog.message())
+      void (answers.shift() ? dialog.accept() : dialog.dismiss())
+    })
+    const contrast = 'Some text will be hard to read with these colors. Save them anyway?'
+    const removal = 'Without a code, anyone with the link can open the site. Continue?'
+
+    await page.goto('/#/backstage/appearance')
+    const save = page.getByRole('button', { name: /^Save/ }).first()
+    const code = page.getByRole('textbox', { name: 'Code', exact: true })
+    await expect(code).toHaveValue(party.code)
+    await page.getByLabel('Text and outlines').fill('#bbbbbb')
+    await code.fill('')
+
+    answers = [false]
+    await save.click()
+    expect(asked.splice(0)).toEqual([contrast])
+
+    answers = [true, false]
+    await save.click()
+    expect(asked.splice(0)).toEqual([contrast, removal])
+    expect(await ink()).toBe(savedInk)
+    expect(await access()).toMatchObject({ code: party.code, published: true })
+    expect((await save.textContent())?.trim()).toBe('Save')
+
+    answers = [false]
+    await page.getByRole('link', { name: 'Replies' }).first().click()
+    expect(asked.splice(0)).toEqual(['You have unsaved changes. Leave anyway? They will be lost.'])
+    await expect(page.getByRole('heading', { name: 'Look and access', level: 1 })).toBeVisible()
+
+    // Answered here: a new code on the server gives it a new salt, which would sign out the guest of the later tests.
+    let sent: unknown
+    await page.route('**/api/collections/access/records/*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue()
+      sent = route.request().postDataJSON()
+      await route.fulfill({ json: { ...(await access()), code: '', published: false } })
+    })
+    try {
+      await page.getByRole('checkbox', { name: 'Site open to guests' }).uncheck()
+      answers = [true]
+      await save.click()
+      await expect(save).toHaveText('Saved ✓')
+      expect(asked.splice(0)).toEqual([contrast])
+      expect(sent).toEqual({ code: '', published: false })
+      await expect(page.getByText('Saved. The site stays closed to guests until you open it.')).toBeVisible()
+      expect(await ink()).toBe('#bbbbbb')
+    } finally {
+      await page.unroute('**/api/collections/access/records/*')
+      await page.reload()
+      await page.getByRole('button', { name: 'Back to the default colors' }).click()
+      await save.click()
+      await expect.poll(ink).toBe(savedInk)
+    }
+  })
+
+  test('keeps a refused code and the closed box on screen, unsaved, once the rest is saved', async ({ page, party }) => {
+    await page.goto('/#/backstage/appearance')
+    const save = page.getByRole('button', { name: /^Save/ }).first()
+    const code = page.getByRole('textbox', { name: 'Code', exact: true })
+    const open = page.getByRole('checkbox', { name: 'Site open to guests' })
+    await expect(code).toHaveValue(party.code)
+    await code.fill('abc')
+    await open.uncheck()
+    await save.click()
+    await expect(page.getByRole('alert').and(page.locator(':not(.notice)'))).toHaveText('The code needs at least 6 characters, not counting spaces.')
+    expect((await save.textContent())?.trim()).toBe('Save')
+    expect((await party.list('access'))[0]).toMatchObject({ code: party.code, published: true })
+    await expect(code).toHaveValue('abc')
+    await expect(open).not.toBeChecked()
+
+    page.once('dialog', (dialog) => void dialog.dismiss())
+    await page.getByRole('link', { name: 'Replies' }).first().click()
+    await expect(page.getByRole('heading', { name: 'Look and access', level: 1 })).toBeVisible()
   })
 
   test('announces the backstage in the organizer\'s language, not the party\'s', async ({ page }) => {
@@ -361,6 +443,96 @@ test.describe('as an organizer', () => {
   })
 })
 
+test.describe('status regions', () => {
+  test.use({ as: 'organizer', permissions: ['clipboard-read', 'clipboard-write'] })
+
+  // A region added with its text already in it is not announced: it has to be in the page, empty, before the action.
+  test('announces the copied invitation in a region that was already there', async ({ page }) => {
+    await page.goto('/#/backstage/checklist')
+    const status = page.locator('.share').getByRole('status')
+    await expect(status).toHaveCount(1)
+    await expect(status).toHaveText('')
+    await page.getByRole('button', { name: 'Copy the message' }).click()
+    await expect(status).toHaveText('Message copied.')
+  })
+
+  test('announces the copied contacts in a region that was already there', async ({ page }) => {
+    await page.goto('/#/backstage/replies')
+    const status = page.locator('.actions').getByRole('status')
+    await expect(status).toHaveCount(1)
+    await expect(status).toHaveText('')
+    await page.getByRole('button', { name: 'Copy the “maybe” contacts' }).click()
+    await expect(status).toHaveText('Copied')
+  })
+
+  test('announces an upload in a region that was already there, and lists each file it refused', async ({ page }) => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/collections/photos/records', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      await held
+      await route.fulfill({ status: 400, json: { status: 400, message: 'Failed to create record.', data: { image: { code: 'too_big', message: 'This photo is too big.' } } } })
+    })
+    await page.goto('/#/backstage/photos')
+    const status = page.locator('section', { has: page.getByText('Choose photos') }).getByRole('status')
+    await expect(status).toHaveCount(1)
+    await expect(status).toHaveText('')
+
+    await page.locator('input[type=file][multiple]').setInputFiles([PHOTO, { ...PHOTO, name: 'second.png' }])
+    await expect(status).toHaveText('Uploading 2 photos…')
+    release()
+    await expect(page.getByRole('alert').getByRole('listitem')).toHaveText(['photo.png: This photo is too big.', 'second.png: This photo is too big.'])
+    await expect(status).toHaveText('')
+  })
+})
+
+test.describe('the photos tab', () => {
+  test.use({ as: 'organizer' })
+
+  const photo = (page: Page, caption: string) => page.locator('article').filter({ has: page.getByRole('img', { name: caption, exact: true }) })
+  async function remove(page: Page, party: Party, captions: string[]) {
+    const { token } = JSON.parse(party.backstage.origins[0].localStorage[0].value) as { token: string }
+    for (const p of await party.list('photos')) {
+      if (captions.includes(String(p.caption))) await page.request.delete(`/api/collections/photos/records/${String(p.id)}`, { headers: { Authorization: token } })
+    }
+  }
+
+  test('applies the era suggested from the year', async ({ page, party }) => {
+    await party.addPhoto({ caption: 'Suggested', status: 'approved', year: '2005' })
+    try {
+      await page.goto('/#/backstage/photos')
+      const card = photo(page, 'Suggested')
+      const suggested = await card.getByRole('combobox', { name: /Era/ }).inputValue()
+      expect(suggested).not.toBe('')
+      await card.getByRole('button', { name: 'Apply', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveCount(0)
+      expect((await party.list('photos')).find((p) => p.caption === 'Suggested')).toMatchObject({ era: suggested })
+    } finally {
+      await remove(page, party, ['Suggested'])
+    }
+  })
+
+  test('stops a reorder at the first refusal instead of sending the rest', async ({ page, party }) => {
+    const captions = ['First', 'Second', 'Third']
+    for (const caption of captions) await party.addPhoto({ caption, status: 'approved', era: '' })
+    try {
+      let sent = 0
+      await page.route('**/api/collections/photos/records/*', (route) => {
+        if (route.request().method() !== 'PATCH') return route.continue()
+        sent++
+        return sent === 2 ? route.fulfill({ status: 429, json: { status: 429, message: 'Too many requests.', data: {} } }) : route.continue()
+      })
+      await page.goto('/#/backstage/photos')
+      await photo(page, 'First').getByRole('button', { name: 'Show later in the gallery' }).click()
+      await expect(page.getByRole('alert').and(page.locator(':not(.notice)'))).toBeVisible()
+      await expect(photo(page, 'First').getByRole('button', { name: 'Show later in the gallery' })).toBeEnabled()
+      expect(sent).toBe(2)
+    } finally {
+      await remove(page, party, captions)
+    }
+  })
+})
+
 test.describe('saving with a missing field', () => {
   test.use({ as: 'organizer' })
 
@@ -403,6 +575,22 @@ test.describe('saving with a missing field', () => {
     await page.getByRole('textbox', { name: 'Question', exact: true }).last().fill('')
     await page.getByRole('button', { name: 'Save', exact: true }).first().click()
     await expect(page.getByRole('textbox', { name: 'Question', exact: true }).last()).toBeFocused()
+    await expect(pageAlert).toHaveCount(0)
+  })
+
+  test('takes down the error of an earlier save of the eras, which is no longer what stops this one', async ({ page }) => {
+    await page.route('**/api/collections/site/records/**', (route) => (route.request().method() === 'PATCH' ? route.abort() : route.continue()))
+    await page.goto('/#/backstage/photos')
+    await page.getByRole('button', { name: 'Add an era' }).click()
+    const title = page.getByRole('textbox', { name: 'Era title', exact: true }).last()
+    await title.fill('Teenage years')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    const pageAlert = page.getByRole('alert').and(page.locator(':not(.notice)'))
+    await expect(pageAlert).toHaveCount(1)
+
+    await title.fill('')
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(title).toBeFocused()
     await expect(pageAlert).toHaveCount(0)
   })
 })
