@@ -63,15 +63,16 @@ routerAdd('POST', '/api/party/access', (e) => {
   if ((store.get('pinata.gateFailures') || 0) >= max) {
     throw new TooManyRequestsError(message(e.app, 'tooManyAttempts', e))
   }
-  const { WRONG_CODE_RULE, spend, usedUp } = require(`${__hooks}/lib/limits.js`)
+  const { WRONG_CODE_RULE, refund, spend } = require(`${__hooks}/lib/limits.js`)
   const address = e.realIP()
-  if (usedUp(e, address, WRONG_CODE_RULE)) {
+  // Counted before the comparison and given back by a right code: counting only after a miss let guesses sent all at
+  // once be compared before the first of them was counted.
+  if (!spend(e, address, WRONG_CODE_RULE)) {
     throw new TooManyRequestsError(message(e.app, 'tooManyAttempts', e))
   }
   const expected = normalizeCode(record.getString('code'))
   const given = normalizeCode(e.requestInfo().body.code)
   if (given === '' || !$security.equal(given, expected)) {
-    spend(e, address, WRONG_CODE_RULE)
     const failures = (store.get('pinata.gateFailures') || 0) + 1
     store.set('pinata.gateFailures', failures)
     if (failures === max) {
@@ -80,6 +81,7 @@ routerAdd('POST', '/api/party/access', (e) => {
     }
     throw new BadRequestError(message(e.app, 'wrongCode', e), { code: new ValidationError('invalid', message(e.app, 'wrongCode', e)) })
   }
+  refund(e, address, WRONG_CODE_RULE)
   grantAccess(e, record)
   return e.json(200, { granted: true })
 })

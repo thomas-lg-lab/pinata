@@ -29,6 +29,12 @@ routerUse((e) => {
   }
   headers.set('X-Frame-Options', 'SAMEORIGIN')
   headers.set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
+  // The site's pages are #/ routes and the server answers 404 for a missing file. A page typed without its hash
+  // (party.example/backstage) is sent to the route it names rather than to a bare 404; a path with an extension is
+  // a file and keeps its 404.
+  if (e.request.method === 'GET' && path !== '/' && path !== '/healthz' && path.indexOf('/api/') !== 0 && path.split('/').pop().indexOf('.') === -1) {
+    return e.redirect(302, '/#' + path.replace(/\/+$/, ''))
+  }
   if (path.indexOf('/assets/') === 0) {
     // Vite names every file under /assets/ after a hash of its content, so a new build is a new name and a browser
     // may keep these for good; the other files (favicon, robots.txt) keep asking each time.

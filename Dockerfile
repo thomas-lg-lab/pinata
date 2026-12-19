@@ -35,10 +35,8 @@ COPY pb/pb_migrations /pb/pb_migrations
 COPY pb/pb_hooks /pb/pb_hooks
 COPY --from=web /src/pb/pb_public /pb/pb_public
 COPY --from=web /src/pb/pb_hooks/lib/i18n.js /pb/pb_hooks/lib/i18n.js
+COPY --chmod=755 pb/entrypoint.sh /usr/local/bin/pinata-entrypoint
 ENV TZ=Europe/Paris
-# Below the 1 GB that compose.yaml gives the container, so Go collects garbage harder before the limit kills it: a
-# burst of guests leaves many throwaway JS runtimes behind (see --hooksPool). Lower it with a lower memory limit.
-ENV GOMEMLIMIT=700MiB
 # 8080, /data and /healthz are the lab cluster's runtime contract (thomas-lg-lab/gitops-lab); a plain Docker host
 # runs the same image unchanged. 99:100 is Unraid's nobody:users; the lab runs it as its own uid anyway.
 USER 99:100
@@ -55,5 +53,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15m CMD wget -qO- http://
 # pb_hooks/static.pb.js serves these files in PocketBase's place and repeats that choice.
 # --hooksPool=100: every request runs the JS middleware of pb_hooks/guard.pb.js, and past the pool (15 by default) each
 # one builds a runtime of its own. 300 phones opening the gallery at once peaked at 1.8 GB with 15, and at 760 MB with
-# 100 and the GOMEMLIMIT above; the 100 cost about 25 MB at start.
+# 100 and the GOMEMLIMIT that pb/entrypoint.sh sets (about 720 MiB under compose.yaml's 1 GB); the 100 cost about 25 MB
+# at start.
+ENTRYPOINT ["/usr/local/bin/pinata-entrypoint"]
 CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false", "--indexFallback=false", "--hooksPool=100"]

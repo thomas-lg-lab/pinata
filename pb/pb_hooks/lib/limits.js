@@ -94,10 +94,17 @@ function spend(e, device, rule) {
   return allowed
 }
 
-/** Whether this id has used up the rule, without counting the request. */
-function usedUp(e, id, rule) {
-  const [until, count] = String(e.app.store().get(PREFIX + rule.name + ':' + id) || '0:0').split(':').map(Number)
-  return until > Date.now() && count >= rule.max
+function refund(e, id, rule) {
+  const store = e.app.store()
+  const key = PREFIX + rule.name + ':' + id
+  // spend() lets a request through uncounted past MAX_COUNTERS: there is nothing to give back then.
+  if (!store.has(key)) {
+    return
+  }
+  store.setFunc(key, (old) => {
+    const [until, count] = String(old || '0:0').split(':').map(Number)
+    return until > Date.now() && count > 0 ? until + ':' + (count - 1) : String(old || '0:0')
+  })
 }
 
 /** Called by the middleware of guard.pb.js once a request is past the access code. */
@@ -118,4 +125,4 @@ function limitRequest(e) {
   }
 }
 
-module.exports = { CREATE_RULES, WRONG_CODE_RULE, deviceOf, limitRequest, pathRule, spend, usedUp }
+module.exports = { CREATE_RULES, WRONG_CODE_RULE, deviceOf, limitRequest, pathRule, refund, spend }

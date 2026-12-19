@@ -85,10 +85,12 @@ They also cap the container at 1 GB of memory and 2 CPUs. These are estimates, n
 runaway from taking the host down and leave a party of a few hundred guests room to spare. The memory covers the
 `/tmp` above, which counts against it (up to 256 MB of uploads in transit), and the thumbnails PocketBase makes
 from photos, a few at a time and each tens of MB while it is decoded. If the container log or `docker inspect`
-shows it was killed for memory (`OOMKilled`), raise the memory. The image sets `GOMEMLIMIT=700MiB` to match
-the 1 GB: with another limit, set it to about 70% of that limit.
+shows it was killed for memory (`OOMKilled`), raise the memory. At start, the image sets `GOMEMLIMIT` to 70% of
+the container's memory limit (about 720 MiB for the 1 GB), so that Go frees memory before the limit is reached; a
+`GOMEMLIMIT` you set yourself wins.
 
-If you start it with a command of your own (a Kubernetes `args:`, a custom Docker command), keep the
+If you start it with a command of your own (a Kubernetes `args:`, a custom Docker command), keep the image's
+entrypoint, which sets `GOMEMLIMIT` (a Kubernetes `command:` replaces it), and the
 flags of the image's `CMD`: `--automigrate=false` and `--indexFallback=false` are part of how it works, and
 `--hooksPool=100` keeps a burst of guests within the memory limit.
 

@@ -97,6 +97,8 @@ describe('wrong environment variables', () => {
     assert.deepEqual(guesses, [...Array(10).fill(400), 429])
     assert.equal(await enter('203.0.113.1', 'Confetti 42'), 429, 'the address waits, right code included')
     assert.equal(await enter('203.0.113.2', 'Confetti 42'), 200, 'another address is not held back')
+    const burst = await Promise.all(Array.from({ length: 40 }, () => enter('203.0.113.3', 'wrong guess')))
+    assert.equal(burst.filter((status) => status === 400).length, 10, 'guesses sent all at once are counted too')
   })
 
   it('says so when requests come through a proxy that TRUSTED_IP_HEADER does not name', async () => {
