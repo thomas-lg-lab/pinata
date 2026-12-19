@@ -7,7 +7,9 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { LANGS as SOURCE, SERVER_TEXT_KEYS } from '../server'
-import { LOCALE_IDS } from '../locales'
+import { LOCALE_IDS, PRONOUN_INDEX } from '../locales'
+import { fillTemplate } from '../fill'
+import { templateVars } from '../vars'
 
 const web = fileURLToPath(new URL('../../..', import.meta.url))
 const out = mkdtempSync(join(tmpdir(), 'pinata-i18n-'))
@@ -60,10 +62,28 @@ describe('the generated server texts', () => {
   it('agree a counted word with the age without Intl, in each language', () => {
     const baby = { ...party, person: { ...party.person, age: 1 } }
     expect(texts.text(baby, 'share.title', 'fr')).toBe('Mia a 1 an')
-    expect(texts.text(baby, 'calendar.summary', 'fr')).toBe('Le 1 an de Mia')
+    expect(texts.text(baby, 'calendar.summary', 'fr')).toBe('Le premier anniversaire de Mia')
     expect(texts.text(party, 'calendar.summary', 'fr')).toBe('Les 31 ans de Mia')
     expect(texts.text(baby, 'mail.subject', 'en')).toBe('Your reply for Mia’s 1st birthday')
     expect(texts.text({ ...baby, texts: { en: { 'gate.title': '{age} {age:year|years}' } } }, 'gate.title', 'en')).toBe('1 year')
+  })
+})
+
+describe('the server and the site', () => {
+  const people = [0, 1, 2].flatMap((age) => ['Mia', 'Inès'].map((name) => ({ name, age, pronoun: 'they' as const, birthYear: 1996 })))
+
+  it.each(LOCALE_IDS)('fill every server text the way the site does (%s)', (lang) => {
+    for (const person of people) {
+      for (const key of SERVER_TEXT_KEYS) {
+        const site = fillTemplate(SOURCE[lang].texts[key], templateVars(person, lang), PRONOUN_INDEX[person.pronoun], lang)
+        expect(texts.text({ ...party, person }, key, lang), `${key} ${person.name} ${person.age}`).toBe(site)
+      }
+    }
+  })
+
+  it('fill a text the organizers left in the other language with its own variables, as the site does', () => {
+    expect(texts.text({ ...party, texts: { en: { 'gate.title': 'Bienvenue chez {prenom}' } } }, 'gate.title', 'en')).toBe('Bienvenue chez Mia')
+    expect(texts.text({ ...party, texts: { fr: { 'gate.title': 'Welcome to {name}’s party' } } }, 'gate.title', 'fr')).toBe('Welcome to Mia’s party')
   })
 })
 
