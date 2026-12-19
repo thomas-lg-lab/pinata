@@ -112,7 +112,15 @@ and set the repository to a pinned version (`ghcr.io/thomas-lg-lab/pinata:1.2.3`
 The container listens on port 8080 and answers `/healthz`, without the access code: 200, or 503 when the server's generated texts
 (`pb_hooks/lib/i18n.js`) are missing, which fails every page. Docker uses it as
 a healthcheck; podman ignores `HEALTHCHECK` in the default OCI format. A start that backs up before migrating (see
-[Upgrades](#upgrades)) listens only once the backup is written: give a liveness probe enough delay for it.
+[Upgrades](#upgrades)) listens only once the backup is written, so the healthcheck has a **15-minute start period**:
+until the first success, failures do not mark the container unhealthy. An ordinary start answers within seconds and
+ends that period at once. Docker never restarts an unhealthy container by itself, but a watcher such as autoheal does,
+and without the start period it would cut the backup and start it again, in a loop. 15 minutes covers a backup of
+about 10 GB on a NAS: PocketBase zips the whole volume (fast compression, which photos barely shrink) then copies the
+zip, so 5 GB of photos means some 20 GB read and written, three to seven minutes on hard disks. A larger volume or a
+slower disk needs more: lengthen it with `healthcheck: start_period: 30m` under the service in `compose.yaml`
+(`--health-start-period 30m` with `docker run`), and give a Kubernetes liveness probe the same delay through a
+startup probe.
 
 A new install is **closed to guests**: whoever opens the link sees a "Coming soon" page, code or not, and nothing
 of the placeholder party behind it. Organizers open it from the backstage once the party is ready (see

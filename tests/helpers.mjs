@@ -13,8 +13,8 @@ export const admin = { email: 'admin@example.test', password: 'not-a-real-passwo
 const cleanup = []
 
 /** Call from the test file's after(): stops the servers and removes the folders made by this module. */
-export function cleanUp() {
-  for (const step of cleanup.splice(0).reverse()) step()
+export async function cleanUp() {
+  for (const step of cleanup.splice(0).reverse()) await step()
 }
 
 export function freePort() {
@@ -45,7 +45,14 @@ export async function startServer({ dataDir = tempDir(), hooksDir = join(root, '
   const server = spawn(bin, ['serve', '--http', base.slice(7), '--publicDir', join(root, 'pb', 'pb_public'), '--indexFallback=false', '--hooksWatch=false', '--automigrate=false', ...dirs], { env: fullEnv, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (output += chunk))
-  cleanup.push(() => server.kill())
+  // PocketBase still writes to its folder for a few ms after SIGTERM: a server or a migrate command started on the same
+  // folder before it exits shares the database with it.
+  const exited = new Promise((done) => server.once('exit', done))
+  const stop = () => {
+    server.kill()
+    return exited
+  }
+  cleanup.push(stop)
   let up = false
   for (let i = 0; i < 100 && !up; i++) {
     try {
@@ -60,7 +67,7 @@ export async function startServer({ dataDir = tempDir(), hooksDir = join(root, '
     body: JSON.stringify({ identity: admin.email, password: admin.password }),
   })
   const token = auth.ok ? (await auth.json()).token : null
-  return { base, token, output: () => output, stop: () => server.kill() }
+  return { base, token, output: () => output, stop }
 }
 
 /** A new install is closed to guests: tests that play a guest open it, as an organizer would. */

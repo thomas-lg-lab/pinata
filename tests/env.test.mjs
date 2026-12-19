@@ -10,7 +10,7 @@ after(cleanUp)
 async function startWith(env, dataDir) {
   const server = await startServer({ env, dataDir })
   const settings = await (await fetch(server.base + '/api/settings', { headers: { Authorization: server.token } })).json()
-  server.stop()
+  await server.stop()
   return { settings, log: server.output() }
 }
 

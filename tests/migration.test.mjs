@@ -51,7 +51,7 @@ describe('option ids', () => {
     }
     const stored = await state(server)
     assert.deepEqual(stored.answers, ['Petit', 'Moyen', 'Moyen'])
-    server.stop()
+    await server.stop()
 
     server = await startServer({ dataDir, migrationsDir: withIds })
     const applied = await state(server)
@@ -60,7 +60,7 @@ describe('option ids', () => {
     assert.deepEqual(applied.form[0].options, ['Petit', 'Moyen'])
     assert.deepEqual(applied.answers, [ids[0], ids[1], ids[1]])
     assert.deepEqual(applied.updated, stored.updated, 'a reply keeps the date of its last change')
-    server.stop()
+    await server.stop()
 
     migrate(dataDir, withIds, 'down', '1')
     server = await startServer({ dataDir, migrationsDir: before })
@@ -68,7 +68,7 @@ describe('option ids', () => {
     assert.equal(reverted.form[0].optionIds, undefined)
     assert.deepEqual(reverted.answers, ['Petit', 'Moyen', 'Moyen'])
     assert.deepEqual(reverted.updated, stored.updated)
-    server.stop()
+    await server.stop()
 
     server = await startServer({ dataDir, migrationsDir: withIds })
     const again = await state(server)

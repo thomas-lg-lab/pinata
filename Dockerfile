@@ -42,7 +42,9 @@ USER 99:100
 WORKDIR /pb
 VOLUME /data
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+# A start with migrations to apply backs up all of /data before it listens (docs/deploy.md, Upgrades): without a start
+# period, a watcher such as autoheal would restart it mid-backup, over and over.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15m CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
 # --automigrate=false: otherwise a collection edited in the admin UI makes PocketBase write a migration file into
 # the image, which fails on a read-only filesystem and is lost with the container anyway.
 # --indexFallback=false: every route of the site is a #/ hash, so a missing path is a real 404. With the fallback, a
