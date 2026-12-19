@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, PHONE, PHOTO, test } from './fixtures'
+import { expect, PHONE, PHONE_PHOTO, PHOTO, test } from './fixtures'
 
 test.use({ viewport: PHONE })
 
@@ -121,6 +121,21 @@ test('sends a photo, which waits for review', async ({ page, party }) => {
   await page.reload()
   await expect(page.getByText('Photos are coming soon.')).toBeVisible()
   await expect(page.getByText('At the beach')).toHaveCount(0)
+})
+
+test('sends a phone photo without its EXIF block, where the camera writes the place it was taken', async ({ page, party }) => {
+  expect(PHONE_PHOTO.buffer.includes('Exif\0\0')).toBe(true)
+  await page.goto('/#/gallery')
+  await page.getByRole('button', { name: 'Send in a photo' }).click()
+  await page.getByLabel(/Choose photos/).setInputFiles(PHONE_PHOTO)
+  await page.getByLabel('Your first name').fill('Zoé')
+  await page.getByLabel('A caption').fill('From my phone')
+  await page.getByRole('button', { name: 'Send the photo' }).click()
+  await expect(page.getByRole('status')).toContainText('Photo received!')
+  const sent = (await party.list('photos')).find((photo) => photo.caption === 'From my phone')!
+  const stored = await party.photoFile(sent)
+  expect(stored.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]))
+  expect(stored.includes('Exif\0\0')).toBe(false)
 })
 
 test('plays the quiz to the score', async ({ page }) => {

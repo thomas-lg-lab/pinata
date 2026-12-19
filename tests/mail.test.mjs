@@ -17,7 +17,7 @@ async function mailServer(delay) {
     setTimeout(() => socket.write('220 test\r\n'), delay)
     socket.on('error', () => {})
     socket.on('data', (chunk) => {
-      buffer += chunk
+      buffer += String(chunk)
       let end
       while ((end = buffer.indexOf('\r\n')) !== -1) {
         const line = buffer.slice(0, end)

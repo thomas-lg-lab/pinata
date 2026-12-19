@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "vite build && vite build --config vite.hooks.config.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p e2e",
-    "lint": "eslint --max-warnings 0 src e2e",
+    "lint": "cd .. && eslint --config web/eslint.config.js --max-warnings 0 web/src web/e2e pb/pb_hooks pb/pb_migrations tests",
     "test": "vitest run",
     "e2e": "playwright test"
   },
