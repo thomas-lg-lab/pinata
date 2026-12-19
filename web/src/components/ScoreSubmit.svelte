@@ -1,6 +1,7 @@
 <script lang="ts">
   import { takeFocus } from '../lib/focus'
-  import { pb, errorMessage } from '../lib/pb'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import { g } from '../i18n/index.svelte'
 
   let { game, score, onsaved }: { game: 'bonk' | 'catch'; score: number; onsaved: () => void } = $props()

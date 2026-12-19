@@ -5,14 +5,15 @@ import { missingInfo } from './infoFields'
 import { untranslated, untranslatedTexts } from './translate'
 import { config, siteImage } from './site.svelte'
 import { isOrganizer, pb } from './pb'
-import { a, type AdminKey } from '../i18n/index.svelte'
+import { a } from '../i18n/index.svelte'
 
 export type Level = 'required' | 'recommended'
+type CheckId = 'published' | 'access' | 'person' | 'eventDate' | 'essentials' | 'testData' | 'hero' | 'face' | 'wink' | 'extras' | 'program' | 'contacts' | 'translations' | 'quiz' | 'memory' | 'gallery'
 export type Check = { id: string; level: Level; ok: boolean; title: string; detail: string; tab: string }
 
 
-function check(id: string, level: Level, ok: boolean, tab: string, vars: Record<string, string | number> = {}): Check {
-  return { id, level, ok, tab, title: a(`ready.${id}` as AdminKey, vars), detail: a(`ready.${id}.${ok ? 'ok' : 'todo'}` as AdminKey, vars) }
+function check(id: CheckId, level: Level, ok: boolean, tab: string, vars: Record<string, string | number> = {}): Check {
+  return { id, level, ok, tab, title: a(`ready.${id}`, vars), detail: a(`ready.${id}.${ok ? 'ok' : 'todo'}`, vars) }
 }
 
 async function count(collection: string, filter = ''): Promise<number> {
@@ -46,7 +47,7 @@ export async function loadChecks(): Promise<Check[]> {
     count('rsvps'),
     count('scores'),
   ])
-  const essentials = missingInfo(c).map((k) => a(`contents.${k}` as AdminKey))
+  const essentials = missingInfo(c).map((k) => a(`contents.${k}`))
   const usesFace = c.games.bonk || c.games.catch || c.games.dressUp
   const quizOk = playableQuiz(c).length > 0
 
@@ -66,7 +67,7 @@ export async function loadChecks(): Promise<Check[]> {
     ...c.langs.filter((l) => l !== c.lang).map((l) => {
       const typed = untranslated(c, l)
       const n = typed + untranslatedTexts(c, l)
-      return { ...check('translations', 'recommended', n === 0, typed || !n ? 'party' : 'texts', { n, name: a(`langName.${l}` as AdminKey) }), id: `translations.${l}` }
+      return { ...check('translations', 'recommended', n === 0, typed || !n ? 'party' : 'texts', { n, name: a(`langName.${l}`) }), id: `translations.${l}` }
     }),
     ...(c.games.quiz ? [check('quiz', 'recommended', quizOk, 'games')] : []),
     ...(c.games.memory ? [check('memory', 'recommended', published >= 3, 'photos', { n: published })] : []),

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { notify } from '../lib/notify.svelte'
-  import { t } from '../lib/person.svelte'
-  import { pb, errorMessage } from '../lib/pb'
+  import { t } from '../lib/texts'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import type { Score } from '../lib/types'
   import { a } from '../i18n/index.svelte'
 

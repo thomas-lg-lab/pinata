@@ -1,11 +1,12 @@
 <script lang="ts">
   import { moveLabel } from './moveLabel'
-  import { layoutOf, LOCKED, LAYOUT_PAGES, playableGames } from '../lib/layout'
-  import { config } from '../lib/site.svelte'
+  import { swap } from '../lib/swap'
+  import { blockKey, layoutOf, LOCKED, LAYOUT_PAGES, playableGames } from '../lib/layout'
+  import { config, loadedConfig } from '../lib/site.svelte'
   import { href } from '../lib/router.svelte'
-  import { t } from '../lib/person.svelte'
+  import { t } from '../lib/texts'
   import type { LayoutBlock, LayoutPage, SiteConfig } from '../lib/types'
-  import { a, type AdminKey } from '../i18n/index.svelte'
+  import { a } from '../i18n/index.svelte'
 
   let {
     lists = $bindable(),
@@ -14,15 +15,11 @@
   }: { lists: Record<LayoutPage, LayoutBlock[]>; pages: SiteConfig['pages']; onshow?: (path: string) => void } = $props()
 
   const PATH: Record<LayoutPage, string> = { home: '', infos: 'info' }
-  const games = $derived(config() ? playableGames(config()!).length : 0)
+  const games = $derived(playableGames(loadedConfig()).length)
   const bonkOn = $derived(!!config()?.games.bonk)
 
   function move(page: LayoutPage, i: number, by: number) {
-    const list = lists[page]
-    const j = i + by
-    if (j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-    onshow?.(PATH[page])
+    if (swap(lists[page], i, by)) onshow?.(PATH[page])
   }
 
   function reset() {
@@ -57,7 +54,7 @@
   </ul>
 
   {#each LAYOUT_PAGES as page}
-    <h3>{a(`guestView.blocks.${page}` as AdminKey)}</h3>
+    <h3>{a(`guestView.blocks.${page}`)}</h3>
     <ol class="list">
       {#each lists[page] as block, i (block.id)}
         {@const locked = LOCKED[page]?.includes(block.id) ?? false}
@@ -66,13 +63,13 @@
           <label class="toggle">
             <input class="switch" type="checkbox" role="switch" bind:checked={block.show} disabled={locked} onchange={() => onshow?.(PATH[page])} />
             <span class="name">
-              {a(`blocks.${page}.${block.id}` as AdminKey)}
+              {a(blockKey(page, block.id))}
               {#if locked}<small>{a('blocks.locked')}</small>
               {:else if waiting}<small class="warn">{a('guestView.gameNeedsBonk', { game: t('game.bonk.title') })}</small>{/if}
             </span>
           </label>
-          <button type="button" class="icon-btn" aria-label={moveLabel('Up', a(`blocks.${page}.${block.id}` as AdminKey))} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
-          <button type="button" class="icon-btn" aria-label={moveLabel('Down', a(`blocks.${page}.${block.id}` as AdminKey))} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Up', a(blockKey(page, block.id)))} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(page, i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Down', a(blockKey(page, block.id)))} title={a('eras.moveDown')} disabled={i === lists[page].length - 1} onclick={() => move(page, i, 1)}>↓</button>
         </li>
       {/each}
     </ol>

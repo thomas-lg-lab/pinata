@@ -1,5 +1,6 @@
 import { playableQuiz } from './quiz'
 import type { LayoutBlock, LayoutPage, SiteConfig } from './types'
+import type { AdminKey } from '../i18n/index.svelte'
 
 export const LAYOUT_DEFAULTS: Record<LayoutPage, string[]> = {
   home: ['intro', 'hero', 'countdown', 'rsvp', 'essentials', 'game', 'warning', 'footer'],
@@ -47,6 +48,11 @@ export function isShown(config: SiteConfig | null | undefined, page: LayoutPage,
 }
 
 export const LAYOUT_PAGES: LayoutPage[] = ['home', 'infos']
+
+/** The backstage's name of a block. Its id comes from layoutOf, so it is one of LAYOUT_DEFAULTS: the layout test checks each has a text. */
+export function blockKey(page: LayoutPage, id: string): AdminKey {
+  return `blocks.${page}.${id}` as AdminKey
+}
 
 export function layoutsOf(config: SiteConfig | null | undefined): Record<LayoutPage, LayoutBlock[]> {
   return Object.fromEntries(LAYOUT_PAGES.map((p) => [p, layoutOf(config, p)])) as Record<LayoutPage, LayoutBlock[]>

@@ -3,19 +3,24 @@
   import { notify } from '../lib/notify.svelte'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
-  import { config, saveSite, saveConfig, siteImage } from '../lib/site.svelte'
-  import { pb, errorMessage } from '../lib/pb'
+  import { config, saveSite, saveConfig, siteImage, loadedConfig } from '../lib/site.svelte'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import { checkAccess } from '../lib/access.svelte'
   import { shrinkImage } from '../lib/image'
   import AccessCode from './AccessCode.svelte'
-  import { pronouns, themeFields, DEFAULT_THEME, fill, defaultText, themeOf, applyTheme, brandLogo, brandName } from '../lib/person.svelte'
+  import { fill, defaultText } from '../lib/texts'
+  import { pronouns } from '../lib/person'
+  import { brandLogo, brandName } from '../lib/brand'
+  import { DEFAULT_THEME, THEME_KEYS, themeOf } from '../lib/theme'
+  import { applyTheme } from '../lib/applyTheme'
   import { a, uiLang, LOCALES, LOCALE_IDS, type Locale } from '../i18n/index.svelte'
   import { contrastIssues, type Shade } from '../lib/contrast'
   import type { SiteConfig } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { swapDefaultLang } from '../lib/translate'
 
-  const start: SiteConfig = $state.snapshot(config()!)
+  const start: SiteConfig = $state.snapshot(loadedConfig())
   let lang = $state<Locale>(start.lang)
   /** Every offered language, the default one included, so changing the default keeps the previous one offered. */
   let offered = $state<Locale[]>([...start.langs])
@@ -54,7 +59,7 @@
 
   const snapshot = () => JSON.stringify({ langs, person: $state.snapshot(person), brand: $state.snapshot(brand), theme: $state.snapshot(theme) })
   let baseline = snapshot()
-  guardUnsaved(() => snapshot() !== baseline || code.trim() !== savedCode || published !== savedPublished)
+  guardUnsaved(() => snapshot() !== baseline || code.trim() !== savedCode || published !== savedPublished, () => a('common.unsavedLeave'))
 
   const sample = $derived(`${fill(defaultText('share.ogTitle', lang), {}, person, lang)} ${fill(defaultText('game.catch.intro', lang), {}, person, lang)}`)
 
@@ -183,8 +188,8 @@
   <h2>{a('identity.colors')}</h2>
   <p class="muted">{a('identity.colorsHelp')}</p>
   <div class="colors">
-    {#each themeFields() as f}
-      <label class="color"><input type="color" bind:value={theme[f.key]} /> <span>{f.label}<small>{theme[f.key]}</small></span></label>
+    {#each THEME_KEYS as key}
+      <label class="color"><input type="color" bind:value={theme[key]} /> <span>{colorName(key)}<small>{theme[key]}</small></span></label>
     {/each}
   </div>
   <div class="contrast" role="status">

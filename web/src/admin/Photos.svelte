@@ -1,8 +1,9 @@
 <script lang="ts">
   import { notify } from '../lib/notify.svelte'
-  import { pb, fileUrl, errorMessage } from '../lib/pb'
+  import { pb, fileUrl } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import { shrinkImage } from '../lib/image'
-  import { eras, eraForYear, PARTY_ERA } from '../lib/person.svelte'
+  import { eras, eraForYear, groupByEra, PARTY_ERA } from '../lib/eras'
   import Eras from './Eras.svelte'
   import type { Photo } from '../lib/types'
   import { a, defaultLang } from '../i18n/index.svelte'
@@ -55,10 +56,9 @@
   /** The gallery shows published photos era by era, so that is where their order means something. */
   const groups = $derived.by(() => {
     if (view !== 'approved') return shown.length ? [{ id: '', title: '', items: shown }] : []
-    const known = eras(undefined, defaultLang())
-    const byEra = known.map((e) => ({ id: e.id, title: e.years ? `${e.title} (${e.years})` : e.title, items: shown.filter((p) => p.era === e.id) }))
-    const loose = shown.filter((p) => !known.some((e) => e.id === p.era))
-    return [...byEra, { id: '', title: a('photos.noEra'), items: loose }].filter((g) => g.items.length)
+    const { byEra, loose } = groupByEra(eras(undefined, defaultLang()), shown)
+    const titled = byEra.map((e) => ({ id: e.id, title: e.years ? `${e.title} (${e.years})` : e.title, items: e.items }))
+    return [...titled, { id: '', title: a('photos.noEra'), items: loose }].filter((g) => g.items.length)
   })
 
   let moving = $state(false)

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { access, enterCode, openSite } from '../lib/access.svelte'
   import { loadSite } from '../lib/site.svelte'
-  import { applyTheme, DEFAULT_THEME, t } from '../lib/person.svelte'
-  import { errorMessage } from '../lib/pb'
+  import { t } from '../lib/texts'
+  import { DEFAULT_THEME } from '../lib/theme'
+  import { applyTheme } from '../lib/applyTheme'
+  import { errorMessage } from '../lib/errors'
   import { g, guestLang } from '../i18n/index.svelte'
   import GuestLang from '../components/GuestLang.svelte'
 

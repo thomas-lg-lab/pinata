@@ -1,6 +1,7 @@
 <script lang="ts">
   import { gamePath } from '../lib/routes'
-  import { t, displayName } from '../lib/person.svelte'
+  import { t } from '../lib/texts'
+  import { displayName } from '../lib/person'
   import Countdown from '../components/Countdown.svelte'
   import Face from '../components/Face.svelte'
   import HeadRain from '../components/HeadRain.svelte'

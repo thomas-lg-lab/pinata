@@ -2,7 +2,7 @@
   import { pb } from '../lib/pb'
   import { config } from '../lib/site.svelte'
   import type { Score } from '../lib/types'
-  import { t } from '../lib/person.svelte'
+  import { t } from '../lib/texts'
   import { g } from '../i18n/index.svelte'
 
   let { game, refresh = 0 }: { game: 'bonk' | 'catch'; refresh?: number } = $props()

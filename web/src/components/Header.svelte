@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { brandLogo, brandName } from '../lib/person.svelte'
+  import { brandLogo, brandName } from '../lib/brand'
   import { href, route } from '../lib/router.svelte'
   import { savedToken } from '../lib/myrsvp'
   import { g } from '../i18n/index.svelte'

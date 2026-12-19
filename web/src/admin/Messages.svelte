@@ -1,8 +1,9 @@
 <script lang="ts">
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
-  import { fill } from '../lib/person.svelte'
-  import { pb, errorMessage } from '../lib/pb'
+  import { fill } from '../lib/texts'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import { config, saveConfig } from '../lib/site.svelte'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { deviceZone, fromZonedInput, sealed, toZonedInput, validZone } from '../lib/zonedTime'
@@ -27,7 +28,7 @@
   const savedReveal = () => localDay(config()?.messagesRevealDate ?? '')
   let revealLocal = $state(savedReveal())
   const saving = useSave()
-  guardUnsaved(() => revealLocal !== savedReveal())
+  guardUnsaved(() => revealLocal !== savedReveal(), () => a('common.unsavedLeave'))
 
   function saveReveal() {
     error = ''
