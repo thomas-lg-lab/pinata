@@ -2,6 +2,7 @@
 // Run from the repo root: node --test tests/  (needs pb/pocketbase, or PB_BIN, and a built web/ for the share test)
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { SECRET, jpegSegments, jpegSize, jpegWithMetadata, pngChunks, pngWithMetadata, webpChunks, webpWithMetadata } from './images.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, openSync, readdirSync, rmSync, writeFileSync, writeSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -524,6 +525,116 @@ describe('guest uploads', () => {
     assert.equal((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Ok', score: 12 } })).status, 200)
     assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Cheat', score: 9999 } })).status >= 400)
     assert.ok((await api('POST', '/api/collections/scores/records', { body: { game: 'bonk', name: 'Hide', score: 1, hidden: false } })).status >= 400)
+  })
+})
+
+describe('image metadata', () => {
+  const upload = (bytes, type, name, { status = 'approved', token } = {}) => {
+    const form = new FormData()
+    form.append('image', new Blob([bytes], { type }), name)
+    form.append('status', status)
+    return api('POST', '/api/collections/photos/records', { form, token })
+  }
+  const stored = async (record, query = '') => {
+    const fileToken = (await api('POST', '/api/files/token', { token: adminToken })).json.token
+    const res = await fetch(`${base}/api/files/${record.collectionName}/${record.id}/${record.image ?? record.hero}?token=${fileToken}${query}`)
+    assert.equal(res.status, 200, `${query || 'original'}: ${res.status}`)
+    return Buffer.from(await res.arrayBuffer())
+  }
+  const appSegments = (bytes) => jpegSegments(bytes).filter((s) => s.marker >= 0xe1 && s.marker <= 0xfe).map((s) => s.marker)
+  const organizerToken = async () => (await ssoLogin(organizerEmail)).json.token
+  const created = []
+  after(async () => {
+    for (const id of created) await api('DELETE', `/api/collections/photos/records/${id}`, { token: adminToken })
+  })
+
+  it('stores the JPEG a guest or an organizer sends straight to the API without its metadata', async () => {
+    const sent = jpegWithMetadata()
+    assert.ok(sent.includes(SECRET) && appSegments(sent).length > 0, 'the sample must carry metadata for this test to mean anything')
+    for (const [who, token, status] of [['guest', undefined, 'pending'], ['organizer', await organizerToken(), 'approved']]) {
+      const res = await upload(sent, 'image/jpeg', 'p.jpg', { status, token })
+      assert.equal(res.status, 200, `${who}: ${res.text}`)
+      created.push(res.json.id)
+      const file = await stored(res.json)
+      assert.ok(!file.includes(SECRET), `${who}: metadata left in the original`)
+      assert.deepEqual(appSegments(file), [], who)
+      assert.ok(file.subarray(-2).equals(Buffer.from([0xff, 0xd9])), `${who}: anything after the picture must go`)
+      for (const thumb of ['480x0', '1200x0']) assert.ok(!(await stored(res.json, `&thumb=${thumb}`)).includes(SECRET), `${who} ${thumb}`)
+    }
+  })
+
+  it('keeps only the orientation of a JPEG, which the thumbnails still follow', async () => {
+    const res = await upload(jpegWithMetadata({ orientation: 6 }), 'image/jpeg', 'p.jpg', { token: adminToken })
+    assert.equal(res.status, 200, res.text)
+    created.push(res.json.id)
+    const file = await stored(res.json)
+    assert.ok(!file.includes(SECRET))
+    const exif = jpegSegments(file).filter((s) => s.marker === 0xe1)
+    assert.equal(exif.length, 1)
+    assert.equal(exif[0].payload.toString('hex'), Buffer.from('Exif\0\0MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0', 'latin1').toString('hex'))
+    assert.deepEqual(jpegSize(file), { width: 64, height: 48 })
+    assert.deepEqual(jpegSize(await stored(res.json, '&thumb=480x0')), { width: 480, height: 640 }, 'a portrait taken sideways must stand up')
+  })
+
+  it('stores a JPEG without the thumbnail of its JFIF segment', async () => {
+    const base = jpegWithMetadata()
+    const app0End = 4 + base.readUInt16BE(4)
+    const thumbnail = Buffer.alloc(2 * 2 * 3, 0x5a)
+    const payload = Buffer.concat([base.subarray(6, app0End - 2), Buffer.from([2, 2]), thumbnail])
+    const jfif = Buffer.concat([Buffer.from([0xff, 0xe0, 0, payload.length + 2]), payload])
+    const res = await upload(Buffer.concat([base.subarray(0, 2), jfif, base.subarray(app0End)]), 'image/jpeg', 'p.jpg', { token: adminToken })
+    assert.equal(res.status, 200, res.text)
+    created.push(res.json.id)
+    const file = await stored(res.json)
+    assert.ok(!file.includes(thumbnail))
+    assert.ok(jpegSegments(file)[0].payload.equals(Buffer.concat([base.subarray(6, app0End - 2), Buffer.from([0, 0])])))
+  })
+
+  it('stores PNG and WebP files without their metadata', async () => {
+    const token = await organizerToken()
+    const png = await upload(pngWithMetadata(), 'image/png', 'p.png', { token })
+    assert.equal(png.status, 200, png.text)
+    created.push(png.json.id)
+    assert.ok(pngChunks(pngWithMetadata()).includes('eXIf'))
+    assert.deepEqual(pngChunks(await stored(png.json)), ['IHDR', 'IDAT', 'IEND'])
+    assert.ok((await stored(png.json, '&thumb=480x0')).length > 0)
+    const webp = await upload(webpWithMetadata(), 'image/webp', 'p.webp', { token })
+    assert.equal(webp.status, 200, webp.text)
+    created.push(webp.json.id)
+    assert.deepEqual(webpChunks(webpWithMetadata()).types, ['VP8X', 'VP8L', 'EXIF', 'XMP '])
+    const file = await stored(webp.json)
+    assert.deepEqual(webpChunks(file), { riffSize: file.length - 8, types: ['VP8X', 'VP8L'], flags: 0 })
+    assert.ok(!file.includes(SECRET))
+    assert.ok((await stored(webp.json, '&thumb=480x0')).length > 0)
+  })
+
+  it('stores the site\'s images without their metadata', async () => {
+    const site = await siteRecord()
+    const form = new FormData()
+    form.append('hero', new Blob([jpegWithMetadata()], { type: 'image/jpeg' }), 'hero.jpg')
+    form.append('face', new Blob([pngWithMetadata()], { type: 'image/png' }), 'face.png')
+    const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: await organizerToken(), form })
+    assert.equal(res.status, 200, res.text)
+    try {
+      const hero = await stored(res.json)
+      assert.ok(!hero.includes(SECRET))
+      assert.deepEqual(appSegments(hero), [])
+      assert.ok((await stored(res.json, '&thumb=800x0')).length > 0)
+      const face = Buffer.from(await (await fetch(`${base}/api/files/site/${site.id}/${res.json.face}`)).arrayBuffer())
+      assert.deepEqual(pngChunks(face), ['IHDR', 'IDAT', 'IEND'])
+    } finally {
+      assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { hero: null, face: null } })).status, 200)
+    }
+  })
+
+  it('refuses an image whose structure cannot be followed to its end', async () => {
+    const before = (await api('GET', '/api/collections/photos/records?perPage=500', { token: adminToken })).json.totalItems
+    for (const { bytes, type, name } of [{ bytes: jpegWithMetadata().subarray(0, 900), type: 'image/jpeg', name: 'p.jpg' }, { bytes: pngWithMetadata().subarray(0, 60), type: 'image/png', name: 'p.png' }, { bytes: webpWithMetadata().subarray(0, 40), type: 'image/webp', name: 'p.webp' }]) {
+      const res = await upload(bytes, type, name, { status: 'pending' })
+      assert.equal(res.status, 400, `${name}: ${res.text}`)
+      assert.equal(res.json.data.image.code, 'validation_invalid_mime_type', name)
+    }
+    assert.equal((await api('GET', '/api/collections/photos/records?perPage=500', { token: adminToken })).json.totalItems, before)
   })
 })
 

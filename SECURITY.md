@@ -17,7 +17,8 @@ Do not open a public issue. You should get an answer within a week.
 - **Organizers** log in through OIDC, restricted to `ORGANIZER_EMAILS`, or with a password when
   `PARTY_PASSWORD_LOGIN=1`. No one can sign up.
 - **Guest uploads** (photos, scores) are checked by collection rules: photos wait for review, scores
-  are capped. Photos are re-encoded in the browser, which drops their location metadata.
+  are capped. The server strips image metadata, location included, from every upload, not only the ones
+  re-encoded by the browser.
 - **Headers**: a Content-Security-Policy that allows scripts, fonts and connections from the site
   itself only (inline styles are allowed: the interface sets some), `nosniff`, `SAMEORIGIN` framing,
   no indexing. Cross-origin reads are allowed for the site's own address only.
