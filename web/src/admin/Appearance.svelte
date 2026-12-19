@@ -41,8 +41,7 @@
   let code = $state('')
   let savedPublished = $state(true)
   let published = $state(true)
-  // Loaded once, not in an effect: pb's beforeSend reads the language, which follows the site config, so an effect
-  // reloaded the record after every site save and put the saved code and box back over a refused, unsaved change.
+  // Loaded once: reloaded after a site save, it would put the saved code and box back over a refused, unsaved change.
   pb.collection('access')
     .getFirstListItem<{ id: string; code: string; published: boolean }>('')
     .then((r) => {

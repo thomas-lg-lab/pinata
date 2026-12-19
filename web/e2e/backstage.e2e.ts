@@ -201,7 +201,9 @@ test.describe('as an organizer', () => {
     expect((await save.textContent())?.trim()).toBe('Save')
 
     answers = [false]
+    const leaving = page.waitForEvent('dialog')
     await page.getByRole('link', { name: 'Replies' }).first().click()
+    await leaving
     expect(asked.splice(0)).toEqual(['You have unsaved changes. Leave anyway? They will be lost.'])
     await expect(page.getByRole('heading', { name: 'Look and access', level: 1 })).toBeVisible()
 
