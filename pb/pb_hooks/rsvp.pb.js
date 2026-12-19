@@ -1,8 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 routerAdd('POST', '/api/party/rsvp', (e) => {
-  const { applyRsvp, publicRsvp, findByToken, queueEditLink } = require(`${__hooks}/lib/rsvp.js`)
-  const { message } = require(`${__hooks}/lib/texts.js`)
+  const { applyRsvp, queueEditLink } = require(`${__hooks}/lib/rsvp.js`)
   const body = e.requestInfo().body
   if (body.website) {
     // The guest sees a success either way: without this line, a browser extension filling the hidden field would
@@ -21,7 +20,7 @@ routerAdd('POST', '/api/party/rsvp', (e) => {
 // The reply's token travels in a header, never in the address: an address ends up in the request log of the server
 // and of the proxy in front of it, and whoever reads a token there can edit the reply.
 routerAdd('GET', '/api/party/rsvp/mine', (e) => {
-  const { applyRsvp, publicRsvp, findByToken, queueEditLink } = require(`${__hooks}/lib/rsvp.js`)
+  const { publicRsvp, findByToken } = require(`${__hooks}/lib/rsvp.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
   const record = findByToken(e.app, e.request.header.get('X-Reply-Token'))
   if (!record) {
@@ -31,7 +30,7 @@ routerAdd('GET', '/api/party/rsvp/mine', (e) => {
 })
 
 routerAdd('PATCH', '/api/party/rsvp/mine', (e) => {
-  const { applyRsvp, publicRsvp, findByToken, queueEditLink } = require(`${__hooks}/lib/rsvp.js`)
+  const { applyRsvp, publicRsvp, findByToken } = require(`${__hooks}/lib/rsvp.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
   const record = findByToken(e.app, e.request.header.get('X-Reply-Token'))
   if (!record) {

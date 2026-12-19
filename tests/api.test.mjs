@@ -9,6 +9,7 @@ import { createServer } from 'node:net'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { jpegWithExif as jpeg, withSite } from './helpers.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const bin = process.env.PB_BIN || join(root, 'pb', 'pocketbase')
@@ -284,7 +285,11 @@ describe('accounts', () => {
       const { token } = (await passwordLogin(listed.email)).json
       assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 200)
       writeFileSync(emailsFile, 'someone-else@example.test\n')
-      assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 401)
+      try {
+        assert.equal((await api('POST', '/api/collections/organizers/auth-refresh', { token })).status, 401)
+      } finally {
+        writeFileSync(emailsFile, `${organizerEmail}\n`)
+      }
     })
   })
 
@@ -355,12 +360,15 @@ describe('replies', () => {
 
   it('refuses "maybe" when organizers switched it off', async () => {
     await patchConfig({ rsvp: { maybe: false } })
-    const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe' } })
-    assert.equal(res.status, 400)
-    // The front shows a field error only: a bare message would give the guest a generic "it did not work".
-    assert.equal(res.json.data.presence.code, 'maybe_closed')
-    assert.equal(res.json.data.presence.message, res.json.message)
-    await patchConfig({ rsvp: { maybe: true } })
+    try {
+      const res = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe' } })
+      assert.equal(res.status, 400)
+      // The front shows a field error only: a bare message would give the guest a generic "it did not work".
+      assert.equal(res.json.data.presence.code, 'maybe_closed')
+      assert.equal(res.json.data.presence.message, res.json.message)
+    } finally {
+      await patchConfig({ rsvp: { maybe: true } })
+    }
   })
 
   it('keeps only valid answers to questions that exist', async () => {
@@ -419,7 +427,6 @@ describe('replies', () => {
   })
 })
 
-const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAQKADAAQAAAABAAAAMAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAMABAAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMABAQEBAQEBgQEBgkGBgYJDAkJCQkMDwwMDAwMDxIPDw8PDw8SEhISEhISEhUVFRUVFRkZGRkZHBwcHBwcHBwcHP/bAEMBBAUFBwcHDAcHDB0UEBQdHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHf/dAAQABP/aAAwDAQACEQMRAD8A+N4rL2rTisvatyKy9q04rL2r9Vq4zzPKwGP2MSKy9q04rL2rbisvatSKy9q8qrjPM/QMBj9jDisvatOKy6cVuRWXTitOKy9q8mrjPM/QMBj9jDisvatOKy9q3IrLpxWnFZe1eVVxnmfoGAx+x//Q8VisunFacVl7VuRWXtWnFZdOK+gq4zzPyfAY/bUxIrL2rTisvatuKy9q1IrL2ryquM8z9AwGP21MOKy9q04rLpxW5FZe1acVl7V5NXGeZ+gYDH7amHFZe1acVl04rcisunFacVj7V5VXGeZ+gYDH7an/0acVl04rTisvatyKy9q04rL2ryquM8z+ZMBj9tTDisvatOKy9q3IrL2rUisvavKq4zzP0DAY/bUw4rL2rTisunFbkVl7VpxWXtXk1cZ5n6BgMftqYcVl7VpxWXTityKy6cVpxWXtXlVcZ5n6BgMftqf/2Q==', 'base64')
 
 describe('guest uploads', () => {
   const photo = (status) => {
@@ -432,8 +439,8 @@ describe('guest uploads', () => {
   it('lets a guest propose a photo, which waits for review', async () => {
     const res = await api('POST', '/api/collections/photos/records', { form: photo('pending') })
     assert.equal(res.status, 200, res.text)
-    const listed = await api('GET', '/api/collections/photos/records')
-    assert.equal(listed.json.items.length, 0)
+    const listed = await api('GET', '/api/collections/photos/records?perPage=500')
+    assert.ok(!listed.json.items.some((item) => item.id === res.json.id))
   })
 
   it('refuses an image sent under a name that is not an image\'s', async () => {
@@ -456,6 +463,22 @@ describe('guest uploads', () => {
     const thumb = await fetch(`${base}/api/files/photos/${made.json.id}/${made.json.image}?thumb=480x0`)
     assert.equal(thumb.headers.get('content-type'), 'image/jpeg')
     await api('DELETE', `/api/collections/photos/records/${made.json.id}`, { token: adminToken })
+  })
+
+  it('serves the guests thumbnails without the metadata of a JPEG sent straight to the API', async () => {
+    const form = new FormData()
+    form.append('image', new Blob([jpeg], { type: 'image/jpeg' }), 'p.jpg')
+    form.append('status', 'approved')
+    const made = await api('POST', '/api/collections/photos/records', { form, token: adminToken })
+    assert.equal(made.status, 200, made.text)
+    const exif = (bytes) => bytes.includes(Buffer.from('Exif\0\0'))
+    const file = async (query) => Buffer.from(await (await fetch(`${base}/api/files/photos/${made.json.id}/${made.json.image}${query}`)).arrayBuffer())
+    assert.ok(exif(jpeg), 'the sample must carry EXIF for this test to mean anything')
+    try {
+      for (const thumb of ['480x0', '1200x0']) assert.ok(!exif(await file(`?thumb=${thumb}`)), thumb)
+    } finally {
+      await api('DELETE', `/api/collections/photos/records/${made.json.id}`, { token: adminToken })
+    }
   })
 
   it('refuses a guest publishing a photo directly', async () => {
@@ -692,6 +715,8 @@ describe('collection rules', () => {
 
   it('lets an organizer manage everything but the site and access records\' existence', async () => {
     const site = await siteRecord()
+    const pending = (await api('POST', '/api/collections/photos/records', { form: photoForm('pending') })).json
+    const hidden = (await api('POST', '/api/collections/scores/records', { token: adminToken, body: { game: 'catch', name: 'Hidden', score: 4, hidden: true } })).json
     assert.equal((await api('PATCH', `/api/collections/site/records/${site.id}`, { token: orga, body: { config: site.config } })).status, 200)
     refused(await api('DELETE', `/api/collections/site/records/${site.id}`, { token: orga }), 'delete the site')
     assert.ok(ids(await api('GET', '/api/collections/rsvps/records?perPage=500', { token: orga })).includes(reply.id))
@@ -724,7 +749,7 @@ describe('access code', () => {
   })
 
   it('closes every collection, file and party route, and only those', async () => {
-    const photo = (await api('GET', '/api/collections/photos/records?perPage=1', { token: adminToken })).json.items[0]
+    const photo = (await api('GET', `/api/collections/photos/records/${await approvedPhoto()}`, { token: adminToken })).json
     const site = await siteRecord()
     const closed = [
       ...['site', 'photos', 'scores', 'rsvps', 'access', 'organizers', 'users'].map((c) => ['GET', `/api/collections/${c}/records`]),
@@ -767,7 +792,7 @@ describe('access code', () => {
 
   it('refuses a new code shorter than 6 characters, spaces not counted', async () => {
     const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
-    const short = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { code: 'ab c d' } })
+    const short = await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, lang: 'fr', body: { code: 'ab c d' } })
     assert.equal(short.status, 400, short.text)
     assert.equal(short.json.data.code.code, 'code_too_short')
     assert.match(short.json.data.code.message, /au moins 6 caractères/)
@@ -895,8 +920,8 @@ describe('access code', () => {
     assert.equal((await api('GET', '/api/collections/rsvps/records', { token: adminToken })).status, 200)
   })
 
-  it('hides the party details from the share preview', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
-    await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'she' } })
+  it('hides the party details from the share preview', withSite, async () => {
+    await patchConfig({ person: { name: 'Mia', age: 30, birthYear: 1997, pronoun: 'she' }, texts: {} })
     // With a hero and a public address, the gate is the only reason left for the image to be missing.
     await withShareImage('https://party.example.test', async () => {
       const page = await api('GET', '/')
@@ -962,7 +987,7 @@ describe('site config', () => {
   it('refuses a save merged into a version another save has replaced since', async () => {
     const site = await siteRecord()
     const save = (version, quotes) =>
-      api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, headers: { 'X-Site-Version': version }, body: { config: { ...site.config, quotes } } })
+      api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, lang: 'fr', headers: { 'X-Site-Version': version }, body: { config: { ...site.config, quotes } } })
     const first = await save(site.updated, ['first'])
     assert.equal(first.status, 200, first.text)
     const late = await save(site.updated, ['second'])
@@ -978,7 +1003,7 @@ describe('site config', () => {
     const broken = [null, [], 'text', { theme: 'pink' }, { langs: 'fr' }, { eventDate: 12 }, { rsvp: { form: {} } }]
     const brokenInside = [{ langs: [42] }, { quotes: [{}] }, { program: ['10:00'] }, { rsvp: { form: [null] } }, { eras: ['early'] }, { person: { name: 5 } }]
     for (const config of [...broken, ...brokenInside.map((patch) => ({ ...site.config, ...patch }))]) {
-      const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, body: { config } })
+      const res = await api('PATCH', `/api/collections/site/records/${site.id}`, { token: adminToken, lang: 'fr', body: { config } })
       assert.equal(res.status, 400, `${JSON.stringify(config)}: ${res.text}`)
       assert.equal(res.json.data.config.message, 'Ces réglages sont invalides : rien n’a été enregistré.')
     }
@@ -1094,14 +1119,14 @@ describe('static files', () => {
     assert.equal((await fetch(base + '/healthz', { redirect: 'manual' })).status, 200)
   })
 
-  it('still serves the page and the real files', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+  it('still serves the page and the real files', withSite, async () => {
     assert.equal((await fetch(base + '/favicon.svg')).status, 200)
     const page = await fetch(base + '/')
     assert.equal(page.status, 200)
     assert.match(page.headers.get('content-type') ?? '', /text\/html/)
   })
 
-  it('serves the licence notices of the packages bundled in the site', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+  it('serves the licence notices of the packages bundled in the site', withSite, async () => {
     const res = await fetch(base + '/third-party-licenses.txt')
     assert.equal(res.status, 200)
     assert.match(res.headers.get('content-type') ?? '', /text\/plain/)
@@ -1111,7 +1136,7 @@ describe('static files', () => {
     }
   })
 
-  it('compresses the site files and lets browsers keep the ones named after their content', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+  it('compresses the site files and lets browsers keep the ones named after their content', withSite, async () => {
     const script = readdirSync(join(root, 'pb', 'pb_public', 'assets')).find((name) => name.endsWith('.js'))
     const seen = async (path) => {
       const res = await fetch(base + path)
@@ -1125,21 +1150,21 @@ describe('static files', () => {
 })
 
 describe('share page and calendar', () => {
-  it('writes the escaped title into the page', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+  it('writes the escaped title into the page', withSite, async () => {
     await patchConfig({ lang: 'en', person: { name: '<b>Mia$&</b>', age: 30, birthYear: 1997, pronoun: 'she' } })
     const page = await api('GET', '/')
     assert.match(page.text, /<title>&lt;b&gt;Mia\$&amp;&lt;\/b&gt; is turning 30<\/title>/)
     assert.match(page.text, /<html lang="en">/)
   })
 
-  it('builds the share image on the Application URL of the settings when APP_URL is unset', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+  it('builds the share image on the Application URL of the settings when APP_URL is unset', withSite, async () => {
     await withShareImage('https://party.example.test/', async () => {
       const page = await api('GET', '/')
       assert.match(page.text, /<meta property="og:image" content="https:\/\/party\.example\.test\/api\/files\/[^"]+\?thumb=800x0">/)
     })
   })
 
-  it('adds no share image while only PocketBase\'s localhost default is set', { skip: !existsSync(join(root, 'pb', 'pb_public', 'index.html')) && 'web/ is not built' }, async () => {
+  it('adds no share image while only PocketBase\'s localhost default is set', withSite, async () => {
     await withShareImage('http://localhost:8090', async () => {
       const page = await api('GET', '/')
       assert.equal(page.status, 200)
@@ -1181,9 +1206,12 @@ describe('guest languages', () => {
     assert.equal(fr.json.message, 'Lien inconnu.')
     assert.equal(en.json.message, 'Unknown link.')
     await patchConfig({ rsvp: { maybe: false } })
-    const maybe = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe', lang: 'en' } })
-    assert.equal(maybe.json.message, '“Maybe” is no longer offered: please choose yes or no.')
-    await patchConfig({ rsvp: { maybe: true } })
+    try {
+      const maybe = await api('POST', '/api/party/rsvp', { body: { firstName: 'Jo', presence: 'maybe', lang: 'en' } })
+      assert.equal(maybe.json.message, '“Maybe” is no longer offered: please choose yes or no.')
+    } finally {
+      await patchConfig({ rsvp: { maybe: true } })
+    }
   })
 
   it('stores a translated choice as its main option', async () => {
@@ -1197,10 +1225,14 @@ describe('guest languages', () => {
 
   it('gives the entry screen in every offered language', async () => {
     await patchConfig({ texts: { en: { 'gate.title': 'Hello {name}' } } })
-    const state = await api('GET', '/api/party/access')
-    assert.deepEqual(state.json.langs, ['fr', 'en'])
-    assert.equal(state.json.gate.fr.title, 'Une fête se prépare')
-    assert.equal(state.json.gate.en.title, 'Hello Mia')
+    try {
+      const state = await api('GET', '/api/party/access')
+      assert.deepEqual(state.json.langs, ['fr', 'en'])
+      assert.equal(state.json.gate.fr.title, 'Une fête se prépare')
+      assert.equal(state.json.gate.en.title, 'Hello Mia')
+    } finally {
+      await patchConfig({ texts: {} })
+    }
   })
 
   it('names the calendar event and its place in the language asked for', async () => {

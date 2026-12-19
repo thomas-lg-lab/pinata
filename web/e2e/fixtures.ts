@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { test as base, request, type BrowserContextOptions } from '@playwright/test'
-import { cleanUp, root, startServer } from '../../tests/helpers.mjs'
+import { cleanUp, jpegWithExif, root, startServer } from '../../tests/helpers.mjs'
 
 type State = Exclude<BrowserContextOptions['storageState'], string | undefined>
 type Json = Record<string, unknown>
@@ -13,6 +13,7 @@ export const PHONE = { width: 390, height: 844 }
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
 export const PHOTO = { name: 'photo.png', mimeType: 'image/png', buffer: PNG }
+export const PHONE_PHOTO = { name: 'phone.jpg', mimeType: 'image/jpeg', buffer: jpegWithExif }
 
 export interface Party {
   url: string
@@ -26,6 +27,10 @@ export interface Party {
   addPhoto: (fields: Record<string, string>) => Promise<void>
   addReply: (reply: Json) => Promise<string>
   setAccess: (fields: Json) => Promise<void>
+  /** The stored file of a photo, as the organizers download it. */
+  photoFile: (photo: Json) => Promise<Buffer>
+  /** Merges `patch` into the site config and answers the config as it was, to put back. */
+  setConfig: (patch: Json) => Promise<Json>
 }
 
 async function createParty(): Promise<Party> {
@@ -85,6 +90,18 @@ async function createParty(): Promise<Party> {
     addReply: async (reply) => String((await send('POST', '/api/party/rsvp', { data: reply })).token),
     setAccess: async (fields) => {
       await send('PATCH', `${records('access')}/${String(access.id)}`, { data: fields })
+    },
+    photoFile: async (photo) => {
+      const { token: fileToken } = await send('POST', '/api/files/token')
+      const res = await api.get(`/api/files/photos/${String(photo.id)}/${String(photo.image)}?token=${String(fileToken)}`)
+      if (!res.ok()) throw new Error(`photo file: ${res.status()}`)
+      return res.body()
+    },
+    setConfig: async (patch) => {
+      const [current] = await list('site')
+      const config = current.config as Json
+      await send('PATCH', `${records('site')}/${String(site.id)}`, { data: { config: { ...config, ...patch } } })
+      return config
     },
   }
 }
