@@ -1,4 +1,5 @@
 import PocketBase from 'pocketbase'
+import { untrack } from 'svelte'
 import { gIn, guestLang, uiLang } from '../i18n/index.svelte'
 import { route } from './router.svelte'
 import { validationKey } from './validation'
@@ -6,11 +7,14 @@ import { validationKey } from './validation'
 export const pb = new PocketBase('/')
 pb.autoCancellation(false)
 // The server writes its error messages in the language this asks for: the guest's own, or the organizer's in the backstage.
-pb.beforeSend = (url, options) => {
-  const lang = route.parts[0] === 'backstage' ? uiLang() : guestLang()
-  options.headers = { ...options.headers, 'Accept-Language': lang }
-  return { url, options }
-}
+// Untracked: the SDK calls this synchronously, so an effect that sends a request would otherwise reload whenever the
+// language or the site changes, and overwrite what the reader was editing.
+pb.beforeSend = (url, options) =>
+  untrack(() => {
+    const lang = route.parts[0] === 'backstage' ? uiLang() : guestLang()
+    options.headers = { ...options.headers, 'Accept-Language': lang }
+    return { url, options }
+  })
 
 export function fileUrl(record: { id: string; collectionId: string }, filename: string, thumb?: string, extra: { token?: string; download?: boolean } = {}): string {
   if (!filename) return ''
