@@ -161,12 +161,15 @@ test.describe('guest pages', () => {
     await expectNoViolation(page)
   })
 
-  test('the home page and the reply form on a device that prefers a dark scheme', async ({ page }) => {
+  test('the home page and the reply form on a device that prefers a dark scheme, kept light', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     for (const path of ['', 'reply']) {
       await page.goto(`/#/${path}`)
       await expect(heading(page)).toBeVisible()
       await expectNoViolation(page)
+      // The theme has no dark variant, and Playwright cannot emulate the dark recolouring some phone browsers force on
+      // pages that do not opt out: the opt-out is what can be checked, and the scans pass even without it.
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme.split(' ').sort())).toEqual(['light', 'only'])
     }
   })
 })
