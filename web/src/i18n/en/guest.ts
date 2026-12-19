@@ -1,5 +1,6 @@
 import type { guest as fr } from '../fr/guest'
 import { plural } from '../plural'
+import { afterEn } from './grammar'
 
 // Values containing {name}, {their} etc. are passed through fill(), which knows the English grammar placeholders.
 export const guest: Record<keyof typeof fr, string | ((v: Record<string, string | number>) => string)> = {
@@ -54,7 +55,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'home.dateAt': '{date} at {time}',
   'home.editReply': 'Change my reply',
-  'home.deadline': 'Please reply by {date}',
+  'home.deadline': (v) => `Please reply ${afterEn('by', String(v.date ?? ''))}`,
   'home.essentials': 'The essentials',
   'home.from': 'from {time}',
   'home.allInfos': 'All the practical info →',
@@ -65,7 +66,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'infos.title': 'Practical info',
   'infos.lead': 'Everything you need to turn up on time (or near enough).',
-  'infos.hours': 'From {start} until {end}.',
+  'infos.hours': (v) => `From ${v.start} ${afterEn('until', String(v.end ?? ''))}.`,
   'infos.from': 'From {start}.',
   'infos.suggestions': 'Getting there|Parking|What to bring|Presents|Staying over|Children|Cloakroom',
   'infos.addToCalendar': 'Add to my calendar',
@@ -76,8 +77,8 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'infos.contact': '{name}:',
 
   'rsvp.changeTitle': 'Changed your mind?',
-  'rsvp.deadline': 'Reply by {date}.',
-  'rsvp.maybeDeadline': 'Final answer by {date}.',
+  'rsvp.deadline': (v) => `Reply ${afterEn('by', String(v.date ?? ''))}.`,
+  'rsvp.maybeDeadline': (v) => `Final answer ${afterEn('by', String(v.date ?? ''))}.`,
   'rsvp.qYes': 'Yes',
   'rsvp.qNo': 'No',
   'rsvp.editHint': 'Change whatever you like, then save.',
@@ -110,7 +111,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'rsvp.songTitlePlaceholder': 'Wannabe',
   'rsvp.songArtist': 'Artist',
   'rsvp.songArtistPlaceholder': 'Spice Girls',
-  'rsvp.messagePlaceholder': 'Happy birthday, you old fossil…',
+  'rsvp.messagePlaceholder': 'Happy birthday, have a wonderful party…',
   'rsvp.save': 'Save',
   'rsvp.send': 'Send my reply',
   'rsvp.needFirstName': 'We need at least your first name.',
@@ -228,7 +229,7 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'ph.dressCode': '[THEME]',
   'ph.dressCodeText': '[DRESS CODE EXPLANATION]',
   'ph.rsvpDeadline': '[REPLY-BY DATE]',
-  'ph.signature': '[ORGANISERS]',
+  'ph.signature': '[ORGANIZERS]',
   'ph.programTime': '7 pm',
   'ph.programLabel': 'Drinks and catching up',
   'ph.contactName': 'Sam',

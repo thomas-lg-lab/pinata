@@ -3,8 +3,6 @@
 import { LOCALE_IDS, PRONOUN_INDEX, type Locale } from './locales'
 import { texts as frTexts } from './fr/template'
 import { texts as enTexts } from './en/template'
-import { grammar as frGrammar } from './fr/grammar'
-import { grammar as enGrammar } from './en/grammar'
 import { server as frServer } from './fr/server'
 import { server as enServer } from './en/server'
 
@@ -15,9 +13,10 @@ function serverTexts(texts: typeof frTexts): Record<(typeof SERVER_TEXT_KEYS)[nu
 }
 
 export const LANGS = {
-  fr: { placeholders: frGrammar.placeholders, vars: frGrammar.vars, texts: serverTexts(frTexts), messages: frServer },
-  en: { placeholders: enGrammar.placeholders, vars: enGrammar.vars, texts: serverTexts(enTexts), messages: enServer },
+  fr: { texts: serverTexts(frTexts), messages: frServer },
+  en: { texts: serverTexts(enTexts), messages: enServer },
 } satisfies Record<Locale, unknown>
 
 export { LOCALE_IDS, PRONOUN_INDEX }
 export { fillTemplate } from './fill'
+export { templateVars } from './vars'

@@ -1,10 +1,11 @@
 import { site } from './site.svelte'
 import type { Era, EraDef, Person, Pronoun, SiteConfig, Theme } from './types'
 
-import { a, bundle, guestLang, uiLang, LOCALE_IDS, type Locale, type TextKey } from '../i18n/index.svelte'
+import { a, bundle, guestLang, uiLang, type Locale, type TextKey } from '../i18n/index.svelte'
 import { localizeEra } from './translate'
 import { PRONOUN_INDEX } from '../i18n/locales'
 import { fillTemplate } from '../i18n/fill'
+import { templateVars } from '../i18n/vars'
 import { DEFAULT_THEME } from './theme'
 
 export type { TextKey }
@@ -43,25 +44,9 @@ export function displayName(): string {
   return person().name || bundle(guestLang()).grammar.placeholders.name
 }
 
-/**
- * The variables of every language are known, the asked language's winning: an organizer's text with no translation is
- * shown in its own language, with its own variables ({prenom}, {de}), to guests who read another one.
- */
 export function fill(template: string, extra: Record<string, string | number> = {}, p: Person = person(), lang: Locale = guestLang()): string {
-  const varsIn = (l: Locale) => {
-    const grammar = bundle(l).grammar
-    const ph = grammar.placeholders
-    return grammar.vars({
-      name: p.name || ph.name,
-      age: p.age,
-      birth: p.birthYear ? String(p.birthYear) : ph.birth,
-      year: p.birthYear ? String(p.birthYear + p.age) : ph.year,
-      pronoun: p.pronoun,
-    })
-  }
   const vars: Record<string, string> = {
-    ...Object.fromEntries(LOCALE_IDS.filter((l) => l !== lang).flatMap((l) => Object.entries(varsIn(l)))),
-    ...varsIn(lang),
+    ...templateVars(p, lang),
     ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])),
   }
   return fillTemplate(template, vars, PRONOUN_INDEX[p.pronoun] ?? 0, lang)

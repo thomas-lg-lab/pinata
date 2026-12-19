@@ -60,12 +60,13 @@ Nothing in the code is specific to one person. Everything is set from the backst
 Each tab has a single Save button. Leaving a tab with unsaved changes asks for confirmation. Only file uploads
 (photos, key images) and actions on a single photo or score take effect immediately.
 
-Template texts accept variables, which depend on the language. In French: `{prenom}`, `{age}`, `{naissance}`,
-`{annee}`, and agreement helpers `{elle}` / `{Elle}` (elle, il, iel), `{lui}` (elle, lui, iel), `{la}` (la, le,
-lae), `{e}` (e, nothing, ·e). In English: `{name}`, `{age}`, `{ageth}` (30th, 21st), `{born}`, `{year}`,
-`{they}` / `{They}`, `{them}`, `{their}` / `{Their}`, `{is}`, `{has}`. In every language,
-`{she form|he form|they form}` picks the right form. The Pages and texts tab lists the variables of the language
-being edited.
+Template texts accept variables, which depend on the language. In French: `{prenom}`, `{de}` (de or d’ before the
+name: `{de}{prenom}`), `{age}`, `{anniversaire}` / `{Anniversaire}` (les 30 ans, le premier anniversaire),
+`{naissance}`, `{annee}`, and agreement helpers `{elle}` / `{Elle}` (elle, il, iel), `{lui}` (elle, lui, iel),
+`{la}` (la, le, lae), `{e}` (e, nothing, ·e). In English: `{name}`, `{age}`, `{ageth}` (30th, 21st), `{birthday}`
+(30th birthday), `{born}`, `{year}`, `{they}` / `{They}`, `{them}`, `{their}` / `{Their}`, `{is}`, `{has}`. In
+every language, `{she form|he form|they form}` picks the right form, and `{age:singular|plural}` the form that
+agrees with the age. The Pages and texts tab lists the variables of the language being edited.
 
 ## Languages
 
