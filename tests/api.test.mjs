@@ -103,6 +103,15 @@ function ssoLogin(email) {
   return api('POST', '/api/collections/organizers/auth-with-oauth2', { body: { provider: 'oidc', code: 'test-code', codeVerifier: 'v'.repeat(43), redirectURL: 'http://127.0.0.1/redirect' } })
 }
 
+async function approvedPhoto() {
+  const form = new FormData()
+  form.append('image', new Blob([png], { type: 'image/png' }), 'live.png')
+  form.append('status', 'approved')
+  const res = await api('POST', '/api/collections/photos/records', { form, token: adminToken })
+  assert.equal(res.status, 200, res.text)
+  return res.json.id
+}
+
 async function siteRecord() {
   return (await api('GET', '/api/collections/site/records', { token: adminToken })).json.items[0]
 }
@@ -175,8 +184,12 @@ before(async () => {
   assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body: { published: true } })).status, 200)
 })
 
-after(() => {
-  server?.kill()
+after(async () => {
+  if (server && server.exitCode === null) {
+    const exited = new Promise((done) => server.once('exit', done))
+    server.kill()
+    await exited
+  }
   idp?.close()
   rmSync(dataDir, { recursive: true, force: true })
 })
@@ -733,6 +746,31 @@ describe('access code', () => {
     await api('DELETE', `/api/collections/rsvps/records/${made.json.id}`, { token: adminToken })
   })
 
+  it('stops live photos to guests when the site closes or its code changes, not to organizers', async () => {
+    const [access] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
+    const setAccess = async (body) => assert.equal((await api('PATCH', `/api/collections/access/records/${access.id}`, { token: adminToken, body })).status, 200)
+    const guest = { cookie: accessCookieOf(await api('POST', '/api/party/access', { body: { code: 'Confetti 42' } })).split(';')[0] }
+    const organizer = { token: (await ssoLogin(organizerEmail)).json.token }
+    const made = []
+    const approve = (change) => async () => {
+      await change()
+      made.push(await approvedPhoto())
+    }
+    const live = async (who, change) => (await realtimeEvents(who, 'photos', approve(change))).text
+    try {
+      assert.match(await live(guest, () => {}), /live/, 'a guest with the code sees approved photos live')
+      assert.match(await live(guest, () => setAccess({ published: true })), /live/, 'a save that changes nothing keeps them')
+      assert.equal(await live(guest, () => setAccess({ published: false })), '', 'closing the site')
+      assert.match(await live(organizer, () => {}), /live/, 'an organizer while the site is closed')
+      await setAccess({ published: true })
+      assert.equal(await live(guest, () => setAccess({ code: 'Confetti 42 bis' })), '', 'a new code')
+      assert.match(await live(organizer, () => setAccess({ code: 'Confetti 42' })), /live/, 'an organizer through a code change')
+    } finally {
+      await setAccess({ published: true, code: 'Confetti 42' })
+      for (const id of made) await api('DELETE', `/api/collections/photos/records/${id}`, { token: adminToken })
+    }
+  })
+
   it('keeps guests in when an organizer sends a salt of their own', async () => {
     const [access] = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items
     const entered = await api('POST', '/api/party/access', { body: { code: access.code } })
@@ -785,15 +823,26 @@ describe('access code', () => {
 
 describe('access record missing', () => {
   let previous
+  let photo
+  let liveAfterDelete
 
   before(async () => {
     const access = (await api('GET', '/api/collections/access/records', { token: adminToken })).json.items[0]
     previous = access
-    assert.equal((await api('DELETE', `/api/collections/access/records/${access.id}`, { token: adminToken })).status, 204)
+    const guest = { cookie: accessCookieOf(await api('POST', '/api/party/access', { body: { code: access.code } })).split(';')[0] }
+    liveAfterDelete = await realtimeEvents(guest, 'photos', async () => {
+      assert.equal((await api('DELETE', `/api/collections/access/records/${access.id}`, { token: adminToken })).status, 204)
+      photo = await approvedPhoto()
+    })
   })
   after(async () => {
     const res = await api('POST', '/api/collections/access/records', { token: adminToken, body: { code: previous.code, salt: 's'.repeat(40), published: true } })
     assert.equal(res.status, 200, res.text)
+    if (photo) await api('DELETE', `/api/collections/photos/records/${photo}`, { token: adminToken })
+  })
+
+  it('stops live photos to a guest who had entered the code', () => {
+    assert.deepEqual(liveAfterDelete, { status: 204, text: '' })
   })
 
   it('keeps the API closed to guests rather than opening it', async () => {

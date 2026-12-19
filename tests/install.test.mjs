@@ -109,12 +109,12 @@ describe('an install that already ran', () => {
       }
       const expected = await guestView(server, code)
       assert.deepEqual(expected, { required: !!code, granted: !code, entered: code ? 200 : null, reply: 200 })
-      server.stop()
+      await server.stop()
 
       server = await startServer({ dataDir })
       assert.equal((await client(server).access()).published, true)
       assert.deepEqual(await guestView(server, code), expected)
-      server.stop()
+      await server.stop()
 
       migrateDown(dataDir)
       server = await startServer({ dataDir, migrationsDir: before })
@@ -133,7 +133,7 @@ describe('an install that already ran', () => {
         const set = await fetch(`${server.base}/api/collections/access/records/${(await access()).id}`, patch(server, { code }))
         assert.equal(set.status, 200)
       }
-      server.stop()
+      await server.stop()
 
       migrateDown(dataDir)
       server = await startServer({ dataDir, migrationsDir: migrationsBefore(PUBLISHED) })
@@ -151,7 +151,7 @@ describe('upgrades', () => {
     const site = (await (await fetch(server.base + '/api/collections/site/records', { headers: { Authorization: server.token } })).json()).items[0]
     const saved = await fetch(`${server.base}/api/collections/site/records/${site.id}`, patch(server, { config: { ...site.config, person: { ...site.config.person, name: 'Before Mia' } } }))
     assert.equal(saved.status, 200)
-    server.stop()
+    await server.stop()
 
     const backups = join(dataDir, 'backups')
     mkdirSync(backups)
@@ -163,11 +163,11 @@ describe('upgrades', () => {
     const newest = afterUpgrade.filter((name) => name.startsWith('pre_migration_')).pop()
     assert.deepEqual(afterUpgrade, ['@auto_pb_backup_pinata_20260101000000.zip', 'pre_migration_20260101000003.zip', 'pre_migration_20260101000004.zip', newest])
     assert.ok(newest > 'pre_migration_2026')
-    server.stop()
+    await server.stop()
 
     server = await startServer({ dataDir })
     assert.deepEqual(kept(), afterUpgrade, 'no backup when nothing is left to apply')
-    server.stop()
+    await server.stop()
 
     const restored = tempDir()
     const unzip = spawnSync('unzip', ['-q', join(backups, newest), '-d', restored], { encoding: 'utf8' })
@@ -182,7 +182,7 @@ describe('upgrades', () => {
   it('does not migrate when the backup fails, and says why', async () => {
     const dataDir = tempDir()
     const before = migrationsBefore(PUBLISHED)
-    ;(await startServer({ dataDir, migrationsDir: before })).stop()
+    await (await startServer({ dataDir, migrationsDir: before })).stop()
     writeFileSync(join(dataDir, 'backups'), 'a file where the backups folder should be')
     const dirs = ['--dir', dataDir, '--hooksDir', join(root, 'pb', 'pb_hooks'), '--migrationsDir', allMigrations]
     const refused = spawnSync(bin, ['superuser', 'upsert', admin.email, admin.password, ...dirs], { encoding: 'utf8' })

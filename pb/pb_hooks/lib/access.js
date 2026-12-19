@@ -44,30 +44,49 @@ function dropRemovedOrganizer(e) {
   }
 }
 
-function isTrusted(e) {
-  return !!e.auth && (e.hasSuperuserAuth() || (e.auth.collection().name === 'organizers' && isAllowedOrganizer(e.auth.email())))
+function isTrustedAuth(auth) {
+  return !!auth && (auth.isSuperuser() || (auth.collection().name === 'organizers' && isAllowedOrganizer(auth.email())))
 }
 
-function hasAccess(e) {
-  if (isTrusted(e)) {
-    return true
+function isTrusted(e) {
+  return isTrustedAuth(e.auth)
+}
+
+function accessCookie(e) {
+  try {
+    // A realtime subscription's event carries its request one level down: read from e.request alone, a guest's
+    // cookie was never seen there and every guest subscription was refused.
+    return (e.request || e.requestEvent.request).cookie(ACCESS_COOKIE).value
+  } catch (_) {
+    return ''
   }
-  const record = accessRecord(e.app)
+}
+
+/** Whether a guest who is not an organizer, holding this access cookie value ('' for none), may come in. */
+function guestMayEnter(record, cookie) {
   if (!isPublished(record)) {
     return false
   }
   if (!codeRequired(record)) {
     return true
   }
-  let value = ''
-  try {
-    // A realtime subscription's event carries its request one level down: read from e.request alone, a guest's
-    // cookie was never seen there and every guest subscription was refused.
-    value = (e.request || e.requestEvent.request).cookie(ACCESS_COOKIE).value
-  } catch (_) {
-    return false
+  return cookie !== '' && $security.equal(cookie, accessToken(record))
+}
+
+/** Takes a realtime client the gate no longer lets in off everything but the login popup's channel. */
+function dropShutOutSubscriptions(client, record) {
+  if (isTrustedAuth(client.get('auth')) || guestMayEnter(record, client.get('partyAccess') || '')) {
+    return
   }
-  return value !== '' && $security.equal(value, accessToken(record))
+  const shut = Object.keys(client.subscriptions()).filter((s) => s !== '@oauth2')
+  // With no name, unsubscribe() drops every subscription, the login popup's too.
+  if (shut.length) {
+    client.unsubscribe(...shut)
+  }
+}
+
+function hasAccess(e) {
+  return isTrusted(e) || guestMayEnter(accessRecord(e.app), accessCookie(e))
 }
 
 function grantAccess(e, record) {
@@ -82,4 +101,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrusted, hasAccess, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, dropShutOutSubscriptions, hasAccess, grantAccess }

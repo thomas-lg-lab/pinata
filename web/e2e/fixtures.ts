@@ -97,7 +97,7 @@ export const test = base.extend<{ as: 'guest' | 'organizer' | 'stranger' }, { pa
       try {
         await use(await createParty())
       } finally {
-        cleanUp()
+        await cleanUp()
       }
     },
     { scope: 'worker', timeout: 60_000 },

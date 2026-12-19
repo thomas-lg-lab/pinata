@@ -41,7 +41,7 @@ describe('backups', () => {
     assert.equal(zip.status, 200)
     const archive = join(tempDir(), 'backup.zip')
     writeFileSync(archive, Buffer.from(await zip.arrayBuffer()))
-    first.stop()
+    await first.stop()
 
     const restoredDir = tempDir()
     const unzip = spawnSync('unzip', ['-q', archive, '-d', restoredDir], { encoding: 'utf8' })

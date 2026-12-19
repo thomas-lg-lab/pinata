@@ -83,7 +83,7 @@ describe('the mail with the reply link', () => {
     const reply = (contact) => fetch(server.base + '/api/party/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firstName: 'Lou', presence: 'yes', contact }) })
     assert.equal((await reply('lou@example.test')).status, 200)
     assert.equal((await reply('not an address')).status, 200)
-    server.stop()
+    await server.stop()
     for (let i = 0; i < 50 && !server.output().includes('stopped before sending'); i++) await new Promise((r) => setTimeout(r, 100))
     assert.match(server.output(), /stopped before sending 1 reply link email/)
   })
