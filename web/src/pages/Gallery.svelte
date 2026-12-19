@@ -231,7 +231,7 @@
   {@const p = ordered[current]}
   <!-- showModal() makes the rest of the page inert and closes on Escape; it focuses the first button, the close one. -->
   <dialog class="lightbox" aria-label={g('gallery.lightbox')} {@attach (el) => { el.showModal(); return () => el.close() }} onclose={() => (current = null)} ontouchstart={touchStart} ontouchend={touchEnd}>
-    <button class="close icon-btn" type="button" aria-label={g('gallery.close')} onclick={(e) => e.currentTarget.closest('dialog')?.close()}>✕</button>
+    <div class="bar"><button class="close icon-btn" type="button" aria-label={g('gallery.close')} onclick={(e) => e.currentTarget.closest('dialog')?.close()}>✕</button></div>
     <img src={fileUrl(p, p.image, '1200x0')} alt={p.caption || fill(g('common.personName'))} />
     <p aria-live="polite">{#if p.year}<strong>{p.year}</strong>{p.caption ? ' · ' : ''}{/if}{p.caption}</p>
     {#if ordered.length > 1}
@@ -288,6 +288,12 @@
   .lightbox::backdrop { background: transparent; }
   .lightbox img { max-width: 100%; max-height: 72vh; border-radius: 16px; border: 3px solid var(--white); }
   .lightbox p { text-align: center; }
-  .close { position: absolute; top: 16px; right: 16px; }
+  /* The viewer scrolls on a short screen and Close must stay in reach without covering the photo: in portrait it sits on an opaque bar the photo scrolls under, in landscape in a side margin of its own. */
+  .bar { position: sticky; top: -20px; z-index: 1; flex: none; align-self: stretch; display: flex; justify-content: flex-end; margin: -20px -20px 0; padding: 20px 20px 6px; background: rgb(27, 16, 51); }
+  @media (orientation: landscape) {
+    .lightbox { padding-inline: 76px; }
+    .bar { display: contents; }
+    .close { position: sticky; top: 16px; z-index: 1; align-self: flex-end; flex: none; margin-right: -60px; margin-bottom: -58px; }
+  }
   .nav { display: flex; gap: 10px; }
 </style>
