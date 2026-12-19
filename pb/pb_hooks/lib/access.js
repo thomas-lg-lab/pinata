@@ -89,6 +89,38 @@ function hasAccess(e) {
   return isTrusted(e) || guestMayEnter(accessRecord(e.app), accessCookie(e))
 }
 
+// Everything under /api/ is closed to guests until they enter the shared code, except what the
+// code screen and the organizers' login need. The realtime connection stays open because the
+// OIDC popup reports back through it; its subscriptions are checked in guard.pb.js.
+function mayCallApi(e) {
+  const path = e.request.url.path
+  dropRemovedOrganizer(e)
+  for (const pattern of [
+    /^\/api\/health$/,
+    /^\/api\/party\/access$/,
+    /^\/api\/oauth2-redirect$/,
+    /^\/api\/realtime$/,
+    /^\/api\/collections\/(organizers|_superusers)\/(auth-|request-|confirm-)/,
+  ]) {
+    if (pattern.test(path)) {
+      return true
+    }
+  }
+  if (hasAccess(e)) {
+    return true
+  }
+  // A file token goes where a header cannot: an <img>, or a backup the PocketBase admin downloads. PocketBase then
+  // checks it is allowed to read that file; here it only has to be a real token.
+  const fileToken = e.request.url.query().get('token')
+  if ((path.indexOf('/api/files/') === 0 || path.indexOf('/api/backups/') === 0) && fileToken) {
+    try {
+      e.app.findAuthRecordByToken(fileToken, 'file')
+      return true
+    } catch (_) {}
+  }
+  return false
+}
+
 function grantAccess(e, record) {
   e.setCookie(new Cookie({
     name: ACCESS_COOKIE,
@@ -101,4 +133,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, dropShutOutSubscriptions, hasAccess, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, dropShutOutSubscriptions, hasAccess, mayCallApi, grantAccess }

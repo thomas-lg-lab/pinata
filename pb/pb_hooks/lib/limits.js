@@ -23,6 +23,10 @@ const CREATE_RULES = {
   photos: { name: 'photos:create', max: 10, seconds: 3600 },
 }
 
+// The address's own ceiling counts every attempt, right codes too, and a whole venue shares one address: wrong codes
+// are counted here, per address, so that guests who know the code keep coming in.
+const WRONG_CODE_RULE = { name: 'access:wrong', max: 10, seconds: 300 }
+
 function deviceOf(e) {
   let id = ''
   try {
@@ -90,4 +94,28 @@ function spend(e, device, rule) {
   return allowed
 }
 
-module.exports = { CREATE_RULES, deviceOf, pathRule, spend }
+/** Whether this id has used up the rule, without counting the request. */
+function usedUp(e, id, rule) {
+  const [until, count] = String(e.app.store().get(PREFIX + rule.name + ':' + id) || '0:0').split(':').map(Number)
+  return until > Date.now() && count >= rule.max
+}
+
+/** Called by the middleware of guard.pb.js once a request is past the access code. */
+function limitRequest(e) {
+  const { isTrusted } = require(`${__hooks}/lib/access.js`)
+  const store = e.app.store()
+  // Behind a proxy that is not declared, every guest has the proxy's address and shares one per-address ceiling.
+  if (!store.get('pinata.proxyWarned') && e.app.settings().trustedProxy.headers.length === 0 && (e.request.header.get('X-Forwarded-For') || e.request.header.get('X-Real-IP'))) {
+    store.set('pinata.proxyWarned', true)
+    require(`${__hooks}/lib/log.js`).warn(e.app, 'Requests come through a proxy but TRUSTED_IP_HEADER is not set: all guests count as one address for the rate limits.')
+  }
+  const device = deviceOf(e)
+  // A request without the cookie gets a new one in its answer: the record hooks must count on that same id.
+  e.set('pinata.device', device)
+  const rule = pathRule(e)
+  if (rule && !isTrusted(e) && !spend(e, device, rule)) {
+    throw new TooManyRequestsError()
+  }
+}
+
+module.exports = { CREATE_RULES, WRONG_CODE_RULE, deviceOf, limitRequest, pathRule, spend, usedUp }

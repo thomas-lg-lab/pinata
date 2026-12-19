@@ -19,8 +19,10 @@ function migrationsBefore(last) {
   return dir
 }
 
-function migrateDown(dataDir) {
-  const run = spawnSync(bin, ['migrate', 'down', '1', '--dir', dataDir, '--migrationsDir', allMigrations], { encoding: 'utf8', input: 'y\n' })
+/** Reverts every migration from `first` on, the later ones too. */
+function migrateDown(dataDir, first) {
+  const count = readdirSync(allMigrations).filter((name) => name >= first).length
+  const run = spawnSync(bin, ['migrate', 'down', String(count), '--dir', dataDir, '--migrationsDir', allMigrations], { encoding: 'utf8', input: 'y\n' })
   assert.equal(run.status, 0, run.stdout + run.stderr)
 }
 
@@ -116,7 +118,7 @@ describe('an install that already ran', () => {
       assert.deepEqual(await guestView(server, code), expected)
       await server.stop()
 
-      migrateDown(dataDir)
+      migrateDown(dataDir, PUBLISHED)
       server = await startServer({ dataDir, migrationsDir: before })
       assert.equal((await client(server).access()).code, code)
       assert.deepEqual(await guestView(server, code), expected)
@@ -135,7 +137,7 @@ describe('an install that already ran', () => {
       }
       await server.stop()
 
-      migrateDown(dataDir)
+      migrateDown(dataDir, PUBLISHED)
       server = await startServer({ dataDir, migrationsDir: migrationsBefore(PUBLISHED) })
       assert.match((await client(server).access()).code, /^[a-z0-9]{12}$/)
       assert.deepEqual(await guestView(server, code), { required: true, granted: false, entered: code ? 400 : null, reply: 403 })

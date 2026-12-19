@@ -76,10 +76,27 @@ describe('wrong environment variables', () => {
     await openSite(server)
     const enter = async (ip) => (await fetch(server.base + '/api/party/access', { method: 'POST', headers: { 'X-Real-IP': ip } })).status
     const statuses = []
-    for (let i = 0; i < 11; i++) statuses.push(await enter('203.0.113.1'))
-    assert.deepEqual(statuses, [...Array(10).fill(200), 429])
+    for (let i = 0; i < 101; i++) statuses.push(await enter('203.0.113.1'))
+    assert.deepEqual(statuses, [...Array(100).fill(200), 429])
     assert.equal(await enter('203.0.113.2'), 200, 'another guest behind the same proxy')
     assert.doesNotMatch(server.output(), /TRUSTED_IP_HEADER is not set/)
+  })
+
+  it('lets a whole venue on one address enter the right code, and counts the wrong ones per address', async () => {
+    const server = await startServer({ env: { TRUSTED_IP_HEADER: 'X-Real-IP' } })
+    await openSite(server)
+    const access = (await (await fetch(server.base + '/api/collections/access/records', { headers: { Authorization: server.token } })).json()).items[0]
+    const set = await fetch(`${server.base}/api/collections/access/records/${access.id}`, { method: 'PATCH', headers: { Authorization: server.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: 'Confetti 42' }) })
+    assert.equal(set.status, 200)
+    const enter = async (ip, code) => (await fetch(server.base + '/api/party/access', { method: 'POST', headers: { 'X-Real-IP': ip, 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).status
+    const guests = []
+    for (let i = 0; i < 30; i++) guests.push(await enter('203.0.113.1', 'Confetti 42'))
+    assert.deepEqual(guests, Array(30).fill(200))
+    const guesses = []
+    for (let i = 0; i < 11; i++) guesses.push(await enter('203.0.113.1', 'wrong guess'))
+    assert.deepEqual(guesses, [...Array(10).fill(400), 429])
+    assert.equal(await enter('203.0.113.1', 'Confetti 42'), 429, 'the address waits, right code included')
+    assert.equal(await enter('203.0.113.2', 'Confetti 42'), 200, 'another address is not held back')
   })
 
   it('says so when requests come through a proxy that TRUSTED_IP_HEADER does not name', async () => {

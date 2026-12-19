@@ -1078,10 +1078,10 @@ describe('rate limits', () => {
     assert.equal(statuses.filter((status) => status === 429).length, 20)
   })
 
-  it('leaves each address a ceiling above what one person needs, and code attempts where they were', async () => {
+  it('leaves each address a ceiling above what one person needs', async () => {
     const rules = (await api('GET', '/api/settings', { token: adminToken })).json.rateLimits.rules
     const max = (label) => rules.find((rule) => rule.label === label).maxRequests
-    assert.deepEqual(['photos:create', 'scores:create', 'POST /api/party/access', '/api/'].map(max), [60, 200, 10, 600])
+    assert.deepEqual(['photos:create', 'scores:create', 'POST /api/party/access', '/api/'].map(max), [60, 200, 100, 600])
   })
 
   it('keeps image files out of the general API quota', async () => {

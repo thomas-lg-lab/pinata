@@ -129,7 +129,7 @@ A new install is closed to guests ("Coming soon") until an organizer opens it fr
 - **Access code**: set in Look and access. While it is empty, anyone with the link can see the site once it is open. Otherwise
   the whole API is closed to guests (info, photos, replies, scores) until they enter the code; the server then
   sets an `HttpOnly` cookie valid for 180 days, signed from the code. Changing the code revokes every access.
-  Case and spaces are ignored, and 10 attempts are allowed per 5 minutes. Logged-in organizers skip the code.
+  Case and spaces are ignored, and 10 wrong codes are allowed per address every 5 minutes. Logged-in organizers skip the code.
   While a code is required, the share preview only shows a neutral title, without a photo. The code only protects
   data: the site's JavaScript, which holds the default template texts, stays public.
 - **Reply form**: built-in blocks (plus-ones, diet, bed, car sharing, song, message) can be switched off and reordered; switching one off keeps the data already received, and the Replies tab keeps showing it while some reply holds it. Custom questions are stored per reply in an `answers` field; the server keeps only answers to questions that exist, with a valid value.

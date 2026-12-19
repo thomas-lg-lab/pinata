@@ -63,9 +63,15 @@ routerAdd('POST', '/api/party/access', (e) => {
   if ((store.get('pinata.gateFailures') || 0) >= max) {
     throw new TooManyRequestsError(message(e.app, 'tooManyAttempts', e))
   }
+  const { WRONG_CODE_RULE, spend, usedUp } = require(`${__hooks}/lib/limits.js`)
+  const address = e.realIP()
+  if (usedUp(e, address, WRONG_CODE_RULE)) {
+    throw new TooManyRequestsError(message(e.app, 'tooManyAttempts', e))
+  }
   const expected = normalizeCode(record.getString('code'))
   const given = normalizeCode(e.requestInfo().body.code)
   if (given === '' || !$security.equal(given, expected)) {
+    spend(e, address, WRONG_CODE_RULE)
     const failures = (store.get('pinata.gateFailures') || 0) + 1
     store.set('pinata.gateFailures', failures)
     if (failures === max) {

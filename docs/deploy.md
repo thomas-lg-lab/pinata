@@ -85,10 +85,12 @@ They also cap the container at 1 GB of memory and 2 CPUs. These are estimates, n
 runaway from taking the host down and leave a party of a few hundred guests room to spare. The memory covers the
 `/tmp` above, which counts against it (up to 256 MB of uploads in transit), and the thumbnails PocketBase makes
 from photos, a few at a time and each tens of MB while it is decoded. If the container log or `docker inspect`
-shows it was killed for memory (`OOMKilled`), raise the memory.
+shows it was killed for memory (`OOMKilled`), raise the memory. The image sets `GOMEMLIMIT=700MiB` to match
+the 1 GB: with another limit, set it to about 70% of that limit.
 
 If you start it with a command of your own (a Kubernetes `args:`, a custom Docker command), keep the
-flags of the image's `CMD`: `--automigrate=false` and `--indexFallback=false` are part of how it works.
+flags of the image's `CMD`: `--automigrate=false` and `--indexFallback=false` are part of how it works, and
+`--hooksPool=100` keeps a burst of guests within the memory limit.
 
 With compose (Docker or podman):
 
@@ -136,8 +138,8 @@ Point your proxy at port 8080 and pass the client IP in the header named by `TRU
 Guests are limited per device, with a cookie: 10 photos an hour, 10 scores a minute, 10 new replies in
 10 minutes. A second, higher ceiling counts per IP address (60 photos an hour, 200 scores a minute), so
 that a whole venue on one Wi-Fi is not held back by one guest; it is what stops someone who discards the
-cookie, and it needs the real address. Entering the access code stays at 10 attempts in 5 minutes per
-address. A superuser can change these ceilings in the PocketBase admin (Settings › Application).
+cookie, and it needs the real address. Entering the access code allows 10 wrong codes in 5 minutes per
+address, and 100 attempts in all, so that guests who know the code are not held back. A superuser can change these ceilings in the PocketBase admin (Settings › Application).
 
 Uploads go up to 15 MB. The server compresses its own pages, scripts and styles; the `encode` and `gzip`
 lines below add the API answers.
