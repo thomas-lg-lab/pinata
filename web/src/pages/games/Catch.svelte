@@ -1,7 +1,7 @@
 <script lang="ts">
   import { takeFocus } from '../../lib/focus'
   import { frameStep } from '../../lib/frame'
-  import { t, fill } from '../../lib/person.svelte'
+  import { t } from '../../lib/person.svelte'
   import { onDestroy } from 'svelte'
   import BackHome from '../../components/BackHome.svelte'
   import Face from '../../components/Face.svelte'
@@ -72,8 +72,9 @@
     phase = 'over'
   }
 
-  function hit() {
-    if (phase !== 'playing') return
+  // A second finger landing while the first is down would count the same catch twice.
+  function hit(e: PointerEvent) {
+    if (phase !== 'playing' || !e.isPrimary) return
     score += 1
     vx *= 1.12
     vy *= 1.12
@@ -93,11 +94,14 @@
   <BackHome to="games" label={g('games.corner')} />
   <section class="board">
     <div class="top"><h1>{t('game.catch.title')}</h1><span class="stats">{score} · 0:{String(left).padStart(2, '0')}</span></div>
+    <p class="how" id="catch-how">{g('catch.pointerOnly')}</p>
+    <!-- A key press would count a catch wherever the head is: pointer only, so hidden from screen readers rather than a control that does nothing. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="arena" class:miss={missed} bind:this={arena} onpointerdown={miss}>
-      <button type="button" class="ball" style:transform="translate({x}px, {y}px)" aria-label={fill(g('catch.catch'))} onpointerdown={hit} onclick={(e) => { if (e.detail === 0) hit() }} onkeydown={(e) => { if (e.repeat) e.preventDefault() }}>
+    <div class="arena" class:miss={missed} bind:this={arena} onpointerdown={miss} aria-hidden="true">
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="ball" style:transform="translate({x}px, {y}px)" onpointerdown={hit}>
         <Face size={SIZE} label="" />
-      </button>
+      </div>
     </div>
     <p class="quote">{quote}</p>
     {#if phase === 'playing'}
@@ -105,9 +109,9 @@
     {:else if phase === 'over'}
       <p class="end" aria-hidden="true">{t('game.catch.end', { score })}</p>
       <ScoreSubmit game="catch" {score} onsaved={() => refresh++} />
-      <button class="btn cta" type="button" {@attach takeFocus} onclick={start}>{g('games.replay')}</button>
+      <button class="btn cta" type="button" aria-describedby="catch-how" {@attach takeFocus} onclick={start}>{g('games.replay')}</button>
     {:else}
-      <button class="btn cta" type="button" {@attach takeFocus} onclick={start}>{g('games.start')}</button>
+      <button class="btn cta" type="button" aria-describedby="catch-how" {@attach takeFocus} onclick={start}>{g('games.start')}</button>
     {/if}
     <p class="sr-only" role="status">{phase === 'over' ? t('game.catch.end', { score }) : ''}</p>
   </section>
@@ -122,7 +126,8 @@
   .arena { position: relative; height: 360px; border-radius: 18px; background: var(--night-2); border: 3px solid var(--on-night); overflow: hidden; touch-action: manipulation; }
   .arena.miss { border-color: var(--red); animation: shake 0.3s; }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-  .ball { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+  .how { font-size: 14px; }
+  .ball { position: absolute; left: 0; top: 0; cursor: pointer; border-radius: 50%; }
   .quote { min-height: 24px; text-align: center; font-weight: 700; color: var(--sun); }
   .end { text-align: center; }
   .btn.cta { color: var(--ink); }

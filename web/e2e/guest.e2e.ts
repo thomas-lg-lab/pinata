@@ -192,14 +192,83 @@ test('plays memory to the end with the keyboard, hearing each turn', async ({ pa
   await expect(card(1)).toHaveAccessibleName(/, pair found$/)
 })
 
-test('counts a held Enter key once in catch', async ({ page }) => {
+test('counts a catch made with the pointer, once per press, and none with a key', async ({ page }) => {
   await page.goto('/#/games/catch')
-  await page.getByRole('button', { name: 'Let’s go' }).click()
-  await page.getByRole('button', { name: 'Catch Mia’s head' }).focus()
-  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter')
-  await page.keyboard.up('Enter')
+  const start = page.getByRole('button', { name: 'Let’s go' })
+  await expect(start).toHaveAccessibleDescription('Played with a mouse or a finger.')
+  await start.click()
+  expect(await page.locator('.arena').evaluate((arena) => arena.getAttribute('aria-hidden') === 'true' && !arena.querySelector('button, a, input, [tabindex]'))).toBe(true)
+  const ball = page.locator('.ball')
+  await ball.focus()
+  await expect(ball).not.toBeFocused()
+  await ball.dispatchEvent('pointerdown', { isPrimary: true })
+  await ball.dispatchEvent('pointerdown', { isPrimary: false })
   await page.getByRole('button', { name: 'Stop' }).click()
   await expect(page.getByRole('status').filter({ hasText: /^Caught/ })).toHaveText(/^Caught 1 time\./)
+})
+
+test.describe('bonk at the relaxed pace', () => {
+  test('is on when the device asks for less motion, keeps the head up until it is hit, and says where it went', async ({ page }) => {
+    await page.goto('/#/games/bonk')
+    await expect(page.getByRole('checkbox', { name: /Relaxed pace/ })).toBeChecked()
+    await page.getByRole('button', { name: 'Let’s go' }).click()
+    const up = page.getByRole('button', { name: /^Hole \d: bonk/ })
+    const where = page.getByRole('status').filter({ hasText: /^The head is in hole/ })
+    const first = (await up.getAttribute('aria-label'))!.match(/^Hole (\d)/)![1]
+    await expect(where).toHaveText(`The head is in hole ${first}.`)
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(250)
+      expect(await page.locator('.hole.up').getAttribute('aria-label')).toMatch(new RegExp(`^Hole ${first}:`))
+    }
+
+    await up.press('Enter')
+    await expect(up).not.toHaveAccessibleName(new RegExp(`^Hole ${first}:`))
+    const second = (await up.getAttribute('aria-label'))!.match(/^Hole (\d)/)![1]
+    await expect(where).toHaveText(`The head is in hole ${second}.`)
+  })
+
+  test.describe('without a wish for less motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+    test('is off, and the head\'s moves go unsaid', async ({ page }) => {
+      await page.goto('/#/games/bonk')
+      await expect(page.getByRole('checkbox', { name: /Relaxed pace/ })).not.toBeChecked()
+      await page.getByRole('button', { name: 'Let’s go' }).click()
+      await expect(page.getByRole('button', { name: /^Hole \d: bonk/ })).toBeVisible()
+      await page.waitForTimeout(1200)
+      await expect(page.getByRole('status').filter({ hasText: /hole/ })).toHaveCount(0)
+    })
+  })
+})
+
+test('says it is loading, not that nobody played, until the scores arrive', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/collections/scores/records?*', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/#/games/catch')
+  const board = page.locator('section', { has: page.getByRole('heading', { name: 'Leaderboard' }) })
+  await expect(board.getByText('Loading…')).toBeVisible()
+  await expect(board.getByText(/Nobody’s played yet/)).toHaveCount(0)
+  release()
+  await expect(board.getByText(/Nobody’s played yet/)).toBeVisible()
+})
+
+test('says it is loading, not a count of moves, until the memory photos arrive', async ({ page, party }) => {
+  for (const caption of ['Cake', 'Dance', 'Nap']) await party.addPhoto({ caption, status: 'approved', year: '2012' })
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/collections/photos/records?*', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/#/games/memory')
+  await expect(page.getByText('Loading…')).toBeVisible()
+  await expect(page.getByText(/^\d+ moves?$/)).toHaveCount(0)
+  release()
+  await expect(page.getByText('0 moves')).toBeVisible()
 })
 
 /** Points the site at a face image the server does not have, as when the file fails to load. */
@@ -217,10 +286,10 @@ test('keeps catch playable when the face image fails to load', async ({ page }) 
   await page.goto('/#/games/catch')
   await failed
   await page.getByRole('button', { name: 'Let’s go' }).click()
-  const ball = page.getByRole('button', { name: 'Catch Mia’s head' })
+  const ball = page.locator('.ball')
   await expect(ball).toBeVisible()
   await expect(ball).toContainText('Mia')
-  await ball.press('Enter')
+  await ball.dispatchEvent('pointerdown', { isPrimary: true })
   await page.getByRole('button', { name: 'Stop' }).click()
   await expect(page.getByRole('status').filter({ hasText: /^Caught/ })).toHaveText(/^Caught 1 time\./)
 })
@@ -258,6 +327,69 @@ test.describe('on a small phone held sideways', () => {
     const photo = page.getByRole('dialog').getByRole('img', { name: caption })
     await photo.scrollIntoViewIfNeeded()
     await expect(photo).toBeInViewport({ ratio: 1 })
+  })
+
+  test('keeps the viewer\'s close button in sight, clear of the photo and its caption, wherever the viewer is scrolled', async ({ page, party }) => {
+    const caption = 'On the ferry to the island, soaked through, singing louder than the engine, with a cooler of lemonade, two lost hats, a sunburnt nose and grandpa asleep on the bench'
+    await party.addPhoto({ caption, status: 'approved', year: '2011' })
+    await party.addPhoto({ caption: 'The one after', status: 'approved', year: '2012' })
+    await page.route('**/api/files/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="teal"/></svg>' }))
+    await page.goto('/#/gallery')
+    const thumb = page.getByRole('button', { name: /On the ferry to the island/ })
+    await thumb.click()
+    const dialog = page.getByRole('dialog')
+    const close = dialog.getByRole('button', { name: 'Close' })
+    const overlaps = () => dialog.evaluate((el) => {
+      const box = (s: string) => el.querySelector(s)!.getBoundingClientRect()
+      const button = box('.close')
+      return ['img', 'p'].filter((s) => {
+        const other = box(s)
+        return button.left < other.right && other.left < button.right && button.top < other.bottom && other.top < button.bottom
+      })
+    })
+    expect(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    for (const top of [0, 10_000]) {
+      await dialog.evaluate((el, y) => el.scrollTo(0, y), top)
+      await expect(close).toBeInViewport({ ratio: 1 })
+      expect(await overlaps()).toEqual([])
+    }
+    await close.click()
+    await expect(dialog).toBeHidden()
+    await expect(thumb).toBeFocused()
+  })
+})
+
+test.describe('on a narrow phone held upright', () => {
+  test.use({ viewport: { width: 320, height: 568 } })
+
+  test('never lets the viewer\'s close button cover the photo while the viewer scrolls', async ({ page, party }) => {
+    const caption = 'Up the lighthouse stairs, all two hundred of them, with a picnic basket, a kite that never flew, three cousins arguing about the view and grandpa counting every step aloud'
+    await party.addPhoto({ caption, status: 'approved', year: '2013' })
+    await party.addPhoto({ caption: 'At the top', status: 'approved', year: '2014' })
+    await page.route('**/api/files/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1200"><rect width="600" height="1200" fill="teal"/></svg>' }))
+    await page.goto('/#/gallery')
+    const thumb = page.getByRole('button', { name: /Up the lighthouse stairs/ })
+    await thumb.click()
+    const dialog = page.getByRole('dialog')
+    const close = dialog.getByRole('button', { name: 'Close' })
+    await expect(dialog.getByRole('img', { name: caption })).toBeVisible()
+    expect(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+      const photoUnderClose = await dialog.evaluate(async (el, part) => {
+        el.scrollTo(0, (el.scrollHeight - el.clientHeight) * part)
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const { left, right, top, bottom } = el.querySelector('.close')!.getBoundingClientRect()
+        const img = el.querySelector('img')
+        return [[left + 1, top + 1], [right - 1, top + 1], [left + 1, bottom - 1], [right - 1, bottom - 1], [left + 1, (top + bottom) / 2]]
+          .some(([x, y]) => document.elementFromPoint(x, y) === img)
+      }, part)
+      expect(photoUnderClose).toBe(false)
+      await expect(close).toBeInViewport({ ratio: 1 })
+    }
+    await expect(dialog.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 })
+    await close.click()
+    await expect(dialog).toBeHidden()
+    await expect(thumb).toBeFocused()
   })
 })
 

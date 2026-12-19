@@ -99,7 +99,8 @@
     {:else}
       <button class="btn cta" type="button" {@attach takeFocus} onclick={start}>{g('games.start')}</button>
     {/if}
-    <p class="sr-only" role="status">{phase === 'over' ? t('game.bonk.end', { score }) : ''}</p>
+    <!-- At the normal pace the head moves on before the sentence would be read: it is said only when it waits. -->
+    <p class="sr-only" role="status">{phase === 'over' ? t('game.bonk.end', { score }) : phase === 'playing' && relaxed && hole >= 0 ? g('bonk.where', { n: hole + 1 }) : ''}</p>
   </section>
   <Leaderboard game="bonk" {refresh} />
 </div>

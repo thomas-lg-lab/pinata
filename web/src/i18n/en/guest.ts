@@ -170,9 +170,11 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
   'bonk.hit': 'Hole {n}: bonk {name}’s head',
   'bonk.empty': 'Hole {n}, empty',
   'bonk.relaxed': 'Relaxed pace: the head waits to be bonked',
+  'bonk.where': 'The head is in hole {n}.',
   'bonk.defaultQuote': 'Ouch.',
 
   'catch.catch': 'Catch {name}’s head',
+  'catch.pointerOnly': 'Played with a mouse or a finger.',
   'catch.defaultQuote': 'Oi!',
 
   'memory.title': 'Memory',
