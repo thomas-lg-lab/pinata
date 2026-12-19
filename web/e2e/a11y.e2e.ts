@@ -98,6 +98,122 @@ test.describe('guest pages', () => {
     await expect(page.getByText('Pick a photo first.')).toBeVisible()
     await expectNoViolation(page)
   })
+  for (const game of ['bonk', 'catch'] as const) {
+    test(`${game} in play, at its end with the score form, and once the score is saved`, async ({ page }) => {
+      await page.goto(`/#/games/${game}`)
+      await page.getByRole('button', { name: 'Let’s go' }).click()
+      await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+      await expectNoViolation(page)
+      await page.getByRole('button', { name: 'Stop' }).click()
+      const name = page.getByLabel('Your first name for the leaderboard')
+      await expect(name).toBeVisible()
+      await expectNoViolation(page)
+      await name.fill('Ada')
+      await page.getByRole('button', { name: 'Save my score' }).click()
+      await expect(page.getByText('Score saved.')).toBeVisible()
+      await expectNoViolation(page)
+    })
+  }
+
+  test('a score the server refused', async ({ page }) => {
+    await page.route('**/api/collections/scores/records', (route) =>
+      route.request().method() === 'POST' ? route.fulfill({ status: 400, json: { status: 400, message: 'Failed to create record.', data: {} } }) : route.continue(),
+    )
+    await page.goto('/#/games/catch')
+    await page.getByRole('button', { name: 'Let’s go' }).click()
+    await page.getByRole('button', { name: 'Stop' }).click()
+    await page.getByLabel('Your first name for the leaderboard').fill('Ada')
+    await page.getByRole('button', { name: 'Save my score' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expectNoViolation(page)
+  })
+
+  test('memory with a card turned', async ({ page }) => {
+    await page.goto('/#/games/memory')
+    await page.getByRole('button', { name: 'Card 1, face down' }).click()
+    await expect(page.getByRole('button', { name: /^Card 1: / })).toBeVisible()
+    await expectNoViolation(page)
+  })
+
+  test('the quiz answered, then its score', async ({ page }) => {
+    await page.goto('/#/games/quiz')
+    await page.getByRole('button', { name: 'Lyon' }).click()
+    await expect(page.getByRole('status')).toHaveText('Spot on!')
+    await expectNoViolation(page)
+    await page.getByRole('button', { name: 'Next question' }).click()
+    await page.getByRole('button', { name: 'Chocolate' }).click()
+    await page.getByRole('button', { name: 'See my score' }).click()
+    await expect(page.getByText('1 / 2')).toBeVisible()
+    await expectNoViolation(page)
+  })
+
+  test('the dress-up with an accessory picked', async ({ page }) => {
+    await page.goto('/#/games/dress-up')
+    await page.getByRole('button', { name: 'Add: Top hat' }).click()
+    await expect(page.getByRole('group', { name: 'Selected accessory: Top hat' })).toBeVisible()
+    await expectNoViolation(page)
+  })
+
+  test('the entry screen when the site does not answer', async ({ page }) => {
+    await page.route('**/api/party/access', (route) => route.abort())
+    await page.goto('/')
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expectNoViolation(page)
+  })
+
+  test('the home page and the reply form on a device that prefers a dark scheme', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    for (const path of ['', 'reply']) {
+      await page.goto(`/#/${path}`)
+      await expect(heading(page)).toBeVisible()
+      await expectNoViolation(page)
+    }
+  })
+})
+
+test.describe('the narrowest phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } })
+
+  for (const path of ['', 'info', 'reply', 'gallery', 'games', 'games/bonk']) {
+    test(`/${path} at 320 px, without scrolling sideways`, async ({ page }) => {
+      await page.goto(`/#/${path}`)
+      await expect(heading(page)).toBeVisible()
+      await expectNoViolation(page)
+      // WCAG 1.4.10: content reflows to 320 CSS pixels with no horizontal scroll.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    })
+  }
+})
+
+test.describe('a theme of unusual colours that the backstage accepts', () => {
+  test.use({ viewport: PHONE })
+  // Found by searching from the default theme for the most saturated colours that contrastIssues() still lets through:
+  // a scan that fails here means the stylesheets draw a pair the backstage's contrast check does not know.
+  const THEME = { ground: '#B9FF00', ink: '#045319', pink: '#76F93F', sun: '#1CFFB8', plum: '#005734', lilac: '#00FFFF' }
+  let saved: Record<string, unknown>
+
+  test.beforeAll(async ({ party }) => {
+    saved = await party.setConfig({ theme: THEME })
+  })
+  test.afterAll(async ({ party }) => {
+    await party.setConfig({ theme: saved.theme })
+  })
+
+  for (const path of ['', 'info', 'reply', 'gallery', 'games', 'games/catch', 'thanks']) {
+    test(`/${path}`, async ({ page, party }) => {
+      const target = path === 'thanks' ? `thanks/${await party.addReply({ firstName: 'Ada', presence: 'yes' })}` : path
+      await page.goto(`/#/${target}`)
+      await expect(heading(page)).toBeVisible()
+      await expectNoViolation(page)
+    })
+  }
+
+  test('the reply form with its errors', async ({ page }) => {
+    await page.goto('/#/reply')
+    await page.getByRole('button', { name: 'Send my reply' }).click()
+    await expect(page.getByText('We need at least your first name.')).toBeVisible()
+    await expectNoViolation(page)
+  })
 })
 
 test.describe('entry screens', () => {
@@ -134,6 +250,22 @@ test.describe('backstage', () => {
     await page.goto('/#/backstage/replies')
     await page.getByRole('button', { name: 'The site' }).click()
     await expect(page.getByRole('link', { name: 'Look and access' })).toBeVisible()
+    await expectNoViolation(page)
+  })
+
+  test('the party tab with a question that needs a wording', async ({ page }) => {
+    await page.goto('/#/backstage/party')
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+    await expect(page.getByRole('textbox', { name: 'Question', exact: true }).last()).toHaveAttribute('aria-invalid', 'true')
+    await expectNoViolation(page)
+  })
+
+  test('the site preview as a dialog on a small screen', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await page.goto('/#/backstage/texts')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Site preview' })).toBeVisible()
     await expectNoViolation(page)
   })
 })

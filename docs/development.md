@@ -11,7 +11,7 @@
 | `web/src/admin/` | The backstage, one component per tab |
 | `web/src/lib/` | State, PocketBase client, and the pure helpers (layout, reply form, quiz, CSV…) |
 | `web/src/i18n/` | One folder per language: grammar, default template texts, guest interface, backstage interface, server messages. `server.ts` is built into `pb/pb_hooks/lib/i18n.js` |
-| `tests/` | API tests against a throwaway PocketBase |
+| `tests/` | API tests against a throwaway PocketBase, organizer login against a stand-in OIDC provider, upgrades of a party made by an earlier version |
 | `docs/brand/` | The logo files and `build_logo.py`, which rebuilds them and `web/public/favicon.svg` |
 
 ## Run it
@@ -62,12 +62,17 @@ cd web && npm run e2e
 The API tests start PocketBase on a free port with a temporary data folder, a stand-in identity
 provider and no SMTP, except `tests/mail.test.mjs`: it runs its own mail server and waits for the job that sends
 the emails, so it takes about a minute. They use `pb/pocketbase` (or `PB_BIN`) and, for the share-page tests, a built
-`web/`. Set `PINATA_TEST_LOG=/some/file` to keep the server's debug log. CI runs all of this, plus an
+`web/`: without it they are skipped with the reason, except in CI (`CI` set), where they fail. Set
+`PINATA_TEST_LOG=/some/file` to keep the server's debug log. `tests/api.test.mjs` shares one server between its
+tests to stay fast: a test sets up what it reads and puts back what it changes, even when it fails, so that each one
+passes alone (`--test-name-pattern`) and in any order (`node --test --test-randomize tests/api.test.mjs`). CI runs all of this, plus an
 image build, on every pull request and on `main`. Building the image locally needs BuildKit (`docker buildx`,
 or a recent Docker where it is the default builder): the legacy builder stops at the first `FROM`.
 
-`npm run lint` (ESLint, `web/eslint.config.js`) covers `web/src` and `web/e2e`. It refuses a promise nobody waits for:
-`await` it, or write `void load()` when the function handles its own errors.
+`npm run lint` (ESLint, `web/eslint.config.js`, run from the repository root) covers `web/src`, `web/e2e`, the hooks, the
+migrations and `tests/`. It refuses a promise nobody waits for: `await` it, or write `void load()` when the function
+handles its own errors. The hooks and migrations are checked as plain JavaScript against the globals PocketBase
+gives them, listed in that config: a hook that uses one more (a new `on...` hook, a new error class) adds it there.
 
 The browser tests (`web/e2e`, Playwright) play the main journeys of a guest and of an organizer against the
 built site, so run `npm run build` first. They also check every page with axe against WCAG 2.2 AA, which
@@ -96,7 +101,11 @@ the Chrome already installed; `E2E_CHANNEL=msedge` picks Edge. Each spec file ha
   tab showed it. A new tab names its keys; a key several tabs merge field by field (`tr`) is owned by none:
   a tab passes the translations it writes as `saveConfig`'s third argument, and they are checked the same way.
 - **Migrations are forever.** Never edit one that has shipped: add a new file with a later
-  timestamp, with a `down` function that undoes it.
+  timestamp, with a `down` function that undoes it. A migration that rewrites replies writes them with SQL, not
+  `app.save(record)`, which stamps each one as updated today, the date organizers read as the guest's last change.
+  `tests/migration.test.mjs` builds a party with the first schema, upgrades it and reverts it: a new migration that
+  rewrites data adds what it rewrites to that party. `down` serves development and these
+  tests; a party in production goes back by restoring its `pre_migration_<date>.zip` (docs/deploy.md).
 - **Rules live in the schema.** Who may read or write a collection is set by its rules in the
   migrations, and the access-code gate in `guard.pb.js` comes on top. A new collection needs both
   thought through.
