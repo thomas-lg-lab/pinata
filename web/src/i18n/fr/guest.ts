@@ -170,9 +170,11 @@ export const guest = {
   'bonk.hit': 'Trou {n} : taper la tête {de}{prenom}',
   'bonk.empty': 'Trou {n}, vide',
   'bonk.relaxed': 'Rythme tranquille : la tête attend qu’on la tape',
+  'bonk.where': 'La tête est dans le trou {n}.',
   'bonk.defaultQuote': 'Aïe.',
 
   'catch.catch': 'Attraper la tête {de}{prenom}',
+  'catch.pointerOnly': 'Se joue à la souris ou au doigt.',
   'catch.defaultQuote': 'Hé !',
 
   'memory.title': 'Memory',

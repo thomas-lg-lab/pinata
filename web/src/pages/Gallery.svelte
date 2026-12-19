@@ -288,6 +288,11 @@
   .lightbox::backdrop { background: transparent; }
   .lightbox img { max-width: 100%; max-height: 72vh; border-radius: 16px; border: 3px solid var(--white); }
   .lightbox p { text-align: center; }
-  .close { position: absolute; top: 16px; right: 16px; }
+  /* The viewer scrolls on a short screen: the button follows, and in landscape it rides in a margin of its own, so it never sits on the caption. */
+  .close { position: sticky; top: 16px; z-index: 1; align-self: flex-end; flex: none; }
+  @media (orientation: landscape) {
+    .lightbox { padding-inline: 76px; }
+    .close { margin-right: -60px; margin-bottom: -58px; }
+  }
   .nav { display: flex; gap: 10px; }
 </style>
