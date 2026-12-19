@@ -5,7 +5,7 @@
 | Folder | Contents |
 | --- | --- |
 | `pb/pb_migrations/` | The schema: `organizers`, `site`, `access`, `rsvps`, `photos` and `scores` collections, access rules, per-address rate limits and the initial content (the per-device limits are in `pb/pb_hooks/lib/limits.js`). Files are applied in name order, once |
-| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment, the backup before new migrations, a new install closed to guests), `auth` (who may log in), `guard` (security headers, access-code gate), `access` (code screen), `rsvp` (reply routes, and the job that sends the reply link emails every minute), `pages` (closes guest photos when the organizers switch them off), `metadata` (strips EXIF, XMP, IPTC and comments from every image stored in `photos` and `site`, keeping a JPEG's orientation), `site` (refuses a site config with the wrong shape, and a save sent with an `X-Site-Version` that is no longer the stored `updated`: 409 `site_changed`), `share` (share tags, calendar file), `health` (`/healthz`) |
+| `pb/pb_hooks/*.pb.js` | Server hooks, loaded by PocketBase: `bootstrap` (settings from the environment, the backup before new migrations, a new install closed to guests), `auth` (who may log in), `guard` (the only JS middleware: security headers, pages typed without their `#`, access-code gate, per-device limits), `access` (code screen), `rsvp` (reply routes, and the job that sends the reply link emails every minute), `pages` (closes guest photos when the organizers switch them off), `metadata` (strips EXIF, XMP, IPTC and comments from every image stored in `photos` and `site`, keeping a JPEG's orientation), `site` (refuses a site config with the wrong shape, and a save sent with an `X-Site-Version` that is no longer the stored `updated`: 409 `site_changed`), `share` (share tags, calendar file), `health` (`/healthz`) |
 | `pb/pb_hooks/lib/` | Helpers the hooks require: environment, OIDC, access code, pending migrations and the backup before them, replies, server-side texts, calendar, site config check, image metadata removal (`metadata.js`, tested from Node in `tests/metadata.test.mjs`), logging (`log.js` also prints to the container log) |
 | `web/src/pages/` | Guest screens: entry, home, info, reply, thanks, gallery, games |
 | `web/src/admin/` | The backstage, one component per tab |
@@ -109,6 +109,12 @@ the Chrome already installed; `E2E_CHANNEL=msedge` picks Edge. Each spec file ha
 - **Rules live in the schema.** Who may read or write a collection is set by its rules in the
   migrations, and the access-code gate in `guard.pb.js` comes on top. A new collection needs both
   thought through.
+- **One JS middleware.** PocketBase lends every JS handler a runtime from a pool of 15 and keeps it until the
+  handlers after it return; past the pool, each request builds a runtime of a few MB. The `routerUse` of
+  `guard.pb.js` is the only JS middleware, and file routes use PocketBase's own handlers (`static.pb.js`): with
+  three middlewares chained, 300 phones opening the gallery at once took 3.5 GB. Add to that middleware, or to a
+  `lib/` helper it calls, rather than adding a `routerUse`. The image's `--hooksPool=100` and `GOMEMLIMIT` keep
+  the same burst at about 760 MB (Dockerfile).
 
 ## Adding a language
 

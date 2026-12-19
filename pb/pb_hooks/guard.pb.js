@@ -1,5 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+// One middleware for every request, files included. PocketBase lends each JS middleware a runtime of its pool and
+// keeps it until the handlers after it return: with three chained here, a gallery opened by a hundred phones went past
+// the pool, and every runtime made beyond it took a few MB, past the container's memory limit.
 routerUse((e) => {
   const path = e.request.url.path
   const headers = e.response.header()
@@ -26,44 +29,36 @@ routerUse((e) => {
   }
   headers.set('X-Frame-Options', 'SAMEORIGIN')
   headers.set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
-  return e.next()
-})
-
-// Everything under /api/ is closed to guests until they enter the shared code, except what the
-// code screen and the organizers' login need. The realtime connection stays open because the
-// OIDC popup reports back through it; its subscriptions are checked in the hook below.
-routerUse((e) => {
-  const path = e.request.url.path
+  // The site's pages are #/ routes and the server answers 404 for a missing file. A page typed without its hash
+  // (party.example/backstage) is sent to the route it names rather than to a bare 404; a path with an extension is
+  // a file and keeps its 404.
+  if (e.request.method === 'GET' && path !== '/' && path !== '/healthz' && path.indexOf('/api/') !== 0 && path.split('/').pop().indexOf('.') === -1) {
+    return e.redirect(302, '/#' + path.replace(/\/+$/, ''))
+  }
+  if (path.indexOf('/assets/') === 0) {
+    // Vite names every file under /assets/ after a hash of its content, so a new build is a new name and a browser
+    // may keep these for good; the other files (favicon, robots.txt) keep asking each time.
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    try {
+      return e.next()
+    } catch (err) {
+      // A missing file must not be remembered for a year.
+      headers.del('Cache-Control')
+      throw err
+    }
+  }
   if (path.indexOf('/api/') !== 0) {
     return e.next()
   }
-  const { dropRemovedOrganizer, hasAccess } = require(`${__hooks}/lib/access.js`)
-  dropRemovedOrganizer(e)
-  for (const pattern of [
-    /^\/api\/health$/,
-    /^\/api\/party\/access$/,
-    /^\/api\/oauth2-redirect$/,
-    /^\/api\/realtime$/,
-    /^\/api\/collections\/(organizers|_superusers)\/(auth-|request-|confirm-)/,
-  ]) {
-    if (pattern.test(path)) {
-      return e.next()
-    }
+  const { mayCallApi } = require(`${__hooks}/lib/access.js`)
+  if (!mayCallApi(e)) {
+    const { message } = require(`${__hooks}/lib/texts.js`)
+    return e.json(403, { status: 403, message: message(e.app, 'accessRequired', e), data: { access: 'required' } })
   }
-  const { message } = require(`${__hooks}/lib/texts.js`)
-  if (hasAccess(e)) {
-    return e.next()
-  }
-  // A file token goes where a header cannot: an <img>, or a backup the PocketBase admin downloads. PocketBase then
-  // checks it is allowed to read that file; here it only has to be a real token.
-  const fileToken = e.request.url.query().get('token')
-  if ((path.indexOf('/api/files/') === 0 || path.indexOf('/api/backups/') === 0) && fileToken) {
-    try {
-      e.app.findAuthRecordByToken(fileToken, 'file')
-      return e.next()
-    } catch (_) {}
-  }
-  return e.json(403, { status: 403, message: message(e.app, 'accessRequired', e), data: { access: 'required' } })
+  // Only people past the access code spend an allowance.
+  const { limitRequest } = require(`${__hooks}/lib/limits.js`)
+  limitRequest(e)
+  return e.next()
 })
 
 onRealtimeSubscribeRequest((e) => {

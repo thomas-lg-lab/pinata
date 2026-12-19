@@ -35,6 +35,7 @@ COPY pb/pb_migrations /pb/pb_migrations
 COPY pb/pb_hooks /pb/pb_hooks
 COPY --from=web /src/pb/pb_public /pb/pb_public
 COPY --from=web /src/pb/pb_hooks/lib/i18n.js /pb/pb_hooks/lib/i18n.js
+COPY --chmod=755 pb/entrypoint.sh /usr/local/bin/pinata-entrypoint
 ENV TZ=Europe/Paris
 # 8080, /data and /healthz are the lab cluster's runtime contract (thomas-lg-lab/gitops-lab); a plain Docker host
 # runs the same image unchanged. 99:100 is Unraid's nobody:users; the lab runs it as its own uid anyway.
@@ -50,4 +51,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15m CMD wget -qO- http://
 # --indexFallback=false: every route of the site is a #/ hash, so a missing path is a real 404. With the fallback, a
 # build file removed by a redeploy came back as the page's HTML with a 200, which browsers may cache as that file.
 # pb_hooks/static.pb.js serves these files in PocketBase's place and repeats that choice.
-CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false", "--indexFallback=false"]
+# --hooksPool=100: every request runs the JS middleware of pb_hooks/guard.pb.js, and past the pool (15 by default) each
+# one builds a runtime of its own. 300 phones opening the gallery at once peaked at 1.8 GB with 15, and at 760 MB with
+# 100 and the GOMEMLIMIT that pb/entrypoint.sh sets (about 720 MiB under compose.yaml's 1 GB); the 100 cost about 25 MB
+# at start.
+ENTRYPOINT ["/usr/local/bin/pinata-entrypoint"]
+CMD ["pocketbase", "serve", "--http=0.0.0.0:8080", "--dir=/data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false", "--indexFallback=false", "--hooksPool=100"]
