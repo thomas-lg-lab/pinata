@@ -137,9 +137,10 @@ A new install is closed to guests ("Coming soon") until an organizer opens it fr
   a password. No one can sign up.
 - **Replies**: no guest accounts. Each reply gets a random 32-character token; the link `#/reply/<token>` lets
   the guest read and edit it. The token is also kept in the browser, so the home button becomes "Change my reply".
-- **Photos**: resized and re-encoded in the browser before upload, which strips EXIF metadata (GPS position
-  included). An upload that bypasses the site would keep its metadata; it still waits for review and is never
-  published directly. While the gallery or its sending switch is off, the server refuses guests' photos.
+- **Photos**: resized and re-encoded in the browser before upload. The server strips image metadata (EXIF with
+  its GPS position, XMP, IPTC, comments) from every upload, not only the ones re-encoded by the browser, and keeps
+  only a JPEG's orientation. A guest's photo waits for review and is never published directly. While the gallery
+  or its sending switch is off, the server refuses guests' photos.
 - **Messages for the guest of honour**: the unsealing date is a courtesy, not a lock, since the guest of honour
   may be an organizer.
 - **Scores**: capped server-side (150 in Bonk the head, 400 in Catch them) and limited to 10 submissions per
