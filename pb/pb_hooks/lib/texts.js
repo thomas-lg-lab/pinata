@@ -1,7 +1,7 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
 // The texts themselves are built from web/src/i18n into i18n.js by `npm run build`.
-const { LANGS, PRONOUN_INDEX, fillTemplate } = require(`${__hooks}/lib/i18n.js`)
+const { LANGS, PRONOUN_INDEX, fillTemplate, templateVars } = require(`${__hooks}/lib/i18n.js`)
 
 function siteConfig(app) {
   try {
@@ -58,16 +58,11 @@ function message(app, key, e) {
 }
 
 function fill(template, config, lang) {
-  const grammar = LANGS[lang]
   const person = config.person || {}
-  const ph = grammar.placeholders
-  const vars = grammar.vars({
-    name: person.name || ph.name,
-    age: Number(person.age) || 0,
-    birth: person.birthYear ? String(person.birthYear) : ph.birth,
-    year: person.birthYear ? String(person.birthYear + person.age) : ph.year,
-    pronoun: person.pronoun,
-  })
+  const vars = templateVars(
+    { name: person.name || '', age: Number(person.age) || 0, birthYear: Number(person.birthYear) || null, pronoun: person.pronoun },
+    lang,
+  )
   return fillTemplate(String(template), vars, PRONOUN_INDEX[person.pronoun] || 0, lang)
 }
 

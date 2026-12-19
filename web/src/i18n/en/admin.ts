@@ -433,7 +433,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'identity.langLabel': 'Default language',
   'identity.langsAlso': 'Also offer',
   'identity.langSwap': 'Translations already typed become the main texts, and the main texts their translation.',
-  'tr.hint': (v) => `Under each piece of info, a ${v.lang} field: left empty, guests reading in ${v.name} see the main text.`,
+  'tr.hint': (v) => `Under each piece of info, a field marked ${v.lang}: left empty, guests reading in ${v.name} see the main text.`,
   'texts.editLang': 'Texts in',
   'replies.lang': 'Language',
   'identity.person': 'The person being celebrated',

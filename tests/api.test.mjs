@@ -1119,7 +1119,7 @@ describe('guest languages', () => {
     await patchConfig({ eventDate: '2027-04-17T17:00:00.000Z', person: { name: 'Mia', age: 1, birthYear: 2026, pronoun: 'she' } })
     try {
       const fr = await api('GET', '/api/party/calendar.ics?lang=fr')
-      assert.ok(fr.text.includes('SUMMARY:Le 1 an de Mia\r\n'), fr.text)
+      assert.ok(fr.text.includes('SUMMARY:Le premier anniversaire de Mia\r\n'), fr.text)
     } finally {
       await patchConfig({ person: { name: 'Mia', age: 31, birthYear: 1996, pronoun: 'she' } })
     }

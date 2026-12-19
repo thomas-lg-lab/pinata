@@ -6,8 +6,8 @@
   import { onDestroy } from 'svelte'
   import { pb, errorMessage } from '../lib/pb'
   import { config } from '../lib/site.svelte'
-  import { downloadCsv } from '../lib/csv'
-  import { a, formatDate, uiLang } from '../i18n/index.svelte'
+  import { csvFileName, downloadCsv } from '../lib/csv'
+  import { a, formatDate, isLocale, LOCALES, uiLang } from '../i18n/index.svelte'
   import { blockOn, questionsOf, answerText, optionId, optionIdsOf } from '../lib/rsvpForm'
   import { sealed } from '../lib/zonedTime'
   import type { FormBlockId, FormQuestion, Presence, RsvpRecord } from '../lib/types'
@@ -137,7 +137,7 @@
       col(a('replies.csvLastName'), (r) => r.lastName),
       col(a('replies.csvContact'), (r) => r.contact),
       col(a('replies.csvReply'), (r) => LABEL[r.presence]),
-      ...(showLang ? [col(a('replies.lang'), (r) => r.lang ?? '')] : []),
+      ...(showLang ? [col(a('replies.lang'), (r) => (isLocale(r.lang) ? LOCALES[r.lang].label : (r.lang ?? '')))] : []),
       ...(showGuests ? [col(a('replies.csvGuests'), (r) => r.guests), col(a('replies.csvGuestNames'), (r) => r.guestNames)] : []),
       ...(showDiet ? [col(a('replies.csvDiet'), (r) => r.diet)] : []),
       ...(showLodging ? [col(a('replies.csvLodging'), (r) => (r.lodging ? yes : ''))] : []),
@@ -149,10 +149,7 @@
       col(a('replies.csvCreated'), (r) => localDate(r.created)),
       col(a('replies.csvUpdated'), (r) => localDate(r.updated)),
     ]
-    downloadCsv(`${a('replies.csvFile')}-${brandName().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, [
-      cols.map(([label]) => label),
-      ...rows.map((r) => cols.map(([, value]) => value(r))),
-    ])
+    downloadCsv(csvFileName(a('replies.csvFile'), brandName(), uiLang()), [cols.map(([label]) => label), ...rows.map((r) => cols.map(([, value]) => value(r)))], uiLang())
   }
 
   async function copyMaybeContacts() {
