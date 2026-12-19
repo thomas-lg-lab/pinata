@@ -343,6 +343,40 @@ test.describe('on a small phone held sideways', () => {
   })
 })
 
+test.describe('on a narrow phone held upright', () => {
+  test.use({ viewport: { width: 320, height: 568 } })
+
+  test('never lets the viewer\'s close button cover the photo while the viewer scrolls', async ({ page, party }) => {
+    const caption = 'Up the lighthouse stairs, all two hundred of them, with a picnic basket, a kite that never flew, three cousins arguing about the view and grandpa counting every step aloud'
+    await party.addPhoto({ caption, status: 'approved', year: '2013' })
+    await party.addPhoto({ caption: 'At the top', status: 'approved', year: '2014' })
+    await page.route('**/api/files/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1200"><rect width="600" height="1200" fill="teal"/></svg>' }))
+    await page.goto('/#/gallery')
+    const thumb = page.getByRole('button', { name: /Up the lighthouse stairs/ })
+    await thumb.click()
+    const dialog = page.getByRole('dialog')
+    const close = dialog.getByRole('button', { name: 'Close' })
+    await expect(dialog.getByRole('img', { name: caption })).toBeVisible()
+    expect(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+      const photoUnderClose = await dialog.evaluate(async (el, part) => {
+        el.scrollTo(0, (el.scrollHeight - el.clientHeight) * part)
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const { left, right, top, bottom } = el.querySelector('.close')!.getBoundingClientRect()
+        const img = el.querySelector('img')
+        return [[left + 1, top + 1], [right - 1, top + 1], [left + 1, bottom - 1], [right - 1, bottom - 1], [left + 1, (top + bottom) / 2]]
+          .some(([x, y]) => document.elementFromPoint(x, y) === img)
+      }, part)
+      expect(photoUnderClose).toBe(false)
+      await expect(close).toBeInViewport({ ratio: 1 })
+    }
+    await expect(dialog.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 })
+    await close.click()
+    await expect(dialog).toBeHidden()
+    await expect(thumb).toBeFocused()
+  })
+})
+
 test('tells the guest when the browser refuses to copy their link, and selects it to copy by hand', async ({ page, party }) => {
   const token = await party.addReply({ firstName: 'Inès', presence: 'yes' })
   await page.addInitScript(() => {
