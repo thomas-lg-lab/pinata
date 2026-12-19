@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { PHOTO, expect, test, type Party } from './fixtures'
 
@@ -600,4 +601,24 @@ test.describe('saving with a missing field', () => {
 test('asks a guest to log in', async ({ page }) => {
   await page.goto('/#/backstage/replies')
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
+})
+
+test.describe('exporting the replies', () => {
+  test.use({ as: 'organizer' })
+
+  test('writes a CSV a French spreadsheet splits into columns, in the organizer’s language', async ({ page, party }) => {
+    await party.addReply({ firstName: 'Zoé', lastName: 'Martin', presence: 'yes', lang: 'fr' })
+    await page.addInitScript(() => localStorage.setItem('party.uiLang', 'fr'))
+    await page.goto('/#/backstage/replies')
+    await expect(page.getByText('Zoé Martin')).toBeVisible()
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Exporter en CSV' }).click()
+    const file = await download
+    expect(file.suggestedFilename()).toBe('réponses-mia30.csv')
+    const bytes = await readFile(await file.path())
+    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+    const [header, row] = bytes.subarray(3).toString('utf8').split('\r\n')
+    expect(header.split(';').slice(0, 5)).toEqual(['Prénom', 'Nom', 'Contact', 'Réponse', 'Langue'])
+    expect(row.split(';').slice(0, 5)).toEqual(['Zoé', 'Martin', '', 'Oui', 'Français'])
+  })
 })

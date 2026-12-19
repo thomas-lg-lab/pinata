@@ -77,6 +77,22 @@ test('points back to the reply already sent, and keeps it when another guest\'s 
   await expect(page.getByLabel(/^First name/)).toHaveValue('Lou')
 })
 
+test('keeps the changes to a reply when the guest switches language', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Noa', presence: 'yes' })
+  let loads = 0
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && request.url().endsWith('/api/party/rsvp/mine')) loads += 1
+  })
+  await page.goto(`/#/reply/${token}`)
+  await expect(page.getByLabel(/^First name/)).toHaveValue('Noa')
+  await page.getByLabel(/^First name/).fill('Noah')
+
+  await page.getByRole('button', { name: 'FR – Français' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.getByLabel(/^Prénom/)).toHaveValue('Noah')
+  expect(loads).toBe(1)
+})
+
 test('asks before leaving a reply that is not sent', async ({ page }) => {
   await page.goto('/#/reply')
   await page.getByLabel(/^First name/).fill('Lou')

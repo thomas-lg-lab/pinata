@@ -36,17 +36,17 @@ describe('autoValue', () => {
 
   it('writes the date and the time the way each language reads them', () => {
     expect(autoValue(c, 'dateLabel', 'fr')).toBe('Samedi 17 avril')
-    expect(autoValue(c, 'startLabel', 'fr')).toBe('19 h 30')
+    expect(autoValue(c, 'startLabel', 'fr')).toBe('19\u00a0h\u00a030')
     expect(autoValue(c, 'dateLabel', 'en')).toBe('Saturday 17 April')
     expect(autoValue(c, 'startLabel', 'en')).toBe('7:30 pm')
     expect(autoValue({ ...c, eventDate: at('2027-04-17T12:00') }, 'startLabel', 'en')).toBe('12 pm')
-    expect(autoValue({ ...c, eventDate: at('2027-04-17T19:00') }, 'startLabel', 'fr')).toBe('19 h')
+    expect(autoValue({ ...c, eventDate: at('2027-04-17T19:00') }, 'startLabel', 'fr')).toBe('19\u00a0h')
   })
 
   it('reads the date and the time in the zone the party was set in, wherever the guest is', () => {
     const paris = { ...c, eventDate: '2027-04-17T17:30:00.000Z', timeZone: 'Europe/Paris' }
-    expect(autoValue(paris, 'startLabel', 'fr')).toBe('19 h 30')
-    expect(autoValue({ ...paris, timeZone: 'America/Toronto' }, 'startLabel', 'fr')).toBe('13 h 30')
+    expect(autoValue(paris, 'startLabel', 'fr')).toBe('19\u00a0h\u00a030')
+    expect(autoValue({ ...paris, timeZone: 'America/Toronto' }, 'startLabel', 'fr')).toBe('13\u00a0h\u00a030')
     const late = { ...c, eventDate: '2027-04-17T16:00:00.000Z', timeZone: 'Asia/Tokyo' }
     expect(autoValue(late, 'dateLabel', 'en')).toBe('Sunday 18 April')
     expect(autoValue(late, 'startLabel', 'en')).toBe('1 am')
@@ -63,7 +63,7 @@ describe('infoForGuests', () => {
     const c = { ...base, eventDate: at('2027-04-17T19:00'), dateLabel: 'Le 17', city: 'Bordeaux' } as SiteConfig
     const out = infoForGuests(c, 'fr', example)
     expect(out.dateLabel).toBe('Le 17')
-    expect(out.startLabel).toBe('19 h')
+    expect(out.startLabel).toBe('19\u00a0h')
     expect(out.venueName).toBe('')
     expect(out.signature).toBe('')
     expect(out.mapsUrl).toContain('Bordeaux')

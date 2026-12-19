@@ -56,14 +56,14 @@ export const texts: Record<keyof typeof frTexts, string> = {
   'leaderboard.record': '{name}’s record',
 
   'misc.notFound': 'This page looks as lost as {name} on a Monday morning.',
-  'calendar.summary': '{name}’s {ageth} birthday',
+  'calendar.summary': '{name}’s {birthday}',
   'share.title': '{name} is turning {age}',
   'share.ogTitle': '{name} is turning {age}. Yes, {they} {is} surprised too.',
   'share.description': 'All the party info, and a button to say if you’re coming.',
   'gate.title': 'A party is brewing',
   'gate.text': 'Enter the code from your invitation. No code, no cake.',
-  'mail.sender': '{name}’s {ageth} birthday',
-  'mail.subject': 'Your reply for {name}’s {ageth} birthday',
+  'mail.sender': '{name}’s {birthday}',
+  'mail.subject': 'Your reply for {name}’s {birthday}',
 }
 
 export const eras: typeof frEras = {

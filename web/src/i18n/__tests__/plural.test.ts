@@ -76,6 +76,14 @@ describe('fillTemplate', () => {
     },
   )
 
+  // A regular expression read this in about a second per 50,000 characters, the time growing with the square of the length.
+  it('reads a long text between braces with several bars in linear time', () => {
+    const long = `age:${'x'.repeat(50_000)}`
+    const start = performance.now()
+    expect(fillTemplate(`{${long}||}`, vars, 0, 'fr')).toBe(long)
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   it('still fills variables and pronoun forms', () => {
     expect(fillTemplate('{name} {queen|king|monarch} {s|s|}{x}', vars, 2, 'en')).toBe('Mia monarch {x}')
     expect(fillTemplate('{fière|fier|fier·e}', vars, 1, 'fr')).toBe('fier')
@@ -93,10 +101,14 @@ describe('the age in the default texts', () => {
     expect(nb(template('fr', 'gallery.lead', age))).toMatch(new RegExp(`^${years} d’archives`))
   })
 
-  it('takes the singular article in French for 0 and 1', () => {
-    expect([0, 1, 2].map((age) => template('fr', 'calendar.summary', age))).toEqual(['Le 0 an de Mia', 'Le 1 an de Mia', 'Les 2 ans de Mia'])
-    expect(template('fr', 'mail.subject', 1)).toBe('Ta réponse pour le 1 an de Mia')
-    expect(template('fr', 'mail.sender', 2)).toBe('Les 2 ans de Mia')
+  it('names the birthday in French: « le premier anniversaire », then « les N ans »', () => {
+    expect([0, 1, 2].map((age) => nb(template('fr', 'calendar.summary', age)))).toEqual(['L’anniversaire de Mia', 'Le premier anniversaire de Mia', 'Les 2 ans de Mia'])
+    expect([0, 1, 2].map((age) => nb(template('fr', 'mail.subject', age)))).toEqual([
+      'Ta réponse pour l’anniversaire de Mia',
+      'Ta réponse pour le premier anniversaire de Mia',
+      'Ta réponse pour les 2 ans de Mia',
+    ])
+    expect(nb(template('fr', 'mail.sender', 2))).toBe('Les 2 ans de Mia')
   })
 
   it('agrees in English', () => {
@@ -159,8 +171,20 @@ describe('the counts of the backstage and the invitation', () => {
     expect(ui(ADMIN.fr, 'eras.removeConfirm', { n: 2 })).toMatch(/^2 photos n’auront plus d’époque et s’afficheront /)
   })
 
-  it('agrees the age of the invitation, in French', () => {
-    expect(ui(GUEST.fr, 'invite.message', { name: 'Mia', age: 1, url: 'u' })).toMatch(/^Mia fête son 1 an /)
-    expect(ui(GUEST.fr, 'invite.message', { name: 'Mia', age: 2, url: 'u' })).toMatch(/^Mia fête ses 2 ans /)
+  it.each([
+    [0, 'Mia fête son 0 an et'],
+    [1, 'Mia fête son premier anniversaire et'],
+    [2, 'Mia fête ses 2 ans et'],
+    ['[?]', 'Mia fête ses [?] ans et'],
+  ])('agrees the age of the invitation, in French (%s)', (age, start) => {
+    expect(ui(GUEST.fr, 'invite.message', { name: 'Mia', age, url: 'u' }).startsWith(start)).toBe(true)
+  })
+
+  it.each([
+    [0, 'Mia is turning 0 and'],
+    [1, 'Mia is turning 1 and'],
+    [2, 'Mia is turning 2 and'],
+  ])('gives the age of the invitation, in English (%s)', (age, start) => {
+    expect(ui(GUEST.en, 'invite.message', { name: 'Mia', age, url: 'u' }).startsWith(start)).toBe(true)
   })
 })
