@@ -1,8 +1,10 @@
 <script lang="ts">
   import { takeFocus } from '../lib/focus'
-  import { pb, fileUrl, errorMessage } from '../lib/pb'
+  import { pb, fileUrl } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import { shrinkImage } from '../lib/image'
-  import { t, eras, fill, PARTY_ERA } from '../lib/person.svelte'
+  import { t, fill } from '../lib/texts'
+  import { eras, groupByEra, PARTY_ERA } from '../lib/eras'
   import type { Photo } from '../lib/types'
   import { g } from '../i18n/index.svelte'
   import { config } from '../lib/site.svelte'
@@ -22,12 +24,10 @@
   })
 
   const groups = $derived.by(() => {
-    const list = eras()
-    const known = new Set(list.map((era) => era.id))
-    const byEra = list.map((era) => ({ ...era, items: photos.filter((p) => p.era === era.id) })).filter((group) => group.id !== PARTY_ERA || group.items.length)
-    const loose = photos.filter((p) => !known.has(p.era))
-    if (loose.length) byEra.push({ id: 'more', title: byEra.length ? g('gallery.otherPhotos') : '', years: '', items: loose })
-    return byEra
+    const { byEra, loose } = groupByEra(eras(), photos)
+    const shown = byEra.filter((group) => group.id !== PARTY_ERA || group.items.length)
+    if (loose.length) shown.push({ id: 'more', title: shown.length ? g('gallery.otherPhotos') : '', years: '', items: loose })
+    return shown
   })
   const ordered = $derived(groups.flatMap((group) => group.items))
 

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { moveLabel } from './moveLabel'
+  import { swap } from '../lib/swap'
   import { newQuestion, withOptions, questionsOf, COMING_ONLY_BLOCKS, type FormProblem } from '../lib/rsvpForm'
-  import { config } from '../lib/site.svelte'
+  import { loadedConfig } from '../lib/site.svelte'
   import type { FormItem, QuestionType } from '../lib/types'
   import { a, type Locale } from '../i18n/index.svelte'
   import TrField from './TrField.svelte'
@@ -10,13 +11,7 @@
   const invalid = (id: string, field: FormProblem) => (problems[id] === field ? { 'aria-invalid': 'true' as const, 'aria-describedby': `question-${id}-error` } : {})
 
   const TYPES: QuestionType[] = ['text', 'yesno', 'choice']
-  const saved = (id: string) => (config() ? questionsOf(config()!).find((q) => q.id === id) : undefined)
-
-  function move(i: number, by: number) {
-    const j = i + by
-    if (j < 0 || j >= items.length) return
-    ;[items[i], items[j]] = [items[j], items[i]]
-  }
+  const saved = (id: string) => questionsOf(loadedConfig()).find((q) => q.id === id)
 
   function remove(i: number) {
     if (!confirm(a('form.removeConfirm'))) return
@@ -33,8 +28,8 @@
   {#each items as item, i (item.kind === 'block' ? 'b:' + item.id : item.id)}
     <li class="item" class:off={item.kind === 'block' && !item.on} class:question={item.kind === 'question'}>
       <div class="order">
-        <button type="button" class="icon-btn" aria-label={moveLabel('Up', item.kind === 'block' ? a(`form.block.${item.id}`) : item.label)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-        <button type="button" class="icon-btn" aria-label={moveLabel('Down', item.kind === 'block' ? a(`form.block.${item.id}`) : item.label)} title={a('eras.moveDown')} disabled={i === items.length - 1} onclick={() => move(i, 1)}>↓</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Up', item.kind === 'block' ? a(`form.block.${item.id}`) : item.label)} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(items, i, -1)}>↑</button>
+        <button type="button" class="icon-btn" aria-label={moveLabel('Down', item.kind === 'block' ? a(`form.block.${item.id}`) : item.label)} title={a('eras.moveDown')} disabled={i === items.length - 1} onclick={() => swap(items, i, 1)}>↓</button>
       </div>
       {#if item.kind === 'block'}
         <label class="check">

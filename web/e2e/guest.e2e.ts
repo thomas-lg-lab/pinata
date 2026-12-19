@@ -474,3 +474,57 @@ test('shows a way home on an unknown page', async ({ page }) => {
   await page.getByRole('link', { name: 'Back to home' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Mia')
 })
+
+test.describe('a game that does not load', () => {
+  const NAP = 'The site is having a nap. Try again in a few minutes.'
+  const BONK_CHUNK = /\/assets\/Bonk-[^/]*\.js$/
+
+  test('says so after one reload, and opens on its heading once Try again gets it', async ({ page }) => {
+    let down = true
+    let loads = 0
+    page.on('load', () => loads++)
+    await page.route(BONK_CHUNK, (route) => (down ? route.abort() : route.continue()))
+    await page.goto('/#/games')
+    await page.getByRole('link', { name: /Bonk/ }).first().click()
+    await expect(page.getByRole('alert')).toHaveText(NAP)
+    await expect(page).toHaveURL(/#\/games\/bonk$/)
+    // A tab left open across a redeploy asks for a file the new build no longer has: one reload fetches the new build.
+    expect(loads).toBe(2)
+
+    down = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Bonk the head' })).toBeFocused()
+  })
+
+  test('opens on its heading when it arrives after the page stopped waiting, but not on a link opened directly', async ({ page }) => {
+    await page.route(BONK_CHUNK, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4000))
+      await route.continue()
+    })
+    await page.goto('/#/games')
+    await page.getByRole('link', { name: /Bonk/ }).first().click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Bonk the head' })).toBeFocused({ timeout: 8000 })
+
+    await page.goto('about:blank')
+    await page.goto('/#/games/bonk')
+    await expect(page.getByRole('heading', { level: 1, name: 'Bonk the head' })).toBeVisible({ timeout: 8000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Bonk the head' })).not.toBeFocused()
+  })
+
+  test('keeps the site on screen without a network instead of reloading into the browser\'s offline page', async ({ page, context }) => {
+    await page.goto('/#/games')
+    await expect(page.getByRole('link', { name: /Bonk/ }).first()).toBeVisible()
+    await context.setOffline(true)
+    await page.getByRole('link', { name: /Bonk/ }).first().click()
+    await expect(page.getByRole('alert')).toHaveText(NAP)
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeFocused()
+    await retry.click()
+    await expect(retry).toBeEnabled()
+    await expect(retry).toBeFocused()
+
+    await context.setOffline(false)
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Bonk the head' })).toBeFocused()
+  })
+})

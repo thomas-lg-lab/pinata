@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { t } from '../lib/person.svelte'
-  import { pb, errorMessage } from '../lib/pb'
+  import { t } from '../lib/texts'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
   import { go, href } from '../lib/router.svelte'
   import { saveToken, clearToken, savedToken } from '../lib/myrsvp'
   import { guardUnsaved } from '../lib/unsaved.svelte'

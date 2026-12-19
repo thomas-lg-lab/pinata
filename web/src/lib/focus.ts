@@ -1,9 +1,22 @@
 let pressed: EventTarget | null = null
+let moved = false
 
-if (typeof document !== 'undefined') {
+export function trackPresses(): void {
   document.addEventListener('click', (e) => (pressed = e.target), true)
   // A new page puts focus on its heading (App.svelte): what it mounts must not take it back.
-  window.addEventListener('hashchange', () => (pressed = null))
+  window.addEventListener('hashchange', () => {
+    pressed = null
+    moved = true
+  })
+}
+
+/** Whether the reader has gone from one page to another: the page first opened keeps the browser's start position. */
+export function pageChanged(): boolean {
+  return moved
+}
+
+export function focusLost(): boolean {
+  return !document.activeElement || document.activeElement === document.body
 }
 
 /**
@@ -13,6 +26,5 @@ if (typeof document !== 'undefined') {
  */
 export function takeFocus(element: HTMLElement): void {
   const gone = pressed instanceof HTMLElement && (!pressed.isConnected || pressed.matches(':disabled'))
-  const lost = !document.activeElement || document.activeElement === document.body
-  if (gone && lost) element.focus()
+  if (gone && focusLost()) element.focus()
 }

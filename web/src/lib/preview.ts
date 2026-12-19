@@ -1,10 +1,9 @@
 import { site } from './site.svelte'
 import { route } from './router.svelte'
 import { highlight } from './spotlight'
-import type { TextKey } from './person.svelte'
 import type { SiteConfig } from './types'
 import { mergePreviewConfig } from './previewConfig'
-import { isLocale, setPreviewLang } from '../i18n/index.svelte'
+import { isLocale, setPreviewLang, type TextKey } from '../i18n/index.svelte'
 
 export const inPreview = window.self !== window.top
 

@@ -1,10 +1,12 @@
 <script lang="ts">
-  import '../i18n/adminTexts'
-  import { pb, errorMessage } from '../lib/pb'
-  import { a } from '../i18n/index.svelte'
+  import { ADMIN_TEXTS } from '../i18n/adminTexts'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
+  import { a, registerAdminTexts } from '../i18n/index.svelte'
   import UiLang from './UiLang.svelte'
 
   let { onlogin }: { onlogin: () => void } = $props()
+  registerAdminTexts(ADMIN_TEXTS)
 
   let methods = $state<{ oauth: { name: string; displayName: string }[]; password: boolean } | null>(null)
   const oidc = $derived(methods?.oauth.find((p) => p.name === 'oidc'))

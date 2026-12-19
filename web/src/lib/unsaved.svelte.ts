@@ -1,9 +1,7 @@
-import { a } from '../i18n/index.svelte'
-
 const sources = new Map<() => boolean, () => string>()
 
 /** Call from a component's setup: the check stays registered while the component is mounted. */
-export function guardUnsaved(isDirty: () => boolean, question: () => string = () => a('common.unsavedLeave')): void {
+export function guardUnsaved(isDirty: () => boolean, question: () => string): void {
   $effect(() => {
     sources.set(isDirty, question)
     return () => {
@@ -22,6 +20,8 @@ export function confirmLeave(): boolean {
   return true
 }
 
-window.addEventListener('beforeunload', (e) => {
-  if (hasUnsaved()) e.preventDefault()
-})
+export function warnBeforeUnload(): void {
+  window.addEventListener('beforeunload', (e) => {
+    if (hasUnsaved()) e.preventDefault()
+  })
+}

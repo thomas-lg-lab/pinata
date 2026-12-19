@@ -1,10 +1,11 @@
 <script lang="ts">
   import { moveLabel } from './moveLabel'
+  import { swap } from '../lib/swap'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
   import { config, saveConfig } from '../lib/site.svelte'
   import { pb } from '../lib/pb'
-  import { eraDefs, autoEraOf, BUILTIN_ERA_IDS, PARTY_ERA } from '../lib/person.svelte'
+  import { eraDefs, autoEraOf, BUILTIN_ERA_IDS, PARTY_ERA } from '../lib/eras'
   import type { EraDef, Photo } from '../lib/types'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import { a } from '../i18n/index.svelte'
@@ -19,14 +20,8 @@
   const saving = useSave()
 
   const counts = $derived(Object.fromEntries(list.map((e) => [e.id, photos.filter((p) => p.era === e.id).length])))
-  guardUnsaved(() => dirty)
+  guardUnsaved(() => dirty, () => a('common.unsavedLeave'))
   const dirty = $derived(JSON.stringify($state.snapshot(list)) !== JSON.stringify(eraDefs()))
-
-  function move(i: number, by: number) {
-    const j = i + by
-    if (j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-  }
 
   function add() {
     list.push({ id: `era-${Math.random().toString(36).slice(2, 8)}`, title: '', years: '' })
@@ -89,8 +84,8 @@
       {@const auto = autoEraOf(era.id)}
       <li class="row">
         <div class="order">
-          <button type="button" class="icon-btn" aria-label={moveLabel('Up', era.title || auto?.title || '')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-          <button type="button" class="icon-btn" aria-label={moveLabel('Down', era.title || auto?.title || '')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => move(i, 1)}>↓</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Up', era.title || auto?.title || '')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(list, i, -1)}>↑</button>
+          <button type="button" class="icon-btn" aria-label={moveLabel('Down', era.title || auto?.title || '')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => swap(list, i, 1)}>↓</button>
         </div>
         <input id="era-{era.id}-title" type="text" class:auto={auto && !era.title} maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} aria-invalid={untitled.has(era.id) ? 'true' : undefined} aria-describedby={untitled.has(era.id) ? `era-${era.id}-error` : undefined} bind:value={era.title} />
         <input type="text" class="short" class:auto={auto && !era.years} maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
