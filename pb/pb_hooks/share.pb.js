@@ -61,9 +61,7 @@ routerAdd('GET', '/{$}', (e) => {
 
 // Served over HTTP with its real content type: iOS offers "Add to Calendar" for this, not for a data: link.
 routerAdd('GET', '/api/party/calendar.ics', (e) => {
-  const { normalizeCode, accessRecord } = require(`${__hooks}/lib/access.js`)
-  const { siteConfig, langOf, pickLang, text } = require(`${__hooks}/lib/texts.js`)
-  const { escapeHtml } = require(`${__hooks}/lib/html.js`)
+  const { siteConfig, pickLang } = require(`${__hooks}/lib/texts.js`)
   const { calendarFile } = require(`${__hooks}/lib/calendar.js`)
   const config = siteConfig(e.app).config
   const ics = calendarFile(config, pickLang(config, e.request.url.query().get('lang')))
