@@ -41,17 +41,16 @@
   let code = $state('')
   let savedPublished = $state(true)
   let published = $state(true)
-  $effect(() => {
-    pb.collection('access')
-      .getFirstListItem<{ id: string; code: string; published: boolean }>('')
-      .then((r) => {
-        accessId = r.id
-        savedCode = r.code
-        code = r.code
-        savedPublished = published = r.published
-      })
-      .catch((err) => (error = errorMessage(err)))
-  })
+  // Loaded once: reloaded after a site save, it would put the saved code and box back over a refused, unsaved change.
+  pb.collection('access')
+    .getFirstListItem<{ id: string; code: string; published: boolean }>('')
+    .then((r) => {
+      accessId = r.id
+      savedCode = r.code
+      code = r.code
+      savedPublished = published = r.published
+    })
+    .catch((err) => (error = errorMessage(err)))
 
   const snapshot = () => JSON.stringify({ langs, person: $state.snapshot(person), brand: $state.snapshot(brand), theme: $state.snapshot(theme) })
   let baseline = snapshot()
