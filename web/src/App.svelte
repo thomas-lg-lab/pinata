@@ -10,23 +10,27 @@
   import Thanks from './pages/Thanks.svelte'
   import Gallery from './pages/Gallery.svelte'
   import GamesCorner from './pages/GamesCorner.svelte'
-  import Bonk from './pages/games/Bonk.svelte'
-  import Catch from './pages/games/Catch.svelte'
-  import Memory from './pages/games/Memory.svelte'
-  import Quiz from './pages/games/Quiz.svelte'
-  import DressUp from './pages/games/DressUp.svelte'
+  import Lazy from './components/Lazy.svelte'
   import { loadOnce } from './lib/lazy'
   // Guests never open the backstage: its code and its texts load only for organizers.
   const loadAdmin = () => loadOnce(() => import('./admin/Admin.svelte'))
   const loadLogin = () => loadOnce(() => import('./admin/Login.svelte'))
+  // Nor every guest plays: each game loads when its page opens.
+  const loadBonk = () => import('./pages/games/Bonk.svelte')
+  const loadCatch = () => import('./pages/games/Catch.svelte')
+  const loadMemory = () => import('./pages/games/Memory.svelte')
+  const loadQuiz = () => import('./pages/games/Quiz.svelte')
+  const loadDressUp = () => import('./pages/games/DressUp.svelte')
   import Gate from './pages/Gate.svelte'
   import { access, checkAccess } from './lib/access.svelte'
   import { spotlight } from './lib/spotlight'
   import { inPreview, initPreview } from './lib/preview'
   import { route, href } from './lib/router.svelte'
   import { site, loadSite } from './lib/site.svelte'
-  import { t, applyTheme, themeOf } from './lib/person.svelte'
-  import { g, guestLang, pageLang } from './i18n/index.svelte'
+  import { t } from './lib/texts'
+  import { themeOf } from './lib/theme'
+  import { applyTheme } from './lib/applyTheme'
+  import { g, guestLang, pageLang, registerAdminTexts } from './i18n/index.svelte'
   import { localizeConfig } from './lib/translate'
 
   let starting = $state(false)
@@ -39,7 +43,7 @@
         // The preview, and the tab a "view on site" link opens, explain themselves to the organizer ("not shown on
         // this page") with the backstage's texts. Before the site: its arrival starts the search for the text to show.
         // Without them the explanation shows its key, which must not stop the page or the preview from starting.
-        if (inPreview || location.hash.includes('show=')) await import('./i18n/adminTexts').catch(() => {})
+        if (inPreview || location.hash.includes('show=')) await import('./i18n/adminTexts').then(({ ADMIN_TEXTS }) => registerAdminTexts(ADMIN_TEXTS), () => {})
         await loadSite()
         initPreview()
       }
@@ -133,11 +137,11 @@
   {:else if page === 'info'}<Info {c} />
   {:else if page === 'reply'}{#key arg}<Rsvp {c} token={arg} />{/key}
   {:else if page === 'gallery' && c.pages.gallery}<Gallery />
-  {:else if page === 'games' && arg === GAME_PATHS.bonk && c.games.bonk}<Bonk {c} />
-  {:else if page === 'games' && arg === GAME_PATHS.catch && c.games.catch}<Catch {c} />
-  {:else if page === 'games' && arg === GAME_PATHS.memory && c.games.memory}<Memory />
-  {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Quiz {c} />
-  {:else if page === 'games' && arg === GAME_PATHS.dressUp && c.games.dressUp}<DressUp />
+  {:else if page === 'games' && arg === GAME_PATHS.bonk && c.games.bonk}<Lazy load={loadBonk}>{#snippet children(Bonk)}<Bonk {c} />{/snippet}</Lazy>
+  {:else if page === 'games' && arg === GAME_PATHS.catch && c.games.catch}<Lazy load={loadCatch}>{#snippet children(Catch)}<Catch {c} />{/snippet}</Lazy>
+  {:else if page === 'games' && arg === GAME_PATHS.memory && c.games.memory}<Lazy load={loadMemory}>{#snippet children(Memory)}<Memory />{/snippet}</Lazy>
+  {:else if page === 'games' && arg === GAME_PATHS.quiz && c.games.quiz}<Lazy load={loadQuiz}>{#snippet children(Quiz)}<Quiz {c} />{/snippet}</Lazy>
+  {:else if page === 'games' && arg === GAME_PATHS.dressUp && c.games.dressUp}<Lazy load={loadDressUp}>{#snippet children(DressUp)}<DressUp />{/snippet}</Lazy>
   {:else if page === 'games' && tabShown(c, 'games')}<GamesCorner {c} />
   {:else if !PAGES.includes(page) || page === 'thanks' || page === 'gallery' || page === 'games'}
     <div class="page lost">

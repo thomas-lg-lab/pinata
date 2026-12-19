@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { notify } = vi.hoisted(() => ({ notify: vi.fn<(text: string, kind?: 'ok' | 'error') => void>() }))
 vi.mock('../../lib/notify.svelte', () => ({ notify }))
-vi.mock('../../lib/pb', () => ({ errorMessage: (err: unknown) => (err as Error).message }))
+vi.mock('../../lib/errors', () => ({ errorMessage: (err: unknown) => (err as Error).message }))
 vi.mock('../../i18n/index.svelte', () => ({ a: (key: string) => key }))
 
 const { useSave } = await import('../save.svelte')

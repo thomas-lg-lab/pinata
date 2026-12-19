@@ -2,6 +2,7 @@ import type { SiteConfig } from './types'
 import { LOCALES, type Locale, type Grammar } from '../i18n/locales'
 import { grammar as fr } from '../i18n/fr/grammar'
 import { grammar as en } from '../i18n/en/grammar'
+import { validZone } from './zonedTime'
 
 const GRAMMARS: Record<Locale, Grammar> = { fr, en }
 
@@ -26,16 +27,6 @@ function eventDateOf(c: InfoConfig): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-function zoneOf(c: InfoConfig): string | undefined {
-  if (!c.timeZone) return undefined
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: c.timeZone })
-    return c.timeZone
-  } catch {
-    return undefined
-  }
-}
-
 function hoursAndMinutes(date: Date, timeZone: string | undefined): [number, number] {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(date)
   const part = (type: 'hour' | 'minute') => Number(parts.find((p) => p.type === type)?.value ?? 0)
@@ -56,7 +47,7 @@ export function whenEmpty(c: InfoConfig, field: InfoField): WhenEmpty {
 
 export function autoValue(c: InfoConfig, field: InfoField, lang: Locale): string {
   const date = eventDateOf(c)
-  const timeZone = zoneOf(c)
+  const timeZone = validZone(c.timeZone)
   if (field === 'dateLabel' && date) {
     const text = date.toLocaleDateString(LOCALES[lang].date, { timeZone, weekday: 'long', day: 'numeric', month: 'long' })
     return text.charAt(0).toUpperCase() + text.slice(1)

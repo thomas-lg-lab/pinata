@@ -1,7 +1,7 @@
 <script lang="ts">
   import { takeFocus } from '../../lib/focus'
   import { playableQuiz } from '../../lib/quiz'
-  import { t } from '../../lib/person.svelte'
+  import { t } from '../../lib/texts'
   import BackHome from '../../components/BackHome.svelte'
   import type { SiteConfig } from '../../lib/types'
   import { g } from '../../i18n/index.svelte'

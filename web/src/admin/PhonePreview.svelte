@@ -1,8 +1,7 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte'
-  import { a, type Locale } from '../i18n/index.svelte'
+  import { a, type Locale, type TextKey } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
-  import type { TextKey } from '../lib/person.svelte'
 
   /**
    * The guest site in a phone-sized frame, showing the unsaved `config` keys before they are saved.

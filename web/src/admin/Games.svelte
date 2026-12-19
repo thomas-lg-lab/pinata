@@ -2,10 +2,10 @@
   import { saveFrom } from '../lib/save'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
-  import { t, fill } from '../lib/person.svelte'
+  import { t, fill } from '../lib/texts'
   import ScoreModeration from './ScoreModeration.svelte'
   import { guardUnsaved } from '../lib/unsaved.svelte'
-  import { config, saveConfig } from '../lib/site.svelte'
+  import { saveConfig, loadedConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
   import { cleanQuiz } from '../lib/quiz'
   import type { SiteConfig } from '../lib/types'
@@ -14,17 +14,17 @@
   import { mergeTr } from '../lib/translate'
 
   type Draft = Pick<SiteConfig, 'games' | 'hostRecord' | 'quiz' | 'jokes'>
-  const start: SiteConfig = $state.snapshot(config()!)
+  const start: SiteConfig = $state.snapshot(loadedConfig())
   let draft = $state<Draft>({ games: start.games, hostRecord: start.hostRecord, quiz: start.quiz, jokes: start.jokes })
   let quotesText = $state(start.quotes.join('\n'))
-  const others = $derived(config()!.langs.filter((l) => l !== config()!.lang))
+  const others = $derived(loadedConfig().langs.filter((l) => l !== loadedConfig().lang))
   /** Quote translations line up with the main quotes by line, as one text per language. */
   let quotesTr = $state<{ tr: Partial<Record<Locale, { quotes?: string[] }>> }>({ tr: Object.fromEntries(Object.entries(start.tr).map(([l, t]) => [l, { quotes: t?.quotes ?? [] }])) })
   const saving = useSave()
 
   const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), quotesText, quotesTr: $state.snapshot(quotesTr) })
   let baseline = snapshot()
-  guardUnsaved(() => snapshot() !== baseline)
+  guardUnsaved(() => snapshot() !== baseline, () => a('common.unsavedLeave'))
 
   const save = () => saving.run(async () => {
     const lines = quotesText.split('\n').map((s) => s.trim())

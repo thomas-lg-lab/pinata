@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LAYOUT_DEFAULTS, isShown, layoutOf, playableGames, tabShown, visibleBlocks } from '../layout'
+import { LAYOUT_DEFAULTS, LAYOUT_PAGES, blockKey, isShown, layoutOf, playableGames, tabShown, visibleBlocks } from '../layout'
+import { admin as en } from '../../i18n/en/admin'
+import { admin as fr } from '../../i18n/fr/admin'
 import type { SiteConfig } from '../types'
 
 const withLayout = (layout: SiteConfig['layout']) => ({ layout }) as SiteConfig
@@ -54,5 +56,16 @@ describe('guest tabs', () => {
   it('follows the gallery switch', () => {
     expect(tabShown(base, 'gallery')).toBe(true)
     expect(tabShown({ ...base, pages: { gallery: false, photoUpload: true } }, 'gallery')).toBe(false)
+  })
+})
+
+describe('blockKey', () => {
+  it('names every block the backstage can list, in each language', () => {
+    for (const page of LAYOUT_PAGES) {
+      for (const id of LAYOUT_DEFAULTS[page]) {
+        expect(Object.hasOwn(en, blockKey(page, id)), `en ${page}.${id}`).toBe(true)
+        expect(Object.hasOwn(fr, blockKey(page, id)), `fr ${page}.${id}`).toBe(true)
+      }
+    }
   })
 })

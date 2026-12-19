@@ -1,9 +1,8 @@
-import { pb, fileUrl } from './pb'
+import { pb, fileUrl, requestLang } from './pb'
 import type { ConfigTexts, SiteConfig } from './types'
 import { isLocale, type Locale } from '../i18n/locales'
 import { server as frServer } from '../i18n/fr/server'
 import { server as enServer } from '../i18n/en/server'
-import { uiLang } from '../i18n/index.svelte'
 import { changedElsewhere, translationsChangedElsewhere } from './configMerge'
 import { INFO_FIELDS } from './infoFields'
 
@@ -62,6 +61,12 @@ export function config(): SiteConfig | null {
   return site.record?.config ?? null
 }
 
+/** For the backstage: App opens it only once the site is loaded, and closes it if a later load fails. */
+export function loadedConfig(): SiteConfig {
+  if (!site.record) throw new Error('The site config is read before the site is loaded: App opens the backstage only after loadSite.')
+  return site.record.config
+}
+
 export function siteImage(kind: 'hero' | 'face' | 'wink', thumb?: string): string {
   const record = site.record
   if (!record || !record[kind]) return ''
@@ -94,8 +99,8 @@ export async function saveConfig(owned: (keyof SiteConfig)[], patch: (fresh: Sit
   site.record = normalize(await pb.collection('site').update<SiteRecord>(site.record.id, { config }, { headers: { 'X-Site-Version': fresh.updated, 'X-Form-Option-Ids': '1' } }))
 }
 
-/** Shaped like the server's own 409, so every tab shows it through errorMessage. */
+/** Shaped like the server's own 409, in the language it would answer in, so every tab shows it through errorMessage. */
 function staleSave() {
-  const message = { fr: frServer, en: enServer }[uiLang()].siteChanged
+  const message = { fr: frServer, en: enServer }[requestLang()].siteChanged
   return Object.assign(new Error(message), { status: 409, response: { data: { config: { code: 'site_changed', message } } } })
 }

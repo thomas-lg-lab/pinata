@@ -1,6 +1,6 @@
 <script lang="ts">
   import { checkAccess } from '../lib/access.svelte'
-  import '../i18n/adminTexts'
+  import { ADMIN_TEXTS } from '../i18n/adminTexts'
   import { confirmLeave } from '../lib/unsaved.svelte'
   import Notice from './Notice.svelte'
   import Login from './Login.svelte'
@@ -14,12 +14,13 @@
   import { loadChecks, blocking } from '../lib/readiness'
   import Texts from './Texts.svelte'
   import UiLang from './UiLang.svelte'
-  import { brandLogo } from '../lib/person.svelte'
+  import { brandLogo } from '../lib/brand'
   import { pb, isOrganizer } from '../lib/pb'
   import { href } from '../lib/router.svelte'
-  import { a, g } from '../i18n/index.svelte'
+  import { a, g, registerAdminTexts } from '../i18n/index.svelte'
 
   let { tab: asked = '' }: { tab?: string } = $props()
+  registerAdminTexts(ADMIN_TEXTS)
   let landing = $state('')
   const tab = $derived(asked || landing)
   let logged = $state(isOrganizer())

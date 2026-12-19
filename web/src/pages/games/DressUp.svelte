@@ -1,6 +1,7 @@
 <script lang="ts">
   import { takeFocus } from '../../lib/focus'
-  import { t, person, fill } from '../../lib/person.svelte'
+  import { t, fill } from '../../lib/texts'
+  import { person } from '../../lib/person'
   import { g, type GuestKey } from '../../i18n/index.svelte'
   import BackHome from '../../components/BackHome.svelte'
   import Face from '../../components/Face.svelte'

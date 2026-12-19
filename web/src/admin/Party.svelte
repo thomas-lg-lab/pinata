@@ -1,13 +1,14 @@
 <script lang="ts">
   import { moveLabel } from './moveLabel'
+  import { swap } from '../lib/swap'
   import { saveFrom } from '../lib/save'
   import { useSave } from './save.svelte'
   import SaveButton from './SaveButton.svelte'
   import { placeholder } from '../lib/placeholders'
   import { INFO_FIELDS, autoValue, whenEmpty, type InfoField } from '../lib/infoFields'
-  import { infoLink } from '../lib/spotlight'
+  import { guestTextLink, infoLink } from '../lib/spotlight'
   import { guardUnsaved } from '../lib/unsaved.svelte'
-  import { config, saveConfig } from '../lib/site.svelte'
+  import { saveConfig, loadedConfig } from '../lib/site.svelte'
   import { ownedKeys } from '../lib/configMerge'
   import { pb } from '../lib/pb'
   import { formOf, cleanFormQuestion, formProblems, pickedOptions, previewForm, questionsOf, removedQuestions, withRetired } from '../lib/rsvpForm'
@@ -32,14 +33,14 @@
   type Draft = Pick<SiteConfig, TextField | 'program' | 'contacts' | 'rsvp' | 'infoItems' | 'pages' | 'tr'> & { layout: Record<LayoutPage, LayoutBlock[]> }
 
   function read(): Draft {
-    const c: SiteConfig = $state.snapshot(config()!)
+    const c: SiteConfig = $state.snapshot(loadedConfig())
     return { ...(Object.fromEntries(INFO_FIELDS.map((k) => [k, c[k]])) as Pick<SiteConfig, TextField>), program: c.program, contacts: c.contacts, infoItems: c.infoItems, rsvp: { ...c.rsvp, form: formOf(c) }, layout: layoutsOf(c), pages: { ...c.pages }, tr: c.tr }
   }
 
 
   let draft = $state<Draft>(read())
   const main = defaultLang()
-  const others = $derived(config()!.langs.filter((l) => l !== config()!.lang))
+  const others = $derived(loadedConfig().langs.filter((l) => l !== loadedConfig().lang))
   const ex = (key: Parameters<typeof gIn>[1]) => gIn(main, key)
   const translatable = (key: string): key is TranslatedField => (TRANSLATED_FIELDS as readonly string[]).includes(key)
   /** What guests reading `lang` get while the translation is empty. */
@@ -50,12 +51,12 @@
     return typed || (whenEmpty(info, key) === 'example' ? placeholder(key, lang) : '')
   }
   const suggestions = $derived(ex('infos.suggestions').split('|').filter((s) => !draft.infoItems.some((i) => i.title.trim().toLowerCase() === s.toLowerCase())))
-  const infoBlockLink = '#/info?show=guest.infos.goodToKnow'
+  const infoBlockLink = guestTextLink('infos.goodToKnow', 'info')
   // The party keeps its zone: an organizer saving from another zone must not move it. Changing the zone keeps the
   // time typed, since the organizer is correcting where 19:00 is, not when they meant.
-  const savedZone = validZone(config()!.timeZone) ?? deviceZone()
+  const savedZone = validZone(loadedConfig().timeZone) ?? deviceZone()
   let zone = $state(savedZone)
-  let eventLocal = $state(toZonedInput(config()!.eventDate, savedZone))
+  let eventLocal = $state(toZonedInput(loadedConfig().eventDate, savedZone))
   const saving = useSave()
   let previewGo = $state({ path: '' })
   const when = () => ({ eventDate: eventLocal ? fromZonedInput(eventLocal, zone) : '', timeZone: eventLocal ? zone : '' })
@@ -63,18 +64,12 @@
   const preview = $derived({ ...info, rsvp: { ...info.rsvp, form: previewForm(info.rsvp.form ?? []) } })
   const EMPTY_NOTE = { auto: 'contents.autoFilled', example: 'contents.exampleShown', hidden: 'contents.hiddenEmpty' } as const
 
-  function swap<T>(list: T[], i: number, by: number) {
-    const j = i + by
-    if (j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-  }
-
   let checked = $state(false)
   const problems = $derived(checked ? formProblems($state.snapshot(draft.rsvp.form ?? [])) : {})
 
   const snapshot = () => JSON.stringify({ draft: $state.snapshot(draft), eventLocal, zone: eventLocal ? zone : '' })
   let baseline = snapshot()
-  guardUnsaved(() => snapshot() !== baseline)
+  guardUnsaved(() => snapshot() !== baseline, () => a('common.unsavedLeave'))
 
   function save() {
     const form = $state.snapshot(draft.rsvp.form ?? [])
@@ -94,12 +89,12 @@
   async function saveForm(cleaned: FormItem[]) {
     // Without the replies, nothing says which removed options and questions are still answered: all of them are kept.
     const replies = await pb.collection('rsvps').getFullList<Pick<RsvpRecord, 'answers'>>({ fields: 'answers' }).catch(() => undefined)
-    const savedQuestions = questionsOf(config()!)
+    const savedQuestions = questionsOf(loadedConfig())
     draft.rsvp.form = cleaned.map((i) => {
       const saved = i.kind === 'question' ? savedQuestions.find((q) => q.id === i.id) : undefined
       return i.kind === 'question' && saved ? withRetired(i, saved, replies && pickedOptions(saved, replies)) : i
     })
-    const removed = removedQuestions(cleaned, config()!, replies)
+    const removed = removedQuestions(cleaned, loadedConfig(), replies)
     if (removed.length) draft.rsvp.removedQuestions = removed
     else delete draft.rsvp.removedQuestions
     const mine = { ...$state.snapshot(draft), ...when() }
