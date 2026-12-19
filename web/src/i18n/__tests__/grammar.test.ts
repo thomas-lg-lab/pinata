@@ -70,6 +70,9 @@ describe('a date or an hour the organizers typed, after a preposition', () => {
     ['Pâques', 'Réponse attendue avant Pâques'],
     ['Lausanne', 'Réponse attendue avant Lausanne'],
     ['le lendemain', 'Réponse attendue avant le lendemain'],
+    ['juin', 'Réponse attendue avant juin'],
+    ['Juin 2027', 'Réponse attendue avant juin 2027'],
+    ['mai', 'Réponse attendue avant mai'],
   ])('reads in French (%s)', (date, expected) => {
     expect(ui('fr', 'home.deadline', { date })).toBe(expected)
     expect(ui('fr', 'rsvp.deadline', { date })).toBe(expected.replace(' attendue', '') + '.')
@@ -80,6 +83,7 @@ describe('a date or an hour the organizers typed, after a preposition', () => {
     expect(ui('fr', 'countdown.until', { label: 'la mi-juin' })).toBe('Compte à rebours jusqu’à la mi-juin')
     expect(ui('fr', 'countdown.until', { label: 'les vacances' })).toBe('Compte à rebours jusqu’aux vacances')
     expect(ui('fr', 'countdown.until', { label: 'le 17 avril' })).toBe('Compte à rebours jusqu’au 17 avril')
+    expect(ui('fr', 'countdown.until', { label: 'Juin 2027' })).toBe('Compte à rebours jusqu’en juin 2027')
   })
 
   it.each([

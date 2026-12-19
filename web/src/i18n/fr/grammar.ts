@@ -20,21 +20,24 @@ function anniversaire(age: number): string {
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
-/** A day or a month, which French writes in lower case after a preposition, though a date shown alone starts with a capital (« Samedi 17 avril »). */
-const DAY_OR_MONTH = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?![a-zà-ÿ])/i
+const WEEKDAY = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?![a-zà-ÿ])/i
+const MONTH = /^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?![a-zà-ÿ])/i
 
 /**
  * A date an organizer typed, after « avant » or « jusqu’à », either of which may already be in it. A day, a number or
  * the article « le » takes « avant le » / « jusqu’au » (« avant le samedi 1er juin », never « avant le le 1er juin »);
- * anything else takes the preposition alone (« avant la mi-juin », « jusqu’aux vacances », « avant fin mai »).
+ * a month alone takes no article (« avant juin », « jusqu’en juin 2027 »); anything else takes the preposition alone
+ * (« avant la mi-juin », « jusqu’aux vacances », « avant fin mai »). French writes a day or a month in lower case
+ * after a preposition, though a date shown alone starts with a capital (« Samedi 17 avril »).
  */
 export function beforeDateFr(preposition: 'avant' | 'jusqu’à', typed: string): string {
   const text = typed.trim()
   if (/^(avant|jusqu[’'])/i.test(text)) return lowerFirst(text)
   const le = /^le\s+/i.exec(text)
   const rest = le ? text.slice(le[0].length) : text
-  if (le || /^(\d|premier\b)/i.test(rest) || DAY_OR_MONTH.test(rest)) {
-    const day = DAY_OR_MONTH.test(rest) ? lowerFirst(rest) : rest
+  if (!le && MONTH.test(rest)) return preposition === 'avant' ? `avant ${lowerFirst(rest)}` : `jusqu’en ${lowerFirst(rest)}`
+  if (le || /^(\d|premier\b)/i.test(rest) || WEEKDAY.test(rest)) {
+    const day = WEEKDAY.test(rest) || MONTH.test(rest) ? lowerFirst(rest) : rest
     return preposition === 'avant' ? `avant le ${day}` : `jusqu’au ${day}`
   }
   const les = /^les\s+/i.exec(text)
