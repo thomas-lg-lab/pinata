@@ -576,6 +576,20 @@ describe('image metadata', () => {
     assert.deepEqual(jpegSize(await stored(res.json, '&thumb=480x0')), { width: 480, height: 640 }, 'a portrait taken sideways must stand up')
   })
 
+  it('stores a JPEG without the thumbnail of its JFIF segment', async () => {
+    const base = jpegWithMetadata()
+    const app0End = 4 + base.readUInt16BE(4)
+    const thumbnail = Buffer.alloc(2 * 2 * 3, 0x5a)
+    const payload = Buffer.concat([base.subarray(6, app0End - 2), Buffer.from([2, 2]), thumbnail])
+    const jfif = Buffer.concat([Buffer.from([0xff, 0xe0, 0, payload.length + 2]), payload])
+    const res = await upload(Buffer.concat([base.subarray(0, 2), jfif, base.subarray(app0End)]), 'image/jpeg', 'p.jpg', { token: adminToken })
+    assert.equal(res.status, 200, res.text)
+    created.push(res.json.id)
+    const file = await stored(res.json)
+    assert.ok(!file.includes(thumbnail))
+    assert.ok(jpegSegments(file)[0].payload.equals(Buffer.concat([base.subarray(6, app0End - 2), Buffer.from([0, 0])])))
+  })
+
   it('stores PNG and WebP files without their metadata', async () => {
     const token = await organizerToken()
     const png = await upload(pngWithMetadata(), 'image/png', 'p.png', { token })
@@ -615,7 +629,7 @@ describe('image metadata', () => {
 
   it('refuses an image whose structure cannot be followed to its end', async () => {
     const before = (await api('GET', '/api/collections/photos/records?perPage=500', { token: adminToken })).json.totalItems
-    for (const [bytes, type, name] of [[jpegWithMetadata().subarray(0, 900), 'image/jpeg', 'p.jpg'], [pngWithMetadata().subarray(0, 60), 'image/png', 'p.png'], [webpWithMetadata().subarray(0, 40), 'image/webp', 'p.webp']]) {
+    for (const { bytes, type, name } of [{ bytes: jpegWithMetadata().subarray(0, 900), type: 'image/jpeg', name: 'p.jpg' }, { bytes: pngWithMetadata().subarray(0, 60), type: 'image/png', name: 'p.png' }, { bytes: webpWithMetadata().subarray(0, 40), type: 'image/webp', name: 'p.webp' }]) {
       const res = await upload(bytes, type, name, { status: 'pending' })
       assert.equal(res.status, 400, `${name}: ${res.text}`)
       assert.equal(res.json.data.image.code, 'validation_invalid_mime_type', name)

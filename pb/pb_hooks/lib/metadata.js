@@ -26,8 +26,9 @@ function stripMetadata(bytes) {
 }
 
 /**
- * Keeps APP0 (JFIF), the ICC profile (APP2) and APP14 (Adobe colour transform), which change how the pixels are
- * decoded, and drops the other APPn and COM segments wherever they are. Anything after the first EOI goes too: phones
+ * Keeps the JFIF APP0, the ICC profile (APP2) and APP14 (Adobe colour transform), which change how the pixels are
+ * decoded, and drops the other APPn and COM segments wherever they are. The JFIF segment loses the thumbnail it may
+ * carry, as a JFXX APP0 does: a thumbnail shows the picture as it was before any crop. Anything after the first EOI goes too: phones
  * append a gain map, a depth map or a video there, which can carry metadata of its own.
  *
  * Browsers and PocketBase's thumbnails turn the picture by its EXIF Orientation, and a phone stores most portraits
@@ -65,11 +66,16 @@ function stripJpeg(b) {
     if (marker === 0xe1 && !orientation) {
       orientation = exifOrientation(b, i + 4, end)
     }
-    if (keepsJpegSegment(b, marker, i + 4, end)) {
-      parts.push([i, end])
-      if (marker === 0xe0 && i === 2) {
-        afterApp0 = parts.length
+    if (marker === 0xe0) {
+      const jfif = jfifWithoutThumbnail(b, i, end)
+      if (jfif) {
+        parts.push(jfif)
+        if (i === 2) {
+          afterApp0 = parts.length
+        }
       }
+    } else if (keepsJpegSegment(b, marker, i + 4, end)) {
+      parts.push([i, end])
     }
     i = end
     if (marker === 0xda) {
@@ -91,7 +97,21 @@ function keepsJpegSegment(b, marker, start, end) {
   if (marker === 0xe2) {
     return end - start >= 12 && ascii(b, start, 12) === 'ICC_PROFILE\0'
   }
-  return marker === 0xe0 || marker === 0xee || ((marker < 0xe0 || marker > 0xef) && marker !== 0xfe)
+  return marker === 0xee || ((marker < 0xe0 || marker > 0xef) && marker !== 0xfe)
+}
+
+/** The APP0 segment from `start` to `end` with its thumbnail size set to 0 × 0, or null when it is not JFIF. */
+function jfifWithoutThumbnail(b, start, end) {
+  if (end - start < 18 || ascii(b, start + 4, 5) !== 'JFIF\0') {
+    return null
+  }
+  if (end - start === 18) {
+    return [start, end]
+  }
+  const segment = b.slice(start, start + 18)
+  segment.set([0x00, 0x10], 2)
+  segment.set([0x00, 0x00], 16)
+  return segment
 }
 
 /** Where the compressed data that follows an SOS segment ends: the next marker that is not a stuffed byte or a restart. */
@@ -155,7 +175,8 @@ function orientationSegment(orientation) {
   ])
 }
 
-const PNG_DROPPED = ['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME']
+// caBX and C2PA hold Content Credentials, which can record where and on what device the picture was taken.
+const PNG_DROPPED = ['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME', 'caBX']
 
 function stripPng(b) {
   const parts = [[0, 8]]
@@ -179,7 +200,7 @@ function stripPng(b) {
   }
 }
 
-const WEBP_DROPPED = ['EXIF', 'XMP ']
+const WEBP_DROPPED = ['EXIF', 'XMP ', 'C2PA']
 const VP8X_EXIF_AND_XMP = 0x08 | 0x04
 
 function stripWebp(b) {

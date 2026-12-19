@@ -28,6 +28,19 @@ describe('JPEG', () => {
     assert.ok(out.subarray(-2).equals(Buffer.from([0xff, 0xd9])), 'the picture appended after the end must go')
   })
 
+  it('drops the thumbnail of the JFIF segment and the JFXX one, which show the picture before any crop', () => {
+    const base = jpegWithMetadata()
+    const app0End = 4 + base.readUInt16BE(4)
+    const thumbnail = Buffer.alloc(2 * 2 * 3, 0x5a)
+    const jfif = segment(0xe0, Buffer.concat([base.subarray(4 + 2, app0End - 2), Buffer.from([2, 2]), thumbnail]))
+    const jfxx = segment(0xe0, Buffer.concat([Buffer.from('JFXX\0\x13\x02\x02', 'latin1'), thumbnail]))
+    const out = strip(Buffer.concat([base.subarray(0, 2), jfif, jfxx, base.subarray(app0End)]))
+    assert.ok(!out.includes(thumbnail))
+    const app0 = jpegSegments(out).filter((s) => s.marker === 0xe0)
+    assert.equal(app0.length, 1)
+    assert.ok(app0[0].payload.equals(Buffer.concat([base.subarray(6, app0End - 2), Buffer.from([0, 0])])))
+  })
+
   it('drops metadata segments placed between two scans', () => {
     const sent = jpegWithMetadata()
     const end = sent.indexOf(Buffer.from([0xff, 0xd9]))
@@ -66,6 +79,11 @@ describe('PNG', () => {
     assert.ok(out.equals(png))
   })
 
+  it('drops the Content Credentials chunk', () => {
+    const credentials = Buffer.concat([Buffer.from([0, 0, 0, SECRET.length]), Buffer.from('caBX' + SECRET, 'latin1'), Buffer.alloc(4)])
+    assert.ok(strip(Buffer.concat([png.subarray(0, 33), credentials, png.subarray(33)])).equals(png))
+  })
+
   it('drops what follows IEND, and refuses a chunk longer than the file', () => {
     assert.ok(strip(Buffer.concat([pngWithMetadata(), Buffer.from(SECRET)])).equals(png))
     assert.equal(strip(pngWithMetadata().subarray(0, 60)), null)
@@ -77,6 +95,16 @@ describe('WebP', () => {
   it('drops the EXIF and XMP chunks and their flags, and fixes the RIFF size', () => {
     const out = strip(webpWithMetadata())
     assert.deepEqual(webpChunks(out), { riffSize: out.length - 8, types: ['VP8X', 'VP8L'], flags: 0 })
+    assert.ok(!out.includes(SECRET))
+  })
+
+  it('drops the Content Credentials chunk', () => {
+    const sent = webpWithMetadata()
+    const credentials = Buffer.concat([Buffer.from('C2PA', 'latin1'), Buffer.from([SECRET.length, 0, 0, 0]), Buffer.from(SECRET, 'latin1')])
+    const withCredentials = Buffer.concat([sent, credentials])
+    withCredentials.writeUInt32LE(withCredentials.length - 8, 4)
+    const out = strip(withCredentials)
+    assert.deepEqual(webpChunks(out).types, ['VP8X', 'VP8L'])
     assert.ok(!out.includes(SECRET))
   })
 

@@ -47,12 +47,12 @@ export default defineConfig(
       sourceType: 'commonjs',
       globals: Object.fromEntries(
         [
-          '__hooks', '$app', '$apis', '$filepath', '$http', '$os', '$security', 'arrayOf', 'console', 'cronAdd', 'migrate',
+          '__hooks', '$app', '$apis', '$filepath', '$filesystem', '$http', '$os', '$security', 'arrayOf', 'console', 'cronAdd', 'migrate',
           'routerAdd', 'routerUse', 'ApiError', 'BadRequestError', 'BoolField', 'Collection', 'Context', 'Cookie', 'DynamicModel',
           'ForbiddenError', 'JSONField', 'MailerMessage', 'NotFoundError', 'Record', 'SelectField', 'TextField',
           'TooManyRequestsError', 'ValidationError',
           'onBootstrap', 'onFileDownloadRequest', 'onRealtimeMessageSend', 'onRealtimeSubscribeRequest', 'onRecordAfterDeleteSuccess',
-          'onRecordAfterUpdateSuccess', 'onRecordAuthRequest', 'onRecordAuthWithOAuth2Request', 'onRecordCreateRequest',
+          'onRecordAfterUpdateSuccess', 'onRecordAuthRequest', 'onRecordAuthWithOAuth2Request', 'onRecordCreate', 'onRecordCreateRequest',
           'onRecordUpdate', 'onRecordUpdateRequest', 'onTerminate',
         ].map((name) => [name, 'readonly']),
       ),
