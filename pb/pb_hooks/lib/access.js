@@ -73,6 +73,18 @@ function guestMayEnter(record, cookie) {
   return cookie !== '' && $security.equal(cookie, accessToken(record))
 }
 
+/** Takes a realtime client the gate no longer lets in off everything but the login popup's channel. */
+function dropShutOutSubscriptions(client, record) {
+  if (isTrustedAuth(client.get('auth')) || guestMayEnter(record, client.get('partyAccess') || '')) {
+    return
+  }
+  const shut = Object.keys(client.subscriptions()).filter((s) => s !== '@oauth2')
+  // With no name, unsubscribe() drops every subscription, the login popup's too.
+  if (shut.length) {
+    client.unsubscribe(...shut)
+  }
+}
+
 function hasAccess(e) {
   return isTrusted(e) || guestMayEnter(accessRecord(e.app), accessCookie(e))
 }
@@ -89,4 +101,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, hasAccess, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, dropShutOutSubscriptions, hasAccess, grantAccess }

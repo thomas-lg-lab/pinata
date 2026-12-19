@@ -67,7 +67,7 @@ routerUse((e) => {
 })
 
 onRealtimeSubscribeRequest((e) => {
-  const { accessCookie, hasAccess } = require(`${__hooks}/lib/access.js`)
+  const { accessCookie, accessRecord, dropShutOutSubscriptions, hasAccess } = require(`${__hooks}/lib/access.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
   const onlyOAuth = e.subscriptions.every((s) => s === '@oauth2')
   if (!onlyOAuth && !hasAccess(e)) {
@@ -75,6 +75,9 @@ onRealtimeSubscribeRequest((e) => {
   }
   e.client.set('partyAccess', accessCookie(e))
   e.next()
+  // A save of the access record between the check above and e.next() walked the clients while this one had no
+  // subscription yet to drop.
+  dropShutOutSubscriptions(e.client, accessRecord(e.app))
 })
 
 // A guest's subscriptions were checked against the gate when they were made: once the site closes or the code
@@ -82,18 +85,11 @@ onRealtimeSubscribeRequest((e) => {
 // gate changes, costs nothing per message while photos stream to the organizers.
 function dropShutOutGuests(e) {
   e.next()
-  const { accessRecord, guestMayEnter, isTrustedAuth } = require(`${__hooks}/lib/access.js`)
+  const { accessRecord, dropShutOutSubscriptions } = require(`${__hooks}/lib/access.js`)
   const record = accessRecord(e.app)
   for (const clients of e.app.subscriptionsBroker().chunkedClients(500)) {
     for (const client of clients) {
-      if (isTrustedAuth(client.get('auth')) || guestMayEnter(record, client.get('partyAccess') || '')) {
-        continue
-      }
-      const shut = Object.keys(client.subscriptions()).filter((s) => s !== '@oauth2')
-      // With no name, unsubscribe() drops every subscription, the login popup's too.
-      if (shut.length) {
-        client.unsubscribe(...shut)
-      }
+      dropShutOutSubscriptions(client, record)
     }
   }
 }
