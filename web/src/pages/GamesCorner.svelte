@@ -1,7 +1,7 @@
 <script lang="ts">
   import { GAME_PATHS, gamePath } from '../lib/routes'
   import { playableQuiz } from '../lib/quiz'
-  import { t } from '../lib/person.svelte'
+  import { t } from '../lib/texts'
   import Leaderboard from '../components/Leaderboard.svelte'
   import { href } from '../lib/router.svelte'
   import type { SiteConfig } from '../lib/types'

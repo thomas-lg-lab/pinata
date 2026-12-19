@@ -1,6 +1,7 @@
 <script lang="ts">
   import { siteImage } from '../lib/site.svelte'
-  import { fill, displayName } from '../lib/person.svelte'
+  import { fill } from '../lib/texts'
+  import { displayName } from '../lib/person'
   import { g } from '../i18n/index.svelte'
 
   let { size = 84, label = fill(g('face.label')), kind = 'face' }: { size?: number; label?: string; kind?: 'face' | 'wink' } = $props()

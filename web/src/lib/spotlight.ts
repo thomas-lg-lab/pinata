@@ -1,6 +1,6 @@
-import { t, TEXT_KEYS, type TextKey } from './person.svelte'
+import { t, TEXT_KEYS } from './texts'
 import { config } from './site.svelte'
-import { a, g, type GuestKey } from '../i18n/index.svelte'
+import { a, g, type GuestKey, type TextKey } from '../i18n/index.svelte'
 import { GAME_PATHS, gamePath } from './routes'
 import { withPlaceholders } from './placeholders'
 import { INFO_FIELDS, type InfoField } from './infoFields'
@@ -35,6 +35,11 @@ const HOME_FIELDS: InfoField[] = ['rsvpDeadline', 'signature']
 
 export function infoLink(field: InfoField): string {
   return `#/${HOME_FIELDS.includes(field) ? '' : 'info'}?${PARAM}=info.${field}`
+}
+
+/** The only way a `guest.` key gets into an address, so spotlight reads back a key the compiler checked. */
+export function guestTextLink(key: GuestKey, path: string): string {
+  return `#/${path}?${PARAM}=guest.${key}`
 }
 
 export function siteLink(key: TextKey, path: string): string {

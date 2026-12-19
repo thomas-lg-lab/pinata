@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { t, brandLogo } from '../../lib/person.svelte'
+  import { t } from '../../lib/texts'
+  import { brandLogo } from '../../lib/brand'
   import BackHome from '../../components/BackHome.svelte'
-  import { pb, fileUrl, errorMessage } from '../../lib/pb'
+  import { pb, fileUrl } from '../../lib/pb'
+  import { errorMessage } from '../../lib/errors'
   import type { Photo } from '../../lib/types'
   import { g } from '../../i18n/index.svelte'
 

@@ -4,16 +4,17 @@
   import SaveButton from './SaveButton.svelte'
   import { withPlaceholders } from '../lib/placeholders'
   import { guardUnsaved } from '../lib/unsaved.svelte'
-  import { config, saveConfig, siteImage } from '../lib/site.svelte'
+  import { config, saveConfig, siteImage, loadedConfig } from '../lib/site.svelte'
   import { pb } from '../lib/pb'
-  import { TEXT_KEYS, fill, defaultText, customText, brandLogo, type TextKey } from '../lib/person.svelte'
-  import { a, aIn, bundle, defaultLang, uiLang, LOCALES, type AdminKey, type Locale } from '../i18n/index.svelte'
+  import { TEXT_KEYS, fill, defaultText, customText } from '../lib/texts'
+  import { brandLogo } from '../lib/brand'
+  import { a, aIn, bundle, defaultLang, uiLang, LOCALES, type AdminKey, type Locale, type TextKey } from '../i18n/index.svelte'
   import type { SiteConfig } from '../lib/types'
   import { placeOf, siteLink, type Place } from '../lib/spotlight'
   import { layoutsOf } from '../lib/layout'
 
   const keys = TEXT_KEYS
-  const offered = config()!.langs
+  const offered = loadedConfig().langs
   let lang = $state<Locale>(defaultLang())
   const clean = (texts: Record<string, string>) => Object.fromEntries(Object.entries(texts).filter(([, v]) => v.trim()))
   const labels = $derived(bundle(uiLang()).template.labels)
@@ -26,7 +27,7 @@
   /** Blocks and pages are switched in The party; this preview shows them as saved. */
   const layout = $derived(layoutsOf(config()))
   const isDirty = () => offered.some((l) => keys.some((k) => all[l][k].trim() !== customText(k, l).trim()))
-  guardUnsaved(isDirty)
+  guardUnsaved(isDirty, () => a('common.unsavedLeave'))
 
   const changed = $derived(keys.filter((k) => texts[k].trim()).length)
   const visible = $derived(
@@ -156,7 +157,7 @@
       <p>{party('texts.mailPrivate')}</p>
     </div>
   {:else if mock === 'calendar'}
-    {@const shown = withPlaceholders(config()!)}
+    {@const shown = withPlaceholders(loadedConfig())}
     <p class="mock-label">{a('texts.mockCalendar')}</p>
     <div class="event">
       <strong>{render('calendar.summary')}</strong>

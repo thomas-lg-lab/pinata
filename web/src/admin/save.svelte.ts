@@ -1,4 +1,4 @@
-import { errorMessage } from '../lib/pb'
+import { errorMessage } from '../lib/errors'
 import { notify } from '../lib/notify.svelte'
 import { a } from '../i18n/index.svelte'
 

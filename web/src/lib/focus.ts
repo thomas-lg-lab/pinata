@@ -1,6 +1,6 @@
 let pressed: EventTarget | null = null
 
-if (typeof document !== 'undefined') {
+export function trackPresses(): void {
   document.addEventListener('click', (e) => (pressed = e.target), true)
   // A new page puts focus on its heading (App.svelte): what it mounts must not take it back.
   window.addEventListener('hashchange', () => (pressed = null))

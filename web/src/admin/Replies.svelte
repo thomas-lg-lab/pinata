@@ -2,10 +2,11 @@
   import { onReturn, trackSubscription } from '../lib/subscription'
   import { copyText } from '../lib/clipboard'
   import { notify } from '../lib/notify.svelte'
-  import { brandName } from '../lib/person.svelte'
+  import { brandName } from '../lib/brand'
   import { onDestroy } from 'svelte'
-  import { pb, errorMessage } from '../lib/pb'
-  import { config } from '../lib/site.svelte'
+  import { pb } from '../lib/pb'
+  import { errorMessage } from '../lib/errors'
+  import { config, loadedConfig } from '../lib/site.svelte'
   import { csvFileName, downloadCsv } from '../lib/csv'
   import { a, formatDate, isLocale, LOCALES, uiLang } from '../i18n/index.svelte'
   import { blockOn, questionsOf, answerText, optionId, optionIdsOf } from '../lib/rsvpForm'
@@ -64,14 +65,14 @@
     message: (r) => !!r.message.trim(),
   }
   /** A block switched off still shows while some replies carry its data. */
-  const shows = (id: FormBlockId) => (config() ? blockOn(config()!, id) : true) || rows.some(has[id])
+  const shows = (id: FormBlockId) => blockOn(loadedConfig(), id) || rows.some(has[id])
   const showGuests = $derived(shows('guests'))
   const showDiet = $derived(shows('diet'))
   const showLodging = $derived(shows('lodging'))
   const showCarpool = $derived(shows('carpool'))
   const showSong = $derived(shows('song'))
   const showLang = $derived((config()?.langs.length ?? 1) > 1 || new Set(rows.map((r) => r.lang).filter(Boolean)).size > 1)
-  const questions = $derived(config() ? questionsOf(config()!) : [])
+  const questions = $derived(questionsOf(loadedConfig()))
   const columns = $derived(3 + [showLang, showGuests, showDiet, showLodging || showCarpool, showSong].filter(Boolean).length + questions.length)
   const answer = (q: FormQuestion, r: RsvpRecord) => answerText(q, r.answers?.[q.id], a('replies.csvTrue'), a('replies.answerNo'))
 
@@ -185,7 +186,7 @@
 <div class="head">
   <div>
     <h1>{a('nav.replies')}</h1>
-    {#if config()?.rsvpDeadline.trim()}<p>{a('replies.deadline', { date: config()!.rsvpDeadline })}</p>{/if}
+    {#if config()?.rsvpDeadline.trim()}<p>{a('replies.deadline', { date: loadedConfig().rsvpDeadline })}</p>{/if}
   </div>
   <div class="actions">
     {#if showMaybe}<button class="btn small" type="button" onclick={copyMaybeContacts}>{copied ? a('replies.copied') : a('replies.copyMaybe')}</button>{/if}

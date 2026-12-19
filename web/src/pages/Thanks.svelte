@@ -1,6 +1,6 @@
 <script lang="ts">
   import { gamePath } from '../lib/routes'
-  import { t } from '../lib/person.svelte'
+  import { t } from '../lib/texts'
   import Face from '../components/Face.svelte'
   import { href } from '../lib/router.svelte'
   import { pb } from '../lib/pb'
