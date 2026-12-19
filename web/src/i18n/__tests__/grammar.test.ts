@@ -62,14 +62,23 @@ describe('a date or an hour the organizers typed, after a preposition', () => {
     ['Le samedi 1er juin', 'Réponse attendue avant le samedi 1er juin'],
     ['avant midi le 1er juin', 'Réponse attendue avant midi le 1er juin'],
     ['l’été prochain', 'Réponse attendue avant l’été prochain'],
-    ['Lundi 2 juin', 'Réponse attendue avant le Lundi 2 juin'],
+    ['Lundi 2 juin', 'Réponse attendue avant le lundi 2 juin'],
+    ['Avant le 1er juin', 'Réponse attendue avant le 1er juin'],
+    ['la mi-juin', 'Réponse attendue avant la mi-juin'],
+    ['Les vacances', 'Réponse attendue avant les vacances'],
+    ['fin mai', 'Réponse attendue avant fin mai'],
+    ['Pâques', 'Réponse attendue avant Pâques'],
+    ['Lausanne', 'Réponse attendue avant Lausanne'],
+    ['le lendemain', 'Réponse attendue avant le lendemain'],
   ])('reads in French (%s)', (date, expected) => {
     expect(ui('fr', 'home.deadline', { date })).toBe(expected)
     expect(ui('fr', 'rsvp.deadline', { date })).toBe(expected.replace(' attendue', '') + '.')
   })
 
   it('counts down to a typed date without doubling the article, in French', () => {
-    expect(ui('fr', 'countdown.until', { label: 'Samedi 17 avril' })).toBe('Compte à rebours jusqu’au Samedi 17 avril')
+    expect(ui('fr', 'countdown.until', { label: 'Samedi 17 avril à 19 h' })).toBe('Compte à rebours jusqu’au samedi 17 avril à 19 h')
+    expect(ui('fr', 'countdown.until', { label: 'la mi-juin' })).toBe('Compte à rebours jusqu’à la mi-juin')
+    expect(ui('fr', 'countdown.until', { label: 'les vacances' })).toBe('Compte à rebours jusqu’aux vacances')
     expect(ui('fr', 'countdown.until', { label: 'le 17 avril' })).toBe('Compte à rebours jusqu’au 17 avril')
   })
 
@@ -77,6 +86,11 @@ describe('a date or an hour the organizers typed, after a preposition', () => {
     ['fr', '3 h', 'De 19 h jusqu’à 3 h.'],
     ['fr', 'jusqu’au bout de la nuit', 'De 19 h jusqu’au bout de la nuit.'],
     ['fr', 'l’aube', 'De 19 h jusqu’à l’aube.'],
+    ['fr', 'le bout de la nuit', 'De 19 h jusqu’au bout de la nuit.'],
+    ['fr', 'au petit matin', 'De 19 h jusqu’au petit matin.'],
+    ['fr', 'les premières lueurs', 'De 19 h jusqu’aux premières lueurs.'],
+    ['fr', 'Jusqu’à 3 h', 'De 19 h jusqu’à 3 h.'],
+    ['en', 'Until late', 'From 19 h until late.'],
     ['en', '3 am', 'From 19 h until 3 am.'],
     ['en', 'until late', 'From 19 h until late.'],
   ] as const)('gives the hours without doubling “until” (%s, %s)', (lang, end, expected) => {
@@ -87,6 +101,7 @@ describe('a date or an hour the organizers typed, after a preposition', () => {
     ['June 1', 'Please reply by June 1'],
     ['by June 1', 'Please reply by June 1'],
     ['before Friday', 'Please reply before Friday'],
+    ['By Friday', 'Please reply by Friday'],
   ])('reads in English (%s)', (date, expected) => {
     expect(ui('en', 'home.deadline', { date })).toBe(expected)
     expect(ui('en', 'rsvp.maybeDeadline', { date })).toBe(expected.replace('Please reply', 'Final answer') + '.')

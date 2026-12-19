@@ -11,7 +11,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** A date or an hour an organizer typed, after `preposition` unless they started it with one (“until late”, “by June 1”). */
 export function afterEn(preposition: string, typed: string): string {
   const text = typed.trim()
-  return /^(by|before|until|till|on)\s/i.test(text) ? text : `${preposition} ${text}`
+  return /^(by|before|until|till|on)\s/i.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : `${preposition} ${text}`
 }
 
 // Plain arithmetic, not Intl.PluralRules: the server builds the same texts from this file, and its JavaScript engine has no Intl.
