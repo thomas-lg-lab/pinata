@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   // One project per file: projects never share a worker, so each file gets a PocketBase of its own (e2e/fixtures.ts).
-  projects: ['guest', 'backstage', 'a11y'].map((name) => ({ name, testMatch: `${name}.e2e.ts` })),
+  projects: ['guest', 'backstage', 'a11y', 'sso'].map((name) => ({ name, testMatch: `${name}.e2e.ts` })),
   forbidOnly: !!process.env.CI,
   workers: 3,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',

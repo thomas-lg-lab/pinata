@@ -868,9 +868,8 @@ describe('access code', () => {
     }
   })
 
-  it('refuses a live subscription without the code, except the one the login popup reports through', async () => {
-    for (const topic of ['photos', 'site', '@oauth2site']) assert.equal((await realtimeEvents({}, topic)).status, 403, topic)
-    assert.equal((await realtimeEvents({}, '@oauth2')).status, 204)
+  it('refuses a live subscription without the code, the old login popup channel included', async () => {
+    for (const topic of ['photos', 'site', '@oauth2', '@oauth2site']) assert.equal((await realtimeEvents({}, topic)).status, 403, topic)
   })
 
   it('lets a guest with the code subscribe to what they may read, and to nothing more', async () => {
