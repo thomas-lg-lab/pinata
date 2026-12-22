@@ -88,7 +88,14 @@
       busy = false
     }
   }
+
+  // Back from the provider can restore this page from the back/forward cache, with busy still set by sso().
+  function restored(e: PageTransitionEvent) {
+    if (e.persisted) busy = false
+  }
 </script>
+
+<svelte:window onpageshow={restored} />
 
 <main class="page">
   <div class="lang-row"><UiLang /></div>
