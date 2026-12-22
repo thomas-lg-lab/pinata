@@ -330,8 +330,9 @@ What the site keeps about guests, all of it in the `/data` volume:
   free message, the language they replied in and when. Only organizers read them; a guest reaches their own
   reply through the link they were given.
 - **Photos** they send, with the name, year and caption they typed. A photo is visible to other guests once
-  an organizer publishes it. Photos re-encoded by the site carry no location data; one sent straight to the
-  API keeps what the file held.
+  an organizer publishes it. The server strips every uploaded image of its metadata (EXIF with its GPS
+  position, XMP, IPTC, comments), whether the site re-encoded it or it was sent straight to the API; an image
+  it cannot read to the end is refused.
 - **Scores**, with the name they typed, visible to other guests unless an organizer hides them.
 - **Request log**: for 5 days, the requests the server refused and its own warnings, without the caller's IP
   address. A guest's reply link is never part of it. Superusers alone read it.
