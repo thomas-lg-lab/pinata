@@ -8,7 +8,7 @@ RUN npm ci --ignore-scripts
 COPY web/ ./
 RUN npm run build
 
-FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS pocketbase
+FROM docker.io/library/alpine:3@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS pocketbase
 # renovate: datasource=github-releases depName=pocketbase/pocketbase extractVersion=^v(?<version>.+)$
 ARG PB_VERSION=0.40.6
 # No default: BuildKit sets it for each platform, and a default declared here would win over it. The binary is
@@ -23,7 +23,7 @@ RUN apk add --no-cache file unzip wget \
  && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase LICENSE.md \
  && { file pocketbase | grep -q "$machine" || { echo "pocketbase does not match this platform ($machine): check TARGETARCH" >&2; exit 1; }; }
 
-FROM docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM docker.io/library/alpine:3@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 RUN apk add --no-cache ca-certificates tzdata wget \
  && mkdir -p /data \
  && chown 99:100 /data
