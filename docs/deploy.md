@@ -177,7 +177,7 @@ server {
 }
 ```
 
-`proxy_buffering off` keeps the realtime connection open: the SSO popup reports back through it.
+`proxy_buffering off` keeps the realtime connection open: the backstage receives new replies through it.
 
 Do not put the whole site behind your SSO at the proxy: guests have no account. The site has its own
 optional access code for them.

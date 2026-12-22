@@ -142,6 +142,7 @@ export const admin: Record<keyof typeof fr, string | ((v: Vars) => string)> = {
   'login.submit': 'Log in',
   'login.none': 'No login method is set up on this server.',
   'login.notOrganizer': 'This account is not an organizer.',
+  'login.ssoFailed': 'The login did not go through. Try again.',
   'login.wrong': 'Wrong email or password.',
 
   'access.title': 'Guest access code',

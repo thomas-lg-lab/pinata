@@ -50,6 +50,14 @@ routerUse((e) => {
   if (path.indexOf('/api/') !== 0) {
     return e.next()
   }
+  // The organizers' login goes to the identity provider in the page itself. PocketBase's own handler would hand the
+  // code to a popup's realtime channel, then send the browser to its admin pages, which most installs close (a proxy
+  // rule, PARTY_DISABLE_ADMIN_UI): the provider's answer goes back to the login page instead, which swaps the code.
+  if (e.request.method === 'GET' && path === '/api/oauth2-redirect') {
+    const from = e.request.url.query()
+    const back = ['code', 'state', 'error'].filter((key) => from.get(key)).map((key) => `${key}=${encodeURIComponent(from.get(key))}`)
+    return e.redirect(302, `/?${back.join('&')}#/backstage`)
+  }
   const { mayCallApi } = require(`${__hooks}/lib/access.js`)
   if (!mayCallApi(e)) {
     const { message } = require(`${__hooks}/lib/texts.js`)
@@ -64,8 +72,7 @@ routerUse((e) => {
 onRealtimeSubscribeRequest((e) => {
   const { accessCookie, accessRecord, dropShutOutSubscriptions, hasAccess } = require(`${__hooks}/lib/access.js`)
   const { message } = require(`${__hooks}/lib/texts.js`)
-  const onlyOAuth = e.subscriptions.every((s) => s === '@oauth2')
-  if (!onlyOAuth && !hasAccess(e)) {
+  if (!hasAccess(e)) {
     throw new ForbiddenError(message(e.app, 'accessRequired', e))
   }
   e.client.set('partyAccess', accessCookie(e))

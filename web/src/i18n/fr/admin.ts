@@ -143,6 +143,7 @@ export const admin = {
   'login.submit': 'Se connecter',
   'login.none': 'Aucune méthode de connexion n’est configurée sur ce serveur.',
   'login.notOrganizer': 'Ce compte n’est pas organisateur.',
+  'login.ssoFailed': 'La connexion n’a pas abouti. Réessayez.',
   'login.wrong': 'Adresse e-mail ou mot de passe incorrect.',
 
   'access.title': 'Code d’accès des invités',

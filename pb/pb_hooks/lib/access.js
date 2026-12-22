@@ -73,13 +73,12 @@ function guestMayEnter(record, cookie) {
   return cookie !== '' && $security.equal(cookie, accessToken(record))
 }
 
-/** Takes a realtime client the gate no longer lets in off everything but the login popup's channel. */
+/** Takes a realtime client the gate no longer lets in off everything it subscribed to. */
 function dropShutOutSubscriptions(client, record) {
   if (isTrustedAuth(client.get('auth')) || guestMayEnter(record, client.get('partyAccess') || '')) {
     return
   }
-  const shut = Object.keys(client.subscriptions()).filter((s) => s !== '@oauth2')
-  // With no name, unsubscribe() drops every subscription, the login popup's too.
+  const shut = Object.keys(client.subscriptions())
   if (shut.length) {
     client.unsubscribe(...shut)
   }
@@ -90,15 +89,15 @@ function hasAccess(e) {
 }
 
 // Everything under /api/ is closed to guests until they enter the shared code, except what the
-// code screen and the organizers' login need. The realtime connection stays open because the
-// OIDC popup reports back through it; its subscriptions are checked in guard.pb.js.
+// code screen and the organizers' login need. The realtime connection stays open because a
+// browser's EventSource cannot send an organizer's token, which only comes with a subscription;
+// its subscriptions are checked in guard.pb.js.
 function mayCallApi(e) {
   const path = e.request.url.path
   dropRemovedOrganizer(e)
   for (const pattern of [
     /^\/api\/health$/,
     /^\/api\/party\/access$/,
-    /^\/api\/oauth2-redirect$/,
     /^\/api\/realtime$/,
     /^\/api\/collections\/(organizers|_superusers)\/(auth-|request-|confirm-)/,
   ]) {
