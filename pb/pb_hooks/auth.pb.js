@@ -7,6 +7,7 @@ onRecordAuthRequest((e) => {
   if (!e.record || !isAllowedOrganizer(e.record.email())) {
     throw new ForbiddenError(message(e.app, 'notOrganizer', e))
   }
+  require(`${__hooks}/lib/access.js`).grantOrganizerFiles(e)
   e.next()
 }, 'organizers')
 

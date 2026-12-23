@@ -3,6 +3,8 @@
 const { appUrl, isAllowedOrganizer } = require(`${__hooks}/lib/env.js`)
 
 const ACCESS_COOKIE = 'party_access'
+const ORGANIZER_FILES_COOKIE = 'party_organizer_files'
+const FILES_PATH = '/api/files/'
 
 function normalizeCode(code) {
   return String(code || '').toLowerCase().replace(/\s+/g, '')
@@ -108,6 +110,9 @@ function mayCallApi(e) {
   if (hasAccess(e)) {
     return true
   }
+  if (path.indexOf(FILES_PATH) === 0 && organizerFilesCookieValid(e)) {
+    return true
+  }
   // A file token goes where a header cannot: an <img>, or a backup the PocketBase admin downloads. PocketBase then
   // checks it is allowed to read that file; here it only has to be a real token.
   const fileToken = e.request.url.query().get('token')
@@ -118,6 +123,31 @@ function mayCallApi(e) {
     } catch (_) {}
   }
   return false
+}
+
+/**
+ * An <img> sends no Authorization header, so an organizer who never typed the guest code, or who looks at a site still
+ * closed to guests, would see every image refused. Their auth token, set as a cookie that only goes with file
+ * requests, lets those through the gate; PocketBase still asks for a file token on a protected file.
+ */
+function grantOrganizerFiles(e) {
+  e.setCookie(new Cookie({
+    name: ORGANIZER_FILES_COOKIE,
+    value: e.token,
+    path: FILES_PATH,
+    maxAge: e.record.collection().authToken.duration,
+    httpOnly: true,
+    secure: appUrl().indexOf('https://') === 0,
+    sameSite: 2,
+  }))
+}
+
+function organizerFilesCookieValid(e) {
+  try {
+    return isTrustedAuth(e.app.findAuthRecordByToken(e.request.cookie(ORGANIZER_FILES_COOKIE).value, 'auth'))
+  } catch (_) {
+    return false
+  }
 }
 
 function grantAccess(e, record) {
@@ -132,4 +162,4 @@ function grantAccess(e, record) {
   }))
 }
 
-module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, dropShutOutSubscriptions, hasAccess, mayCallApi, grantAccess }
+module.exports = { normalizeCode, accessRecord, codeRequired, isPublished, dropRemovedOrganizer, isTrustedAuth, isTrusted, accessCookie, guestMayEnter, dropShutOutSubscriptions, hasAccess, mayCallApi, grantAccess, grantOrganizerFiles }
