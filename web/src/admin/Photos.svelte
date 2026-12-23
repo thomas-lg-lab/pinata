@@ -86,13 +86,15 @@
     input.value = ''
     error = ''
     failed = []
-    uploading = files.length
+    // Read once: the era picked when the files were chosen, even if another one is picked while they upload.
+    const target = era
+    uploading += files.length
     for (const file of files) {
       try {
         const data = new FormData()
         data.append('image', await shrinkImage(file))
         data.append('status', 'approved')
-        data.append('era', era)
+        data.append('era', target)
         await pb.collection('photos').create(data)
       } catch (err) {
         failed.push(`${file.name}${a('common.colon')}${errorMessage(err)}`)
@@ -104,7 +106,16 @@
     await load()
   }
 
-  async function save(p: Photo, patch: Partial<Photo>): Promise<boolean> {
+  // PocketBase writes every field of a record on each update: two saves of one photo sent together (its year, then its
+  // caption) would each put back the other's old value. A photo's saves go one after the other.
+  const lastSave = new Map<string, Promise<boolean>>()
+  function save(p: Photo, patch: Partial<Photo>): Promise<boolean> {
+    const run = (lastSave.get(p.id) ?? Promise.resolve(true)).then(() => send(p, patch))
+    lastSave.set(p.id, run)
+    return run
+  }
+
+  async function send(p: Photo, patch: Partial<Photo>): Promise<boolean> {
     try {
       Object.assign(p, await pb.collection('photos').update<Photo>(p.id, patch))
       onpending?.(photos.filter((x) => x.status === 'pending').length)

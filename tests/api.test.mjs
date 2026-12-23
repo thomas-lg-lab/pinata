@@ -824,12 +824,28 @@ describe('access code', () => {
     assert.equal(res.status, 200, res.text)
   })
 
-  it('closes the gate to an organizer taken off the list', async () => {
-    const { token } = (await ssoLogin(organizerEmail)).json
+  it('lets an organizer’s browser load images without the code, and closes the gate once they leave the list', async () => {
+    const login = await ssoLogin(organizerEmail)
+    const { token } = login.json
     assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 200)
+    const setCookie = login.headers.getSetCookie().find((line) => line.startsWith('party_organizer_files=')) ?? ''
+    assert.match(setCookie, /HttpOnly/i)
+    assert.match(setCookie, /Path=\/api\/files\//i)
+    const cookie = setCookie.split(';')[0]
+    const photo = (await api('GET', `/api/collections/photos/records/${await approvedPhoto()}`, { token: adminToken })).json
+    const image = () => api('GET', `/api/files/${photo.collectionId}/${photo.id}/${photo.image}?thumb=480x0`, { cookie })
+    assert.equal((await image()).status, 200, 'an image')
+    assert.equal((await api('GET', '/api/collections/photos/records', { cookie })).status, 403, 'the rest of the API')
+    const form = new FormData()
+    form.append('image', new Blob([png], { type: 'image/png' }), 'waiting.png')
+    form.append('status', 'pending')
+    const pending = (await api('POST', '/api/collections/photos/records', { form, token: adminToken })).json
+    assert.equal((await api('GET', `/api/files/${pending.collectionId}/${pending.id}/${pending.image}`, { cookie })).status, 404, 'a photo awaiting review, without a file token')
+    assert.equal((await api('GET', `/api/files/${photo.collectionId}/${photo.id}/${photo.image}`, { cookie: `party_organizer_files=${adminToken}x` })).status, 403, 'a forged cookie')
     writeFileSync(emailsFile, 'someone-else@example.test\n')
     try {
       assert.equal((await api('GET', '/api/collections/photos/records', { token })).status, 403)
+      assert.equal((await image()).status, 403, 'an image')
     } finally {
       writeFileSync(emailsFile, `${organizerEmail}\n`)
     }

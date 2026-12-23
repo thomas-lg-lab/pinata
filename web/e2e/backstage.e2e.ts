@@ -515,6 +515,64 @@ test.describe('the photos tab', () => {
     }
   })
 
+  test('files each upload under the era picked for it, while another is picked and sent', async ({ page, party }) => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let first = true
+    await page.route('**/api/collections/photos/records', async (route) => {
+      if (route.request().method() !== 'POST' || !first) return route.continue()
+      first = false
+      await held
+      await route.continue()
+    })
+    await page.goto('/#/backstage/photos')
+    const upload = page.locator('section', { has: page.getByText('Choose photos') })
+    const status = upload.getByRole('status')
+    const names = ['earlyone', 'earlytwo', 'teenone']
+    const ours = (p: Record<string, unknown>) => names.find((n) => String(p.image).startsWith(n + '_'))
+    try {
+      await upload.getByRole('combobox', { name: 'Era' }).selectOption('early')
+      await upload.locator('input[type=file]').setInputFiles([{ ...PHOTO, name: 'earlyone.png' }, { ...PHOTO, name: 'earlytwo.png' }])
+      await expect(status).toHaveText('Uploading 2 photos…')
+      await upload.getByRole('combobox', { name: 'Era' }).selectOption('teen')
+      await upload.locator('input[type=file]').setInputFiles([{ ...PHOTO, name: 'teenone.png' }])
+      await expect(status).toHaveText('Uploading 3 photos…')
+      release()
+      await expect(status).toHaveText('')
+      await expect.poll(async () => (await party.list('photos')).filter(ours).map((p) => `${ours(p)} ${String(p.era)}`).sort()).toEqual(['earlyone early', 'earlytwo early', 'teenone teen'])
+    } finally {
+      release()
+      const { token } = JSON.parse(party.backstage.origins[0].localStorage[0].value) as { token: string }
+      for (const p of await party.list('photos')) {
+        if (ours(p)) await page.request.delete(`/api/collections/photos/records/${String(p.id)}`, { headers: { Authorization: token } })
+      }
+    }
+  })
+
+  test('keeps both fields of a photo changed one right after the other', async ({ page, party }) => {
+    await party.addPhoto({ caption: 'Racing', status: 'approved', year: '' })
+    let inFlight = 0
+    let most = 0
+    await page.route('**/api/collections/photos/records/*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue()
+      most = Math.max(most, ++inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      await route.continue()
+      inFlight--
+    })
+    try {
+      await page.goto('/#/backstage/photos')
+      const card = photo(page, 'Racing')
+      await card.getByRole('textbox', { name: 'Year' }).fill('1998')
+      await card.getByRole('textbox', { name: 'Caption' }).fill('Raced')
+      await card.getByRole('textbox', { name: 'Year' }).focus()
+      await expect.poll(async () => (await party.list('photos')).find((p) => p.year === '1998')?.caption).toBe('Raced')
+      expect(most).toBe(1)
+    } finally {
+      await remove(page, party, ['Racing', 'Raced'])
+    }
+  })
+
   test('stops a reorder at the first refusal instead of sending the rest', async ({ page, party }) => {
     const captions = ['First', 'Second', 'Third']
     for (const caption of captions) await party.addPhoto({ caption, status: 'approved', era: '' })

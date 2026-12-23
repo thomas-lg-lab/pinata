@@ -15,7 +15,11 @@ Do not open a public issue. You should get an answer within a week.
   log says when.
 - **Replies** can only be read or changed with their random 32-character link.
 - **Organizers** log in through OIDC, restricted to `ORGANIZER_EMAILS`, or with a password when
-  `PARTY_PASSWORD_LOGIN=1`. No one can sign up.
+  `PARTY_PASSWORD_LOGIN=1`. No one can sign up. Their login also sets an `HttpOnly` cookie holding
+  their session token, sent only with image requests, so their browser loads images while the site
+  is closed or without the code. It opens nothing else (a photo awaiting review still needs a file
+  token), stops working when they leave the list, and otherwise lasts as long as the session would,
+  logging out included.
 - **Guest uploads** (photos, scores) are checked by collection rules: photos wait for review, scores
   are capped. The server strips image metadata, location included, from every upload, not only the ones
   re-encoded by the browser.
