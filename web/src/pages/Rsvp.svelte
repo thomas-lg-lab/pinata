@@ -3,7 +3,7 @@
   import { pb } from '../lib/pb'
   import { errorMessage } from '../lib/errors'
   import { go, href } from '../lib/router.svelte'
-  import { PREVIEW_TOKEN, saveToken, clearToken, savedToken } from '../lib/myrsvp'
+  import { isPreviewToken, saveToken, clearToken, savedToken } from '../lib/myrsvp'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import type { Presence, Rsvp, SiteConfig } from '../lib/types'
   import { g, guestLang } from '../i18n/index.svelte'
@@ -34,7 +34,7 @@
   const earlier = $derived(!token && savedToken())
 
   $effect(() => {
-    if (!token || token === PREVIEW_TOKEN) return
+    if (!token || isPreviewToken(token)) return
     loading = true
     pb.send<Rsvp>('/api/party/rsvp/mine', { method: 'GET', headers: { 'X-Reply-Token': token } })
       .then((data) => {

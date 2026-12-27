@@ -4,10 +4,11 @@
   import Face from '../components/Face.svelte'
   import { href } from '../lib/router.svelte'
   import { pb } from '../lib/pb'
-  import { PREVIEW_TOKEN } from '../lib/myrsvp'
+  import { isPreviewToken, PREVIEW_NO_TOKEN } from '../lib/myrsvp'
   import { config } from '../lib/site.svelte'
   import { playableGames } from '../lib/layout'
   import { g } from '../i18n/index.svelte'
+  import type { Presence, Rsvp } from '../lib/types'
 
   let { token }: { token: string } = $props()
 
@@ -16,14 +17,22 @@
   let copyError = $state('')
   let linkBox = $state<HTMLElement>()
   let firstName = $state('')
+  let presence = $state<Presence>()
 
+  const festive = $derived(presence !== undefined && presence !== 'no')
   const c = $derived(config())
   const games = $derived(c?.games)
   $effect(() => {
-    if (token === PREVIEW_TOKEN) return
-    pb.send<{ firstName: string }>('/api/party/rsvp/mine', { headers: { 'X-Reply-Token': token } })
-      .then((r) => (firstName = r.firstName))
-      .catch(() => {})
+    if (isPreviewToken(token)) {
+      presence = token === PREVIEW_NO_TOKEN ? 'no' : 'yes'
+      return
+    }
+    pb.send<Rsvp>('/api/party/rsvp/mine', { headers: { 'X-Reply-Token': token } })
+      .then((r) => {
+        firstName = r.firstName
+        presence = r.presence
+      })
+      .catch(() => (presence = 'yes'))
   })
 
   async function copy() {
@@ -48,18 +57,20 @@
 </script>
 
 <main class="screen">
-  <div class="confetti" aria-hidden="true">
-    {#each confetti as p}
-      <span style:left="{p.left}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--rot="{p.rot}deg"></span>
-    {/each}
-  </div>
+  {#if festive}
+    <div class="confetti" aria-hidden="true">
+      {#each confetti as p}
+        <span style:left="{p.left}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--rot="{p.rot}deg"></span>
+      {/each}
+    </div>
+  {/if}
   <div class="inner">
     <div class="face">
       <Face size={200} kind="wink" label={t('thanks.winkAlt')} />
-      <span class="yes">{t('thanks.sticker')}</span>
+      {#if festive}<span class="yes">{t('thanks.sticker')}</span>{/if}
     </div>
     <h1>{g('thanks.title', { name: firstName })}</h1>
-    <p class="lead">{t('thanks.lead')}</p>
+    <p class="lead" class:pending={!presence}>{t(presence === 'no' ? 'thanks.leadNo' : 'thanks.lead')}</p>
     <div class="card left">
       <strong>{g('thanks.keepTitle')}</strong>
       <span>{g('thanks.keepText')}{#if c?.rsvp.contact}{' '}{g('thanks.keepMail')}{/if}</span>
@@ -86,6 +97,7 @@
   .yes { position: absolute; right: -18px; top: 8px; background: var(--sun); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-family: var(--display); transform: rotate(10deg); }
   h1 { font-size: 44px; }
   .lead { font-size: 17px; }
+  .pending { visibility: hidden; }
   .left { text-align: left; width: 100%; }
   .link { display: block; background: var(--ground); border-radius: 8px; padding: 8px; }
   code { font-size: 12px; word-break: break-all; }

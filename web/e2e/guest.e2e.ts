@@ -73,6 +73,22 @@ test.describe('the confetti', () => {
   })
 })
 
+test('confirms without celebrating to a guest who cannot come', async ({ page, party }) => {
+  const token = await party.addReply({ firstName: 'Max', presence: 'no' })
+  await page.goto(`/#/thanks/${token}`)
+  await expect(page.getByRole('heading', { name: 'Got it, Max!' })).toBeVisible()
+  await expect(page.getByText('Mia knows. She will miss you')).toBeVisible()
+  await expect(page.getByText('Yesss')).toHaveCount(0)
+  await expect(page.locator('.confetti')).toHaveCount(0)
+
+  await page.goto('/#/thanks/preview-no')
+  await expect(page.getByText('Mia knows. She will miss you')).toBeVisible()
+
+  const coming = await party.addReply({ firstName: 'Ida', presence: 'maybe' })
+  await page.goto(`/#/thanks/${coming}`)
+  await expect(page.getByText('Yesss')).toBeVisible()
+})
+
 test('opens the reply form from the link of the confirmation organizers preview', async ({ page }) => {
   await page.goto('/#/thanks/preview')
   await page.locator('code').click()

@@ -1,4 +1,4 @@
-import { PREVIEW_TOKEN } from './myrsvp'
+import { PREVIEW_NO_TOKEN, PREVIEW_TOKEN } from './myrsvp'
 import { t, TEXT_KEYS } from './texts'
 import { config } from './site.svelte'
 import { a, g, type GuestKey, type TextKey } from '../i18n/index.svelte'
@@ -14,6 +14,7 @@ export function placeOf(key: TextKey): Place {
   const [scope, id, part] = key.split('.')
   if (scope === 'home') return { path: '' }
   if (scope === 'rsvp') return { path: 'reply' }
+  if (key === 'thanks.leadNo') return { path: `thanks/${PREVIEW_NO_TOKEN}` }
   if (scope === 'thanks') return { path: `thanks/${PREVIEW_TOKEN}` }
   if (scope === 'gallery') return { path: 'gallery' }
   if (scope === 'games') return { path: 'games' }
