@@ -73,6 +73,10 @@
     presenceError = form.presence ? '' : g('rsvp.needPresence')
     if (firstNameError) return firstNameInput?.focus()
     if (presenceError) return presenceFieldset?.querySelector('input')?.focus()
+    if (token && isPreviewToken(token)) {
+      baseline = JSON.stringify(form)
+      return go(`thanks/${token}`)
+    }
     saving = true
     try {
       if (token) {
