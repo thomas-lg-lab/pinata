@@ -191,6 +191,18 @@
       <p class="opt-off muted">{a('rsvpForm.maybeOff')}</p>
     {/if}
   </div>
+  <div class="opt" class:off={!draft.rsvp.contact}>
+    <label class="opt-head">
+      <span class="opt-name">{a('rsvpForm.contact')}</span>
+      <span class="state">{draft.rsvp.contact ? a('contents.gameOn') : a('contents.gameOff')}</span>
+      <input class="switch" type="checkbox" role="switch" bind:checked={draft.rsvp.contact} />
+    </label>
+    {#if draft.rsvp.contact}
+      <p class="opt-body muted">{a('rsvpForm.contactOn')}</p>
+    {:else}
+      <p class="opt-off muted">{a('rsvpForm.contactOff')}</p>
+    {/if}
+  </div>
   <h3>{a('form.title')}</h3>
   <FormEditor bind:items={draft.rsvp.form!} {others} {problems} />
 </section>

@@ -3,7 +3,7 @@
   import { pb } from '../lib/pb'
   import { errorMessage } from '../lib/errors'
   import { go, href } from '../lib/router.svelte'
-  import { saveToken, clearToken, savedToken } from '../lib/myrsvp'
+  import { isPreviewToken, saveToken, clearToken, savedToken } from '../lib/myrsvp'
   import { guardUnsaved } from '../lib/unsaved.svelte'
   import type { Presence, Rsvp, SiteConfig } from '../lib/types'
   import { g, guestLang } from '../i18n/index.svelte'
@@ -34,7 +34,7 @@
   const earlier = $derived(!token && savedToken())
 
   $effect(() => {
-    if (!token) return
+    if (!token || isPreviewToken(token)) return
     loading = true
     pb.send<Rsvp>('/api/party/rsvp/mine', { method: 'GET', headers: { 'X-Reply-Token': token } })
       .then((data) => {
@@ -73,6 +73,10 @@
     presenceError = form.presence ? '' : g('rsvp.needPresence')
     if (firstNameError) return firstNameInput?.focus()
     if (presenceError) return presenceFieldset?.querySelector('input')?.focus()
+    if (token && isPreviewToken(token)) {
+      baseline = JSON.stringify(form)
+      return go(`thanks/${token}`)
+    }
     saving = true
     try {
       if (token) {
@@ -127,9 +131,11 @@
         </div>
         <label class="field">{g('rsvp.lastName')}<input type="text" autocomplete="family-name" maxlength="60" bind:value={form.lastName} /></label>
       </div>
-      <label class="field">{g('rsvp.contact')} <span class="hint">{g('rsvp.contactHint')}</span>
-        <input type="text" inputmode="email" autocomplete="email" maxlength="120" bind:value={form.contact} />
-      </label>
+      {#if c.rsvp.contact}
+        <label class="field">{g('rsvp.contact')} <span class="hint">{g('rsvp.contactHint')}</span>
+          <input type="text" inputmode="email" autocomplete="email" maxlength="120" bind:value={form.contact} />
+        </label>
+      {/if}
       <div class="honeypot" aria-hidden="true">
         <label>{g('rsvp.website')}<input type="text" tabindex="-1" autocomplete="off" bind:value={website} /></label>
       </div>

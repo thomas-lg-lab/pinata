@@ -123,7 +123,7 @@ export interface SiteConfig {
   jokes: { headRain: boolean; warning: boolean }
   messagesRevealDate: string
   /** `removedQuestions` keeps the questions taken off the form while replies still answer them. */
-  rsvp: { maybe: boolean; maybeDeadline: string; form: FormItem[] | null; removedQuestions?: FormQuestion[] }
+  rsvp: { maybe: boolean; contact: boolean; maybeDeadline: string; form: FormItem[] | null; removedQuestions?: FormQuestion[] }
   /** Whole guest pages. Games has no switch of its own: its tab shows while a game is on. */
   pages: { gallery: boolean; photoUpload: boolean }
 }

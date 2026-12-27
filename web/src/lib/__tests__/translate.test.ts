@@ -11,7 +11,7 @@ function party(extra: Partial<SiteConfig> = {}): SiteConfig {
     eventDate: '', timeZone: '', dateLabel: '', startLabel: '', endLabel: '', venueName: '', address: '', city: '', mapsUrl: '', wazeUrl: '',
     dressCode: '', dressCodeText: '', rsvpDeadline: '', signature: '',
     program: [], contacts: [], infoItems: [], quotes: [], quiz: [], eras: null,
-    rsvp: { maybe: true, maybeDeadline: '', form: null },
+    rsvp: { maybe: true, contact: true, maybeDeadline: '', form: null },
     ...extra,
   } as SiteConfig
 }
@@ -40,7 +40,7 @@ describe('localizeConfig', () => {
       tr: { en: { quotes: ['Ouch', ''] } },
       quiz: [{ q: 'Couleur ?', answers: ['Rouge', 'Bleu'], correct: 1, tr: { en: { q: 'Colour?', answers: ['', 'Blue'] } } }],
       eras: [{ id: 'teen', title: 'Ado', years: '', tr: { en: { title: 'Teen' } } }],
-      rsvp: { maybe: true, maybeDeadline: '1er mai', form: [question] },
+      rsvp: { maybe: true, contact: true, maybeDeadline: '1er mai', form: [question] },
     })
     const en = localizeConfig(c, 'en')
     expect(en.program.map((p) => `${p.time} ${p.label}`)).toEqual(['8 pm Drinks', '22 h Gâteau'])
@@ -83,7 +83,7 @@ describe('swapDefaultLang', () => {
       dressCode: 'Paillettes', venueName: 'Chez Mia', quotes: ['Aïe', 'Pas la tête'],
       tr: { en: { dressCode: 'Glitter', quotes: ['Ouch', ''] } },
       program: [{ time: '20 h', label: 'Apéro', tr: { en: { label: 'Drinks' } } }],
-      rsvp: { maybe: true, maybeDeadline: '', form: [question] },
+      rsvp: { maybe: true, contact: true, maybeDeadline: '', form: [question] },
     })
     const swapped = { ...c, ...swapDefaultLang(c, 'en'), lang: 'en' as const }
     expect(swapped.dressCode).toBe('Glitter')
@@ -110,7 +110,7 @@ describe('untranslated', () => {
       dressCode: 'Paillettes', venueName: 'Chez Mia',
       tr: { en: { dressCode: 'Glitter' } },
       program: [{ time: '20 h', label: 'Apéro', tr: { en: { time: '8 pm' } } }],
-      rsvp: { maybe: true, maybeDeadline: '', form: [question] },
+      rsvp: { maybe: true, contact: true, maybeDeadline: '', form: [question] },
     })
     expect(untranslated(c, 'en')).toBe(3)
   })

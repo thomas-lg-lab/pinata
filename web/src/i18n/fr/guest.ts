@@ -121,7 +121,8 @@ export const guest = {
 
   'thanks.title': (v: Vars) => `C’est noté${v.name ? `, ${v.name}` : ''} !`,
   'thanks.keepTitle': 'Pour changer ta réponse plus tard',
-  'thanks.keepText': 'Garde ce lien précieusement : il ne marche que pour toi. Si tu as laissé ton e-mail, il t’a peut-être aussi été envoyé.',
+  'thanks.keepText': 'Garde ce lien précieusement : il ne marche que pour toi.',
+  'thanks.keepMail': 'Si tu as laissé ton e-mail, il t’a peut-être aussi été envoyé.',
   'thanks.copied': 'Lien copié',
   'thanks.copy': 'Copier mon lien',
   'thanks.copyFailed': 'Ton navigateur a refusé de copier le lien : il est sélectionné au-dessus, copie-le à la main.',

@@ -51,7 +51,7 @@ function normalize(record: SiteRecord): SiteRecord {
     jokes: { headRain: true, warning: true, ...c.jokes },
     ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, typeof c[k] === 'string' ? c[k] : ''])),
     games: { bonk: true, catch: true, memory: true, quiz: true, dressUp: true, ...c.games },
-    rsvp: { maybe: true, maybeDeadline: '', form: null, ...c.rsvp },
+    rsvp: { maybe: true, contact: true, maybeDeadline: '', form: null, ...c.rsvp },
     pages: { gallery: true, photoUpload: true, ...c.pages },
   } as SiteConfig
   return record

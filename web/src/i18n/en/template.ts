@@ -24,6 +24,7 @@ export const texts: Record<keyof typeof frTexts, string> = {
   'thanks.sticker': 'Yesss',
   'thanks.winkAlt': '{name} winks',
   'thanks.lead': '{name} knows. {They} {is} pretending not to be moved, but {they} {is}.',
+  'thanks.leadNo': '{name} knows. {They} will miss you, and won’t even pretend otherwise.',
   'thanks.cta': 'Meanwhile, bonk {their} head',
 
   'gallery.title': '{name}, {born} → {year}',
@@ -96,6 +97,7 @@ export const labels: Record<TextKey, { group: string; label: string }> = {
   'thanks.sticker': { group: 'Confirmation', label: 'Sticker on the head' },
   'thanks.winkAlt': { group: 'Confirmation', label: 'Wink description (screen readers)' },
   'thanks.lead': { group: 'Confirmation', label: 'Text under the title' },
+  'thanks.leadNo': { group: 'Confirmation', label: 'Text under the title, for who can’t come' },
   'thanks.cta': { group: 'Confirmation', label: 'Button to the game' },
   'gallery.title': { group: 'Gallery', label: 'Title' },
   'gallery.lead': { group: 'Gallery', label: 'Subtitle' },

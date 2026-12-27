@@ -67,6 +67,37 @@ test.describe('as an organizer', () => {
     await guest.close()
   })
 
+  test('stops asking guests for an email or phone, then asks again', async ({ page, party, browser }) => {
+    const guest = await browser.newContext({ baseURL: party.url, storageState: party.guest, locale: 'en-US' })
+    const reply = await guest.newPage()
+    const token = await party.addReply({ firstName: 'Nour', presence: 'yes', contact: 'nour@example.test' })
+    await page.goto('/#/backstage/party')
+    const ask = page.getByRole('switch', { name: 'Ask for an email or phone' })
+    const save = async () => {
+      await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+      await expect(page.getByText('Saved. The site is up to date.')).toBeVisible()
+    }
+    await ask.uncheck()
+    await save()
+
+    await reply.goto(`/#/reply/${token}`)
+    await expect(reply.getByLabel(/^First name/)).toHaveValue('Nour')
+    await expect(reply.getByLabel(/^Email or phone/)).toHaveCount(0)
+    await reply.getByRole('button', { name: 'Save' }).click()
+    await expect(reply.getByRole('heading', { name: 'Got it, Nour!' })).toBeVisible()
+    await expect(reply.getByText('Keep this link safe')).not.toContainText('inbox')
+    expect((await party.list('rsvps')).find((r) => r.firstName === 'Nour')).toMatchObject({ contact: 'nour@example.test' })
+
+    await page.reload()
+    await expect(ask).not.toBeChecked()
+    await ask.check()
+    await save()
+    await reply.goto('/#/reply')
+    await reply.reload()
+    await expect(reply.getByLabel(/^Email or phone/)).toBeVisible()
+    await guest.close()
+  })
+
   test('sets the party in another time zone than the device\'s', async ({ page, party }) => {
     await page.goto('/#/backstage/party')
     await page.getByLabel('Exact date and time').fill('2030-06-01T19:00')

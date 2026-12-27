@@ -120,7 +120,8 @@ export const guest: Record<keyof typeof fr, string | ((v: Record<string, string 
 
   'thanks.title': (v) => `Got it${v.name ? `, ${v.name}` : ''}!`,
   'thanks.keepTitle': 'To change your reply later',
-  'thanks.keepText': 'Keep this link safe: it only works for you. If you left your email, it may also be in your inbox.',
+  'thanks.keepText': 'Keep this link safe: it only works for you.',
+  'thanks.keepMail': 'If you left your email, it may also be in your inbox.',
   'thanks.copied': 'Link copied',
   'thanks.copy': 'Copy my link',
   'thanks.copyFailed': 'Your browser refused to copy the link: it is selected above, copy it by hand.',
