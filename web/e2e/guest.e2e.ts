@@ -45,10 +45,7 @@ test('replies, then changes the reply with its link', async ({ page, party }) =>
   await page.getByLabel('Dietary needs or allergies').fill('No nuts')
   await page.getByRole('button', { name: 'Send my reply' }).click()
   await expect(page.getByRole('heading', { name: 'Got it, Zoé!' })).toBeVisible()
-  const link = await page.locator('code').innerText()
-
-  await page.goto('/')
-  await page.goto(link)
+  await page.locator('code').click()
   await expect(page.getByLabel(/^First name/)).toHaveValue('Zoé')
   await expect(page.getByLabel('Dietary needs or allergies')).toHaveValue('No nuts')
   await page.getByText('I’ll regret it for the rest of my life').click()
@@ -58,6 +55,28 @@ test('replies, then changes the reply with its link', async ({ page, party }) =>
   const replies = (await party.list('rsvps')).filter((r) => r.firstName === 'Zoé')
   expect(replies).toHaveLength(1)
   expect(replies[0]).toMatchObject({ presence: 'no' })
+})
+
+test.describe('the confetti', () => {
+  test.use({ viewport: { width: 390, height: 600 }, contextOptions: { reducedMotion: 'no-preference' } })
+
+  test('falls out of a page taller than the screen instead of stopping across it', async ({ page, party }) => {
+    const token = await party.addReply({ firstName: 'Lola', presence: 'yes' })
+    await page.goto(`/#/thanks/${token}`)
+    await expect(page.getByRole('heading', { name: 'Got it, Lola!' })).toBeVisible()
+    await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((animation) => animation.finished))
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    })
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+    await expect(page.locator('.confetti span').first()).not.toBeInViewport()
+  })
+})
+
+test('opens the reply form from the link of the confirmation organizers preview', async ({ page }) => {
+  await page.goto('/#/thanks/preview')
+  await page.locator('code').click()
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible()
 })
 
 test('points back to the reply already sent, and keeps it when another guest\'s link is opened', async ({ page, party }) => {

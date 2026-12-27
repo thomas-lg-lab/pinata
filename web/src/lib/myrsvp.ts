@@ -1,5 +1,8 @@
 const KEY = 'party.rsvp'
 
+/** Stands for a reply on the confirmation organizers preview, which has none behind it. */
+export const PREVIEW_TOKEN = 'preview'
+
 export function savedToken(): string | null {
   try {
     return localStorage.getItem(KEY)

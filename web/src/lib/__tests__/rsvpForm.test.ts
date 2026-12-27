@@ -168,14 +168,14 @@ describe('removedQuestions', () => {
   const brunch: FormQuestion = { kind: 'question', id: 'brunch', type: 'yesno', label: 'Brunch', options: [], comingOnly: false }
 
   it('keeps the questions taken off the form, now and before, until one comes back', () => {
-    const saved = { rsvp: { maybe: true, maybeDeadline: '', form: [menu], removedQuestions: [brunch] } }
+    const saved = { rsvp: { maybe: true, contact: true, maybeDeadline: '', form: [menu], removedQuestions: [brunch] } }
     expect(removedQuestions([], saved).map((q) => q.id)).toEqual(['brunch', 'menu'])
     expect(removedQuestions([menu], saved).map((q) => q.id)).toEqual(['brunch'])
     expect(removedQuestions([menu, brunch], saved)).toEqual([])
   })
 
   it('forgets a question no reply answered', () => {
-    const saved = { rsvp: { maybe: true, maybeDeadline: '', form: [menu, brunch] } }
+    const saved = { rsvp: { maybe: true, contact: true, maybeDeadline: '', form: [menu, brunch] } }
     expect(removedQuestions([], saved, [{ answers: { menu: 'b' } }, {}]).map((q) => q.id)).toEqual(['menu'])
   })
 })

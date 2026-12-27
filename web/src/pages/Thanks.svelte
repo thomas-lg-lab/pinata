@@ -4,6 +4,7 @@
   import Face from '../components/Face.svelte'
   import { href } from '../lib/router.svelte'
   import { pb } from '../lib/pb'
+  import { PREVIEW_TOKEN } from '../lib/myrsvp'
   import { config } from '../lib/site.svelte'
   import { playableGames } from '../lib/layout'
   import { g } from '../i18n/index.svelte'
@@ -19,7 +20,7 @@
   const c = $derived(config())
   const games = $derived(c?.games)
   $effect(() => {
-    if (token === 'preview') return
+    if (token === PREVIEW_TOKEN) return
     pb.send<{ firstName: string }>('/api/party/rsvp/mine', { headers: { 'X-Reply-Token': token } })
       .then((r) => (firstName = r.firstName))
       .catch(() => {})
@@ -61,8 +62,8 @@
     <p class="lead">{t('thanks.lead')}</p>
     <div class="card left">
       <strong>{g('thanks.keepTitle')}</strong>
-      <span>{g('thanks.keepText')}</span>
-      <code bind:this={linkBox}>{link}</code>
+      <span>{g('thanks.keepText')}{#if c?.rsvp.contact}{' '}{g('thanks.keepMail')}{/if}</span>
+      <a class="link" href={link} bind:this={linkBox}><code>{link}</code></a>
       <button class="btn small sun" type="button" onclick={copy}>{copied ? g('thanks.copied') : g('thanks.copy')}</button>
       <p role="status" class="error" class:sr-only={!copyError}>{copyError || (copied ? g('thanks.copied') : '')}</p>
     </div>
@@ -86,12 +87,14 @@
   h1 { font-size: 44px; }
   .lead { font-size: 17px; }
   .left { text-align: left; width: 100%; }
-  code { font-size: 12px; word-break: break-all; background: var(--ground); border-radius: 8px; padding: 8px; }
+  .link { display: block; background: var(--ground); border-radius: 8px; padding: 8px; }
+  code { font-size: 12px; word-break: break-all; }
   .actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
   .sunny { background: var(--sun); font-size: 20px; }
   .home { font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: center; }
   /* The plum of the global link hover is too dark on the pink screen. */
   .home:hover { color: var(--ink); text-decoration-thickness: 3px; }
+  .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   .confetti span { position: absolute; top: -20px; width: 12px; height: 6px; border-radius: 2px; animation: drop 2.6s ease-in forwards; transform: rotate(var(--rot)); }
   @keyframes drop { to { transform: translateY(105vh) rotate(calc(var(--rot) + 400deg)); } }
 </style>
