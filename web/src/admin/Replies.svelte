@@ -238,12 +238,12 @@
         <tr>
           <th scope="row">{r.firstName} {r.lastName}{#if r.contact}<small>{r.contact}</small>{/if}{#if twins.has(r.id)}<small class="twin">{a('replies.twin')}</small>{/if}</th>
           <td data-label={a('replies.colReply')}><span class="tag {r.presence}">{LABEL[r.presence]}</span></td>
-          {#if showLang}<td data-label={a('replies.lang')} class:none={!r.lang}>{r.lang?.toUpperCase() ?? ''}</td>{/if}
-          {#if showGuests}<td data-label={a('replies.colGuests')} class:none={!r.guests && !r.guestNames}>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
-          {#if showDiet}<td data-label={a('replies.colDiet')} class:none={!r.diet}>{r.diet}</td>{/if}
-          {#if showLodging || showCarpool}<td data-label={a('replies.colLogistics')} class:none={!logistics(r)}>{logistics(r)}</td>{/if}
-          {#if showSong}<td data-label={a('replies.colSong')} class:none={!songLine(r)}>{songLine(r)}</td>{/if}
-          {#each questions as q (q.id)}<td data-label={q.label} class:none={!answer(q, r)}>{answer(q, r)}</td>{/each}
+          {#if showLang}<td data-label={a('replies.lang')} class={{ none: !r.lang }}>{r.lang?.toUpperCase() ?? ''}</td>{/if}
+          {#if showGuests}<td data-label={a('replies.colGuests')} class={{ none: !r.guests && !r.guestNames }}>{r.guests}{#if r.guestNames}<small>{r.guestNames}</small>{/if}</td>{/if}
+          {#if showDiet}<td data-label={a('replies.colDiet')} class={{ none: !r.diet }}>{r.diet}</td>{/if}
+          {#if showLodging || showCarpool}<td data-label={a('replies.colLogistics')} class={{ none: !logistics(r) }}>{logistics(r)}</td>{/if}
+          {#if showSong}<td data-label={a('replies.colSong')} class={{ none: !songLine(r) }}>{songLine(r)}</td>{/if}
+          {#each questions as q (q.id)}<td data-label={q.label} class={{ none: !answer(q, r) }}>{answer(q, r)}</td>{/each}
           <td class="row-actions"><button class="del" type="button" onclick={() => remove(r)} aria-label={a('replies.deleteLabel', { name: r.firstName })}>{a('common.delete')}</button></td>
         </tr>
       {:else}

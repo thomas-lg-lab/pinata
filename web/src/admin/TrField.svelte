@@ -41,7 +41,7 @@
   }
 </script>
 
-<span class="tr" class:multi={multiline || lines}>
+<span class={['tr', { multi: multiline || lines }]}>
   <span class="badge" lang={lang} title={LOCALES[lang].label} aria-hidden="true">{lang.toUpperCase()}</span>
   {#if multiline || lines}
     <textarea rows={lines ? 4 : 2} {maxlength} lang={lang} aria-label="{label} ({LOCALES[lang].label})" placeholder={main} {value} oninput={(e) => set(e.currentTarget.value)}></textarea>

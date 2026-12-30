@@ -91,7 +91,7 @@
   <p class="how" id="catch-how">{g('catch.pointerOnly')}</p>
   <!-- A key press would count a catch wherever the head is: pointer only, so hidden from screen readers rather than a control that does nothing. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="arena" class:miss={missed} bind:this={arena} onpointerdown={miss} aria-hidden="true">
+  <div class={['arena', { miss: missed }]} bind:this={arena} onpointerdown={miss} aria-hidden="true">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="ball" style:transform="translate({x}px, {y}px)" onpointerdown={hit}>
       <Face size={SIZE} label="" />

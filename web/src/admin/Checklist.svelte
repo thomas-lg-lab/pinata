@@ -95,7 +95,7 @@
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if checks}
-  <section class="card summary" class:good={todo.length === 0}>
+  <section class={['card summary', { good: todo.length === 0 }]}>
     <p class="verdict">{todo.length === 0 ? a('ready.allGood') : a('ready.blocking', { n: todo.length })}</p>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax={total} aria-valuenow={done.length} aria-label={a('ready.progress', { done: done.length, total })}>
       <span style="width: {total ? (done.length / total) * 100 : 0}%"></span>
@@ -130,7 +130,7 @@
     <textarea rows="4" bind:value={message} lang={messageLang} aria-label={a('ready.shareTitle')}></textarea>
     <div class="acts">
       <button class="btn sun" type="button" onclick={copy}>{a('ready.copy')}</button>
-      <span role="status" class:sr-only={!copied}>{#if copied}<strong>{a('ready.copied')}</strong>{/if}</span>
+      <span role="status" class={{ 'sr-only': !copied }}>{#if copied}<strong>{a('ready.copied')}</strong>{/if}</span>
     </div>
   </section>
 {/if}

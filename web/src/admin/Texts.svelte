@@ -107,7 +107,7 @@
       {#each items as key (key)}
         {@const place = placeOf(key)}
         {@const unsaved = (texts[key].trim()) !== customText(key, lang).trim()}
-        <div class="text" class:active={active === key}>
+        <div class={['text', { active: active === key }]}>
           <label class="field">{labels[key].label}
             <textarea rows="2" placeholder={defaultText(key, lang)} bind:value={texts[key]} onfocus={() => show(key)}></textarea>
           </label>
