@@ -159,7 +159,7 @@
       {#if era.items.length === 0}<p class="muted">{t('gallery.emptyEra')}</p>{/if}
       <div class="grid">
         {#each era.items as p, i}
-          <figure class:wide={i === 0 && era.items.length % 2 === 1}>
+          <figure class={{ wide: i === 0 && era.items.length % 2 === 1 }}>
             <button type="button" class="thumb" onclick={() => openPhoto(p)} aria-label={g('gallery.enlarge', { label: p.caption || fill(g('gallery.photoOf')) })}>
               <img src={fileUrl(p, p.image, '480x0')} alt={p.caption || fill(g('common.personName'))} loading="lazy" />
             </button>
@@ -174,12 +174,12 @@
   <section class="card night">
     <h2>{g('gallery.submitTitle')}</h2>
     <p>{t('gallery.submitText')}</p>
-    <p role="status" class:sr-only={!sentCount || showForm}>{#if sentCount && !showForm}<strong>{g('gallery.receivedN', { n: sentCount })}</strong> {sentCount > 1 ? g('gallery.receivedTextMany') : g('gallery.receivedText')}{/if}</p>
+    <p role="status" class={{ 'sr-only': !sentCount || showForm }}>{#if sentCount && !showForm}<strong>{g('gallery.receivedN', { n: sentCount })}</strong> {sentCount > 1 ? g('gallery.receivedTextMany') : g('gallery.receivedText')}{/if}</p>
     {#if showForm}
       <form onsubmit={submit} class="send">
         <div class="field">
           <span>{g('gallery.photos')}</span>
-          <label class="btn pick" class:disabled={sending || files.length >= MAX_FILES}>
+          <label class={['btn pick', { disabled: sending || files.length >= MAX_FILES }]}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="11" r="2" /><path d="m21 16-5-5-8 8" /></svg>
             {files.length ? g('gallery.addMore') : g('gallery.choose')}
             <input {@attach takeFocus} class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange={pick} disabled={sending || files.length >= MAX_FILES} />

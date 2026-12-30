@@ -56,7 +56,7 @@
   <p class="muted">{a('contents.gamesHelp')}</p>
   {#each GAMES as game (game)}
     {const on = $derived(draft.games[game])}
-    <div class="game" class:off={!on}>
+    <div class={['game', { off: !on }]}>
       <label class="game-head">
         <span class="game-name">{t(`game.${game}.title`)}</span>
         <span class="state">{on ? a('contents.gameOn') : a('contents.gameOff')}</span>

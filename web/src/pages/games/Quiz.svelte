@@ -51,10 +51,10 @@
       {#key index}<h2 tabindex="-1" {@attach takeFocus}>{q.q}</h2>{/key}
       <div class="answers">
         {#each q.answers as a, i}
-          <button type="button" class="btn answer" class:right={picked !== null && i === q.correct} class:wrong={picked === i && i !== q.correct} onclick={() => answer(i)} disabled={picked !== null && picked !== i && i !== q.correct}>{a}</button>
+          <button type="button" class={['btn answer', { right: picked !== null && i === q.correct, wrong: picked === i && i !== q.correct }]} onclick={() => answer(i)} disabled={picked !== null && picked !== i && i !== q.correct}>{a}</button>
         {/each}
       </div>
-      <p role="status" class:sr-only={picked === null}>{#if picked !== null}<strong>{picked === q.correct ? g('quiz.right') : g('quiz.wrong')}</strong>{/if}</p>
+      <p role="status" class={{ 'sr-only': picked === null }}>{#if picked !== null}<strong>{picked === q.correct ? g('quiz.right') : g('quiz.wrong')}</strong>{/if}</p>
       {#if picked !== null}
         <button class="btn cta" type="button" {@attach takeFocus} onclick={next}>{index + 1 < questions.length ? g('quiz.next') : g('quiz.seeScore')}</button>
       {/if}

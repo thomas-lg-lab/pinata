@@ -4,7 +4,7 @@
   let { dark = false }: { dark?: boolean } = $props()
 </script>
 
-<span class="lang" class:dark title={a('lang.label')}>
+<span class={['lang', { dark }]} title={a('lang.label')}>
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18" /><path d="M12 3a14 14 0 0 0 0 18" /></svg>
   <span class="code" aria-hidden="true">{uiLang().toUpperCase()}</span>
   <select aria-label={a('lang.label')} value={uiLang()} onchange={(e) => isLocale(e.currentTarget.value) && setUiLang(e.currentTarget.value)}>

@@ -87,8 +87,8 @@
           <button type="button" class="icon-btn" aria-label={moveLabel('Up', era.title || auto?.title || '')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(list, i, -1)}>↑</button>
           <button type="button" class="icon-btn" aria-label={moveLabel('Down', era.title || auto?.title || '')} title={a('eras.moveDown')} disabled={i === list.length - 1} onclick={() => swap(list, i, 1)}>↓</button>
         </div>
-        <input id="era-{era.id}-title" type="text" class:auto={auto && !era.title} maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} aria-invalid={untitled.has(era.id) ? 'true' : undefined} aria-describedby={untitled.has(era.id) ? `era-${era.id}-error` : undefined} bind:value={era.title} />
-        <input type="text" class="short" class:auto={auto && !era.years} maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
+        <input id="era-{era.id}-title" type="text" class={{ auto: auto && !era.title }} maxlength="60" aria-label={a('eras.eraTitle')} placeholder={auto?.title ?? a('eras.newTitle')} aria-invalid={untitled.has(era.id) ? 'true' : undefined} aria-describedby={untitled.has(era.id) ? `era-${era.id}-error` : undefined} bind:value={era.title} />
+        <input type="text" class={['short', { auto: auto && !era.years }]} maxlength="30" aria-label={a('eras.eraYears')} placeholder={auto?.years ?? a('eras.newYears')} bind:value={era.years} />
         {#if untitled.has(era.id)}<p class="error problem" id="era-{era.id}-error">{a('eras.titleMissing')}</p>{/if}
         {#each others as l}<span class="tr-title"><TrField owner={era} key="title" lang={l} maxlength={60} main={era.title || autoEraOf(era.id, config(), l)?.title || ''} label={a('eras.eraTitle')} /></span>{/each}
         <span class="count">{#if auto && !era.title && !era.years}<span class="tag" title={a('eras.autoHint')}>{a('eras.auto')}</span>{/if}{a('eras.photos', { n: counts[era.id] ?? 0 })}{#if era.id === PARTY_ERA}{` · ${a('eras.hiddenWhenEmpty')}`}{/if}</span>

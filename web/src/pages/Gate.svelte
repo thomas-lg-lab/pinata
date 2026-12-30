@@ -74,9 +74,9 @@
   }
 </script>
 
-<main class="gate" class:opening>
+<main class={['gate', { opening }]}>
   {#if !preview}<div class="lang-corner"><GuestLang /></div>{/if}
-  <form class="card" class:shake onsubmit={submit}>
+  <form class={['card', { shake }]} onsubmit={submit}>
     <span class="lock" aria-hidden="true">{opening ? '🔓' : shake ? '🙅' : '🔐'}</span>
     <h1>{title}</h1>
     <p>{text}</p>
@@ -91,7 +91,7 @@
   {#if opening}
     <div class="burst" aria-hidden="true">
       {#each burst as p}
-        <span class:round={p.round} style:background={p.color} style:--dx="{p.dx}px" style:--dy="{p.dy}px" style:--rot="{p.rot}deg" style:animation-delay="{p.delay}s"></span>
+        <span class={{ round: p.round }} style:background={p.color} style:--dx="{p.dx}px" style:--dy="{p.dy}px" style:--rot="{p.rot}deg" style:animation-delay="{p.delay}s"></span>
       {/each}
     </div>
   {/if}

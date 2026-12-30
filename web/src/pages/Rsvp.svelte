@@ -124,7 +124,7 @@
     {/if}
     <form onsubmit={submit} novalidate>
       <div class="two">
-        <div class="field" class:invalid={firstNameError}>
+        <div class={['field', { invalid: firstNameError }]}>
           <label for="rsvp-first-name">{g('rsvp.firstName')} <span class="hint">{g('rsvp.required')}</span></label>
           <input id="rsvp-first-name" type="text" autocomplete="given-name" required maxlength="60" aria-invalid={firstNameError ? 'true' : undefined} aria-describedby={firstNameError ? 'rsvp-first-name-error' : undefined} bind:this={firstNameInput} bind:value={form.firstName} oninput={() => (firstNameError = '')} />
           {#if firstNameError}<p id="rsvp-first-name-error" class="error">{firstNameError}</p>{/if}
@@ -144,7 +144,7 @@
         <legend>{g('rsvp.answer')} <span class="legend-hint">{g('rsvp.required')}</span></legend>
         {#if presenceError}<p id="rsvp-presence-error" class="error">{presenceError}</p>{/if}
         {#each options as opt}
-          <label class="choice" class:on={form.presence === opt.id} class:invalid={presenceError} data-id={opt.id}>
+          <label class={['choice', { on: form.presence === opt.id, invalid: presenceError }]} data-id={opt.id}>
             <input type="radio" name="presence" value={opt.id} required bind:group={form.presence} onchange={() => (presenceError = '')} />
             <span class="dot" aria-hidden="true"></span>
             <span class="txt"><strong>{opt.label}</strong><span>{opt.sub}</span>{#if opt.note}<span class="note">{opt.note}</span>{/if}</span>
@@ -204,7 +204,7 @@
               <legend class="small-legend">{shown.label}</legend>
               <div class="pills">
                 {#each item.type === 'yesno' ? [[true, g('rsvp.qYes')], [false, g('rsvp.qNo')]] : shown.choices as [value, label]}
-                  <label class="pill" class:on={form.answers[item.id] === value}>
+                  <label class={['pill', { on: form.answers[item.id] === value }]}>
                     <input type="radio" name={item.id} checked={form.answers[item.id] === value} onchange={() => (form.answers[item.id] = value)} />
                     {label}
                   </label>

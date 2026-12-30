@@ -39,7 +39,7 @@
         <span class="name">{a('guestView.gallery')}<small>{pages.gallery ? a('guestView.galleryOn') : a('guestView.galleryOff')}</small></span>
       </label>
     </li>
-    <li class="row sub" class:off={!pages.gallery}>
+    <li class={['row sub', { off: !pages.gallery }]}>
       <label class="toggle">
         <input class="switch" type="checkbox" role="switch" bind:checked={pages.photoUpload} disabled={!pages.gallery} onchange={() => onshow?.('gallery')} />
         <span class="name">{a('guestView.photoUpload')}<small>{!pages.gallery ? a('guestView.photoUploadNoGallery') : pages.photoUpload ? a('guestView.photoUploadOn') : a('guestView.photoUploadOff')}</small></span>
@@ -59,7 +59,7 @@
       {#each lists[page] as block, i (block.id)}
         {const locked = $derived(LOCKED[page]?.includes(block.id) ?? false)}
         {const waiting = $derived(page === 'home' && block.id === 'game' && !bonkOn)}
-        <li class="row" class:off={!block.show}>
+        <li class={['row', { off: !block.show }]}>
           <label class="toggle">
             <input class="switch" type="checkbox" role="switch" bind:checked={block.show} disabled={locked} onchange={() => onshow?.(PATH[page])} />
             <span class="name">

@@ -168,7 +168,7 @@
         {#if t.id === 'photos' && pending}<span class="dot">{pending}<span class="sr-only"> {a('nav.toReview')}</span></span>{/if}
       </a>
     {/each}
-    <button class="mtab" class:on={onSiteTab} type="button" aria-expanded={more} aria-controls="mmore" onclick={() => (more = !more)}>
+    <button class={['mtab', { on: onSiteTab }]} type="button" aria-expanded={more} aria-controls="mmore" onclick={() => (more = !more)}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
       {a('nav.site')}
       {#if todo}<span class="dot alert">{todo}<span class="sr-only"> {a('ready.blocking', { n: todo })}</span></span>{/if}

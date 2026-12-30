@@ -169,8 +169,7 @@
       {#each items as item (item.id)}
         <button
           type="button"
-          class="item"
-          class:selected={item.id === selected}
+          class={['item', { selected: item.id === selected }]}
           style:left="{(item.x / STAGE) * 100}%"
           style:top="{(item.y / STAGE) * 100}%"
           style:font-size="{(item.size / STAGE) * 100 * 0.85}cqw"

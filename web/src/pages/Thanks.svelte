@@ -70,13 +70,13 @@
       {#if festive}<span class="yes">{t('thanks.sticker')}</span>{/if}
     </div>
     <h1>{g('thanks.title', { name: firstName })}</h1>
-    <p class="lead" class:pending={!presence}>{t(presence === 'no' ? 'thanks.leadNo' : 'thanks.lead')}</p>
+    <p class={['lead', { pending: !presence }]}>{t(presence === 'no' ? 'thanks.leadNo' : 'thanks.lead')}</p>
     <div class="card left">
       <strong>{g('thanks.keepTitle')}</strong>
       <span>{g('thanks.keepText')}{#if c?.rsvp.contact}{' '}{g('thanks.keepMail')}{/if}</span>
       <a class="link" href={link} bind:this={linkBox}><code>{link}</code></a>
       <button class="btn small sun" type="button" onclick={copy}>{copied ? g('thanks.copied') : g('thanks.copy')}</button>
-      <p role="status" class="error" class:sr-only={!copyError}>{copyError || (copied ? g('thanks.copied') : '')}</p>
+      <p role="status" class={['error', { 'sr-only': !copyError }]}>{copyError || (copied ? g('thanks.copied') : '')}</p>
     </div>
     <div class="actions">
       {#if games?.bonk}
