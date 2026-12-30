@@ -1,8 +1,9 @@
-"""Rebuild the Piñata logo SVGs: python build_logo.py [brand_dir] [favicon_path]
+"""Rebuild the Piñata logo files: python build_logo.py [brand_dir] [favicon_path]
 
-Needs fontTools and macOS, whose Avenir Next Demi Bold is outlined into the wordmark.
+Needs fontTools and macOS, whose Avenir Next Demi Bold is outlined into the wordmark and whose sips draws the PNG.
 """
 import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -283,3 +284,9 @@ for path, content in files.items():
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content)
     print(path)
+
+# Unraid saves a container icon as <name>-icon.png whatever it downloads: an SVG there is served as a PNG and shows nothing.
+icon = BRAND / "pinata-icon.png"
+subprocess.run(["sips", "-s", "format", "png", "-z", "256", "256", str(FAVICON), "--out", str(icon)],
+               check=True, stdout=subprocess.DEVNULL)
+print(icon)

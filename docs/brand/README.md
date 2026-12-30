@@ -10,6 +10,7 @@ The logo is a thick tilde in five colors, joined by S-curve cuts. With the name,
 | `pinata-logo-ink.svg`, `pinata-logo-white.svg` | Logo alone, one color |
 | `pinata-logo-name-ink.svg`, `pinata-logo-name-mono-white.svg` | Logo with the name, one color |
 | `../../web/public/favicon.svg` | Favicon: thicker tilde with straight joins, since the cuts vanish at 16 px |
+| `pinata-icon.png` | The favicon at 256 px, for what takes no SVG: the container icon of an Unraid template |
 
 The letters are outlined, so no font is needed to display the files. `preview.html` shows them all.
 
