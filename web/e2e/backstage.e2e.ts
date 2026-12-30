@@ -549,10 +549,9 @@ test.describe('the photos tab', () => {
   test('files each upload under the era picked for it, while another is picked and sent', async ({ page, party }) => {
     let release = () => {}
     const held = new Promise<void>((resolve) => (release = resolve))
-    let first = true
+    // Every upload waits: one let through would finish before the counter is read at 3.
     await page.route('**/api/collections/photos/records', async (route) => {
-      if (route.request().method() !== 'POST' || !first) return route.continue()
-      first = false
+      if (route.request().method() !== 'POST') return route.continue()
       await held
       await route.continue()
     })
