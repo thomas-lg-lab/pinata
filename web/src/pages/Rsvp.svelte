@@ -196,7 +196,7 @@
             {/if}
           {/if}
         {:else if coming || !item.comingOnly}
-          {@const shown = localizeQuestion(item, guestLang())}
+          {const shown = $derived(localizeQuestion(item, guestLang()))}
           {#if item.type === 'text'}
             <label class="field">{shown.label}<input type="text" maxlength="500" value={(form.answers[item.id] as string) ?? ''} oninput={(e) => (form.answers[item.id] = e.currentTarget.value)} /></label>
           {:else}

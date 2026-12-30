@@ -126,9 +126,9 @@
   {/if}
   <div class={['cols', { translated: others.length > 0 }]}>
     {#each group.fields as key}
-      {@const link = key !== 'mapsUrl' && key !== 'wazeUrl'}
-      {@const mode = String(draft[key] ?? '').trim() ? null : whenEmpty(info, key)}
-      {@const auto = mode === 'auto' ? autoValue(info, key, main) : ''}
+      {const link = $derived(key !== 'mapsUrl' && key !== 'wazeUrl')}
+      {const mode = $derived(String(draft[key] ?? '').trim() ? null : whenEmpty(info, key))}
+      {const auto = $derived(mode === 'auto' ? autoValue(info, key, main) : '')}
       <div class={['info-field', { example: mode === 'example' }]}>
         <div class="label-row">
           <label for="info-{key}">{a(`contents.${key}`)}</label>

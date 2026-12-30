@@ -228,7 +228,7 @@
 {/if}
 
 {#if current !== null && ordered[current]}
-  {@const p = ordered[current]}
+  {const p = $derived(ordered[current])}
   <!-- showModal() makes the rest of the page inert and closes on Escape; it focuses the first button, the close one. -->
   <dialog class="lightbox" aria-label={g('gallery.lightbox')} {@attach (el) => { el.showModal(); return () => el.close() }} onclose={() => (current = null)} ontouchstart={touchStart} ontouchend={touchEnd}>
     <div class="bar"><button class="close icon-btn" type="button" aria-label={g('gallery.close')} onclick={(e) => e.currentTarget.closest('dialog')?.close()}>✕</button></div>

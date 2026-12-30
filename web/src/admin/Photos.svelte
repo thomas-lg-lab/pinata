@@ -183,7 +183,7 @@
 {#if group.title}<h2 class="group">{group.title}</h2>{/if}
 <div class="grid">
   {#each group.items as p, i (p.id)}
-    {@const suggested = p.era ? '' : eraForYear(p.year)}
+    {const suggested = $derived(p.era ? '' : eraForYear(p.year))}
     <article class="card photo">
       <div class="pic">
         <img src={imageUrl(p, '480x0')} alt={p.caption} loading="lazy" onerror={() => retryImage(p)} />

@@ -57,8 +57,8 @@
     <h3>{a(`guestView.blocks.${page}`)}</h3>
     <ol class="list">
       {#each lists[page] as block, i (block.id)}
-        {@const locked = LOCKED[page]?.includes(block.id) ?? false}
-        {@const waiting = page === 'home' && block.id === 'game' && !bonkOn}
+        {const locked = $derived(LOCKED[page]?.includes(block.id) ?? false)}
+        {const waiting = $derived(page === 'home' && block.id === 'game' && !bonkOn)}
         <li class={['row', { off: !block.show }]}>
           <label class="toggle">
             <input class="switch" type="checkbox" role="switch" bind:checked={block.show} disabled={locked} onchange={() => onshow?.(PATH[page])} />

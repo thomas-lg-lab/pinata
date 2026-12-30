@@ -55,7 +55,7 @@
   <h2>{fillUi('contents.games')}</h2>
   <p class="muted">{a('contents.gamesHelp')}</p>
   {#each GAMES as game (game)}
-    {@const on = draft.games[game]}
+    {const on = $derived(draft.games[game])}
     <div class={['game', { off: !on }]}>
       <label class="game-head">
         <span class="game-name">{t(`game.${game}.title`)}</span>
