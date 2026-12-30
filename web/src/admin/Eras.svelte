@@ -81,7 +81,7 @@
   {#if saving.error}<p class="error" role="alert">{saving.error}</p>{/if}
   <ol class="list">
     {#each list as era, i (era.id)}
-      {@const auto = autoEraOf(era.id)}
+      {const auto = $derived(autoEraOf(era.id))}
       <li class="row">
         <div class="order">
           <button type="button" class="icon-btn" aria-label={moveLabel('Up', era.title || auto?.title || '')} title={a('eras.moveUp')} disabled={i === 0} onclick={() => swap(list, i, -1)}>↑</button>

@@ -100,13 +100,13 @@
 </section>
 
 {#each groups as group}
-  {@const items = visible.filter((k) => labels[k].group === group)}
+  {const items = $derived(visible.filter((k) => labels[k].group === group))}
   {#if items.length}
     <section class="card">
       <h2>{group}</h2>
       {#each items as key (key)}
-        {@const place = placeOf(key)}
-        {@const unsaved = (texts[key].trim()) !== customText(key, lang).trim()}
+        {const place = $derived(placeOf(key))}
+        {const unsaved = $derived((texts[key].trim()) !== customText(key, lang).trim())}
         <div class="text" class:active={active === key}>
           <label class="field">{labels[key].label}
             <textarea rows="2" placeholder={defaultText(key, lang)} bind:value={texts[key]} onfocus={() => show(key)}></textarea>
@@ -157,7 +157,7 @@
       <p>{party('texts.mailPrivate')}</p>
     </div>
   {:else if mock === 'calendar'}
-    {@const shown = withPlaceholders(loadedConfig())}
+    {const shown = $derived(withPlaceholders(loadedConfig()))}
     <p class="mock-label">{a('texts.mockCalendar')}</p>
     <div class="event">
       <strong>{render('calendar.summary')}</strong>

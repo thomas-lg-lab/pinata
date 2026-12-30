@@ -275,7 +275,7 @@
     <section class="card">
       <h2>{q.label}</h2>
       {#if q.type === 'text'}
-        {@const given = rows.filter((r) => answer(q, r))}
+        {const given = $derived(rows.filter((r) => answer(q, r)))}
         {#if given.length === 0}<p class="muted">{a('replies.nothing')}</p>
         {:else}<ul>{#each given as r}<li><b>{r.firstName}</b>{a('common.colon')}{answer(q, r)}</li>{/each}</ul>{/if}
       {:else}
