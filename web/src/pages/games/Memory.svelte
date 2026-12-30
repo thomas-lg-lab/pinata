@@ -97,7 +97,7 @@
     <p class="sr-only" role="status">{announcement}</p>
     <div class="grid">
       {#each cards as card, i (card.key)}
-        <button type="button" class="tile" class:open={card.open || card.done} onclick={() => flip(card)} aria-label={cardName(card, i + 1)}>
+        <button type="button" class={['tile', { open: card.open || card.done }]} onclick={() => flip(card)} aria-label={cardName(card, i + 1)}>
           {#if card.open || card.done}
             <img src={fileUrl(picked[card.pair], picked[card.pair].image, '480x0')} alt="" />
           {:else}

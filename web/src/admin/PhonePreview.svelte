@@ -101,13 +101,13 @@
 
 <button bind:this={toggle} type="button" class="btn sun toggle" aria-expanded={open} onclick={() => (open = true)}>{a('texts.previewOpen')}</button>
 
-<div bind:this={panel} class="preview" class:open role={open ? 'dialog' : 'complementary'} aria-modal={open ? 'true' : undefined} aria-label={a('texts.preview')} tabindex="-1">
+<div bind:this={panel} class={['preview', { open }]} role={open ? 'dialog' : 'complementary'} aria-modal={open ? 'true' : undefined} aria-label={a('texts.preview')} tabindex="-1">
   <div class="preview-head">
     <p><strong>{a('texts.previewTitle')}</strong><span>{note}</span></p>
     <button bind:this={closer} type="button" class="btn small close" onclick={() => (open = false)}>{a('texts.previewClose')}</button>
   </div>
   <div class="phone">
-    <iframe bind:this={frame} class:hidden={!!cover} src="{location.pathname}#/" title={a('texts.preview')}></iframe>
+    <iframe bind:this={frame} class={{ hidden: !!cover }} src="{location.pathname}#/" title={a('texts.preview')}></iframe>
     {#if cover}<div class="cover">{@render cover()}</div>{/if}
   </div>
 </div>

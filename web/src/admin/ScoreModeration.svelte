@@ -52,7 +52,7 @@
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 <div>
   {#each rows as s (s.id)}
-    <div class="row" class:hidden={s.hidden}>
+    <div class={['row', { hidden: s.hidden }]}>
       <span><b>{s.score}</b> · {s.name}</span>
       <span class="acts">
         <button class="btn small" type="button" onclick={() => toggle(s)}>{s.hidden ? a('leaderboard.show') : a('leaderboard.hide')}</button>

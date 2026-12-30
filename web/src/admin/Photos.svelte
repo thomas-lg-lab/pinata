@@ -166,7 +166,7 @@
     <label class="field">{a('photos.era')}<select bind:value={era}>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title} ({e.years})</option>{/each}</select></label>
     <label class="btn sun">{a('photos.choose')}<input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange={upload} /></label>
   </div>
-  <p role="status" class:sr-only={!uploading}>{uploading ? a('photos.uploading', { n: uploading }) : ''}</p>
+  <p role="status" class={{ 'sr-only': !uploading }}>{uploading ? a('photos.uploading', { n: uploading }) : ''}</p>
 </section>
 
 <Eras {photos} onchange={load} />
@@ -197,7 +197,7 @@
       {#if p.submittedBy}<p class="muted">{a('photos.submittedBy', { name: p.submittedBy })}</p>{/if}
       <label class="field">{a('photos.year')}<input type="text" maxlength="10" value={p.year} onchange={(e) => save(p, { year: e.currentTarget.value })} /></label>
       <label class="field">{a('photos.caption')}<textarea rows="2" maxlength="200" value={p.caption} onchange={(e) => save(p, { caption: e.currentTarget.value })}></textarea></label>
-      <label class="field">{a('photos.era')}{#if suggested}{' '}<span class="hint suggested">{a('photos.eraSuggested')}</span>{/if}<select class:suggested value={p.era || suggested} onchange={(e) => save(p, { era: e.currentTarget.value })}><option value="">{a('photos.noEra')}</option>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title}</option>{/each}</select></label>
+      <label class="field">{a('photos.era')}{#if suggested}{' '}<span class="hint suggested">{a('photos.eraSuggested')}</span>{/if}<select class={{ suggested }} value={p.era || suggested} onchange={(e) => save(p, { era: e.currentTarget.value })}><option value="">{a('photos.noEra')}</option>{#each eras(undefined, defaultLang()) as e}<option value={e.id}>{e.title}</option>{/each}</select></label>
       {#if suggested && p.status === 'approved'}<button class="btn small" type="button" onclick={() => save(p, { era: suggested })}>{a('photos.useSuggested')}</button>{/if}
       <div class="acts">
         {#if p.status !== 'approved'}<button class="btn small sun" type="button" onclick={() => save(p, { status: 'approved', era: p.era || suggested || eras(undefined, defaultLang()).filter((e) => e.id !== PARTY_ERA).at(-1)?.id || '' })}>{a('photos.publish')}</button>{/if}

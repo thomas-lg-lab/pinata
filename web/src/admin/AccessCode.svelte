@@ -4,7 +4,7 @@
   let { code = $bindable(), published = $bindable(), saved }: { code: string; published: boolean; saved: string } = $props()
 </script>
 
-<section class="card" class:open={!saved || !published}>
+<section class={['card', { open: !saved || !published }]}>
   <h2>{a('access.title')}</h2>
   <label class="check"><input type="checkbox" bind:checked={published} /> {a('access.published')}</label>
   {#if !published}

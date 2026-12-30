@@ -79,7 +79,7 @@
   <label class="pace"><input type="checkbox" bind:checked={relaxed} disabled={phase === 'playing'} /> {g('bonk.relaxed')}</label>
   <div class="holes">
     {#each Array(9) as _, i}
-      <button type="button" class="hole" class:up={hole === i} class:miss={missed === i} aria-label={hole === i ? fill(g('bonk.hit', { n: i + 1 })) : g('bonk.empty', { n: i + 1 })} onpointerdown={() => hit(i)} onclick={(e) => { if (e.detail === 0) hit(i) }}>
+      <button type="button" class={['hole', { up: hole === i, miss: missed === i }]} aria-label={hole === i ? fill(g('bonk.hit', { n: i + 1 })) : g('bonk.empty', { n: i + 1 })} onpointerdown={() => hit(i)} onclick={(e) => { if (e.detail === 0) hit(i) }}>
         {#if hole === i}<span class="head"><Face size={72} label="" /></span>{/if}
       </button>
     {/each}
